@@ -1,0 +1,1088 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::MetaSized::{impl MetaSized for ()}::{vtable}::<()>
+vtable impl_MetaSized_for_unit::{vtable}::<()>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::marker::PhantomData::<&'_ str>
+#[lang_item(PhantomData)]
+pub struct PhantomData::<&'_ str> {}
+
+// Full name: core::ops::drop::Drop
+#[lang_item(Drop)]
+pub trait Drop<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: core::ops::drop::Drop::{vtable}
+}
+
+// Full name: core::panic::location::Location::<'_>
+#[lang_item(PanicLocation)]
+pub opaque type Location::<'_>
+
+// Full name: core::ptr::non_null::NonNull::<str>
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull::<str>
+
+struct str {
+    _0: [u8],
+}
+
+// Full name: test_crate::Loc
+type Loc = &'static Location::<'_>
+
+// Full name: test_crate::untracked
+fn untracked() -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+
+    storage_live(_0)
+    _0 = noretag const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 13u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } }
+    return
+}
+
+// Full name: test_crate::tracked
+#[track_caller]
+fn tracked(caller_location: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let caller_location: &'static Location::<'_>; // arg #1
+
+    storage_live(_0)
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
+    return
+}
+
+// Full name: test_crate::{impl Fn<()> for tracked}::call
+#[track_caller]
+extern "rust-call" fn {impl Fn<()> for tracked}::call<'_0>(_1: &'_0 tracked, _2: ()) -> &'static Location::<'_>
+{
+    let mut _0: &'static Location::<'_>; // return
+    let _1: &'1 tracked; // arg #1
+    let _2: (); // arg #2
+
+    storage_live(_0)
+    _0 = tracked(const &Location::<'_> { 0: NonNull::<str> { 0: &"/rustc/library/core/src/ops/function.rs" with_metadata(39usize) }, 1: 79u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::tracked_nested
+#[track_caller]
+fn tracked_nested(caller_location: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let caller_location: &'static Location::<'_>; // arg #1
+
+    storage_live(_0)
+    _0 = tracked(copy caller_location)
+    ↳⚡ storage_dead(caller_location)
+        unwind_continue
+    storage_dead(caller_location)
+    return
+}
+
+struct test_crate::Trait::{vtable} {
+    size: usize,
+    align: usize,
+    drop: *const (),
+    method_tracked_decl: *const (),
+    method_tracked_impl: *const (),
+    method_tracked_default: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Trait::{vtable}
+}
+
+// Full name: test_crate::Trait::tracked_default::<()>
+#[track_caller]
+fn tracked_default::<()><'_0>(self: &'_0 (), caller_location: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let self: &'3 (); // arg #1
+    let caller_location: &'static Location::<'_>; // arg #2
+
+    storage_live(_0)
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
+    storage_dead(self)
+    return
+}
+
+fn test_crate::Trait::tracked_default::{vtable_method}::<()><'_0>(_1: &'_0 (dyn Trait), _2: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'static Location::<'_>; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: &'static Location::<'_>; // arg #2
+    let mut _3: &'_0 (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<&'_0 ()>(move _1)
+    _0 = tracked_default::<()><'_0>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_impl
+#[track_caller]
+fn impl_Trait_for_unit::tracked_impl<'_0>(self: &'_0 (), caller_location: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let self: &'3 (); // arg #1
+    let caller_location: &'static Location::<'_>; // arg #2
+
+    storage_live(_0)
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_impl::{vtable_method}
+fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> &'static Location::<'_>
+{
+    let mut _0: &'static Location::<'_>; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: &'_0 (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 ()>(move _1)
+    _0 = impl_Trait_for_unit::tracked_impl<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_decl
+fn impl_Trait_for_unit::tracked_decl<'_0>(self: &'_0 (), caller_location: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let self: &'3 (); // arg #1
+    let caller_location: &'static Location::<'_>; // arg #2
+
+    storage_live(_0)
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::tracked_decl::{vtable_method}
+fn impl_Trait_for_unit::tracked_decl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait), _2: &'static Location::<'_>) -> &'static Location::<'_>
+{
+    let mut _0: &'static Location::<'_>; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: &'static Location::<'_>; // arg #2
+    let mut _3: &'_0 (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<&'_0 ()>(move _1)
+    _0 = impl_Trait_for_unit::tracked_decl<'_0>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::{vtable_drop_shim}
+unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Trait + '0); // arg #1
+    let mut target_self: &'_0 mut (); // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut ()>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for ()}::{vtable}
+vtable impl_Trait_for_unit::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: cast<*const ()>(fnptr({vtable_drop_shim}<'_>)), method_tracked_decl: cast<*const ()>(fnptr(impl_Trait_for_unit::tracked_decl::{vtable_method}<'_>)), method_tracked_impl: cast<*const ()>(fnptr(impl_Trait_for_unit::tracked_impl::{vtable_method}<'_>)), method_tracked_default: cast<*const ()>(fnptr(test_crate::Trait::tracked_default::{vtable_method}::<()><'_>)), super_trait_0: &impl_MetaSized_for_unit::{vtable}::<()> }
+
+// Full name: test_crate::{impl Trait for ()}
+impl "impl_Trait_for_unit" Trait for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    vtable: impl_Trait_for_unit::{vtable}
+}
+
+// Full name: test_crate::S
+struct S {}
+
+// Full name: test_crate::{impl Drop for S}::drop
+#[track_caller]
+pub fn drop<'_0>(self: &'_0 mut S, caller_location: &'static Location::<'_>)
+{
+    let mut _0: (); // return
+    let self: &'1 mut S; // arg #1
+    let caller_location: &'static Location::<'_>; // arg #2
+    let _3: &'3 Location::<'_>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = noretag copy caller_location
+    storage_dead(_3)
+    _0 = const ()
+    storage_dead(caller_location)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::S::{impl Destruct for S}::drop_glue
+unsafe fn drop_glue<'_0>(_1: &'_0 mut S)
+{
+    let mut _0: (); // return
+    let _1: &'1 mut S; // arg #1
+    let mut _2: &'2 mut S; // anonymous local
+    let mut _3: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _2 = &mut (*_1)
+    _3 = drop<'6>(move _2, const &Location::<'_> { 0: NonNull::<str> { 0: &"/rustc/library/core/src/ptr/mod.rs" with_metadata(34usize) }, 1: 853u32, 2: 1u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    _0 = const ()
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Drop for S}
+impl "impl_Drop_for_S" Drop for S {
+    proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
+    vtable: lazy
+}
+
+// Full name: test_crate::generic::<()>
+fn generic::<()><'_0>(x: &'_0 ())
+{
+    let mut _0: (); // return
+    let x: &'1 (); // arg #1
+    let _2: &'3 Location::<'_>; // anonymous local
+    let mut _3: &'4 (); // anonymous local
+    let _4: &'5 Location::<'_>; // anonymous local
+    let mut _5: &'6 (); // anonymous local
+    let _6: &'7 Location::<'_>; // anonymous local
+    let mut _7: &'8 (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x)
+    _2 = impl_Trait_for_unit::tracked_decl<'12>(move _3, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 55u32, 2: 7u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x)
+    _4 = impl_Trait_for_unit::tracked_impl<'17>(move _5, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 56u32, 2: 7u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = &(*x)
+    _6 = tracked_default::<()><'22>(move _7, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 57u32, 2: 7u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(_6)
+    _0 = const ()
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::dynamic
+fn dynamic<'_0>(x: &'_0 (dyn Trait + '_0))
+{
+    let mut _0: (); // return
+    let x: &'3 (dyn Trait + '4); // arg #1
+    let _2: &'6 Location::<'_>; // anonymous local
+    let mut _3: &'7 (dyn Trait + '8); // anonymous local
+    let _4: &'9 Location::<'_>; // anonymous local
+    let mut _5: &'10 (dyn Trait + '11); // anonymous local
+    let _6: &'12 Location::<'_>; // anonymous local
+    let mut _7: &'13 (dyn Trait + '14); // anonymous local
+    let mut _8: *const (); // anonymous local
+    let mut _9: fn(&'7 (dyn Trait + '8), &'25 Location::<'_>) -> &'6 Location::<'_>; // anonymous local
+    let mut _10: *const (); // anonymous local
+    let mut _11: fn(&'10 (dyn Trait + '11)) -> &'9 Location::<'_>; // anonymous local
+    let mut _12: *const (); // anonymous local
+    let mut _13: fn(&'13 (dyn Trait + '14), &'46 Location::<'_>) -> &'12 Location::<'_>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    storage_live(_8)
+    _8 = vtable_lookup<method_tracked_decl>(read _3.metadata)
+    storage_live(_9)
+    _9 = cast<fn(&'7 (dyn Trait + '8), &'25 Location::<'_>) -> &'6 Location::<'_>>(move _8)
+    _2 = (read _9)(move _3, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 61u32, 2: 7u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(x)
+        storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        storage_dead(_8)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    storage_live(_10)
+    _10 = vtable_lookup<method_tracked_impl>(read _5.metadata)
+    storage_live(_11)
+    _11 = cast<fn(&'10 (dyn Trait + '11)) -> &'9 Location::<'_>>(move _10)
+    _4 = (read _11)(move _5)
+    ↳⚡ storage_dead(x)
+        storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        storage_dead(_8)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = &(*x) with_metadata(read x.metadata)
+    storage_live(_12)
+    _12 = vtable_lookup<method_tracked_default>(read _7.metadata)
+    storage_live(_13)
+    _13 = cast<fn(&'13 (dyn Trait + '14), &'46 Location::<'_>) -> &'12 Location::<'_>>(move _12)
+    _6 = (read _13)(move _7, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 63u32, 2: 7u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(x)
+        storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        storage_dead(_8)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(_6)
+    _0 = const ()
+    storage_dead(x)
+    storage_dead(_13)
+    storage_dead(_12)
+    storage_dead(_11)
+    storage_dead(_10)
+    storage_dead(_9)
+    storage_dead(_8)
+    return
+}
+
+// Full name: test_crate::main::{closure}
+#[track_caller]
+struct {closure}<'_0, '_1> {}
+
+// Full name: test_crate::main::{impl Fn<()> for {closure}<'_0, '_1>}::call
+#[track_caller]
+extern "rust-call" fn impl_Fn_unit_for_closure::call<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, tupled_args: ()) -> &'_0 Location::<'_>
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let mut _1: &'5 {closure}<'_0, '_1>; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = noretag const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 86u32, 2: 8u32, 3: PhantomData::<&'_ str> {  } }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::call_fn::<{closure}<'_, '_>>
+fn call_fn::<{closure}<'_, '_>>(f: {closure}<'_, '_>) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let f: {closure}<'2, '3>; // arg #1
+    let mut _2: &'7 {closure}<'8, '9>; // anonymous local
+    let mut _3: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &f
+    storage_live(_3)
+    _3 = ()
+    _0 = impl_Fn_unit_for_closure::call<'13, '14, '19>(move _2, move _3)
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::call_fn::<tracked>
+fn call_fn::<tracked>(f: tracked) -> &'static Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let f: tracked; // arg #1
+    let mut _2: &'3 tracked; // anonymous local
+    let mut _3: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &f
+    storage_live(_3)
+    _3 = ()
+    _0 = {impl Fn<()> for tracked}::call<'7>(move _2, move _3)
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::main::{impl FnMut<()> for {closure}<'_0, '_1>}::call_mut
+#[track_caller]
+extern "rust-call" fn call_mut<'_0, '_1, '_2>(state: &'_2 mut {closure}<'_0, '_1>, args: ()) -> &'_0 Location::<'_>
+where
+    Outlives0: ('_0: '_2),
+    Outlives1: ('_1: '_2),
+{
+    let mut _0: &'_0 Location::<'_>; // return
+    let mut state: &'_2 mut {closure}<'_0, '_1>; // arg #1
+    let mut args: (); // arg #2
+    let mut _3: &'0 {closure}<'_0, '_1>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*state)
+    _0 = impl_Fn_unit_for_closure::call<'_0, '_1, '2>(move _3, move args)
+    ↳⚡ storage_dead(_3)
+        storage_dead(args)
+        storage_dead(state)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(args)
+    storage_dead(state)
+    return
+}
+
+// Full name: test_crate::main::{impl FnOnce<()> for {closure}<'_0, '_1>}::call_once
+#[track_caller]
+extern "rust-call" fn call_once<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: ()) -> &'_0 Location::<'_>
+{
+    let mut _0: &'1 Location::<'_>; // return
+    let mut _1: {closure}<'_0, '_1>; // arg #1
+    let _2: (); // arg #2
+    let _3: &'5 mut {closure}<'_0, '_1>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &mut _1
+    _0 = call_mut<'_0, '_1, '13>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::main::{closure}::{as_fn}
+fn {as_fn}<'_0, '_1>() -> &'_0 Location::<'_>
+{
+    let mut _0: &'_0 Location::<'_>; // return
+    let mut args: (); // local
+    let mut state: {closure}<'_0, '_1>; // local
+
+    storage_live(_0)
+    storage_live(args)
+    storage_live(state)
+    args = ()
+    state = {closure} {  }
+    _0 = call_once<'_0, '_1>(move state, move args)
+    ↳⚡ storage_dead(state)
+        storage_dead(args)
+        unwind_continue
+    storage_dead(state)
+    storage_dead(args)
+    return
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+    let _1: &'1 Location::<'_>; // anonymous local
+    let _2: &'2 Location::<'_>; // anonymous local
+    let _3: &'3 Location::<'_>; // anonymous local
+    let _4: &'4 Location::<'_>; // anonymous local
+    let mut _5: &'6 (); // anonymous local
+    let _6: &'7 Location::<'_>; // anonymous local
+    let mut _7: &'8 (); // anonymous local
+    let _8: &'9 Location::<'_>; // anonymous local
+    let mut _9: &'10 (); // anonymous local
+    let _10: (); // anonymous local
+    let mut _11: &'11 (); // anonymous local
+    let _12: &'12 (); // anonymous local
+    let _13: (); // anonymous local
+    let mut _14: &'16 (dyn Trait + '17); // anonymous local
+    let mut _15: &'18 (); // anonymous local
+    let _16: &'19 (); // anonymous local
+    let f_17: fn() -> &'22 Location::<'_>; // local
+        where f_17 :< fn() -> &'static Location::<'_>;
+        where f_17 := fn() -> &'static Location::<'_>;
+    let _18: &'23 Location::<'_>; // anonymous local
+    let mut _19: fn() -> &'24 Location::<'_>; // anonymous local
+    let _20: &'25 Location::<'_>; // anonymous local
+    let c: {closure}<'28, '29>; // local
+    let _22: &'30 Location::<'_>; // anonymous local
+    let mut _23: &'34 {closure}<'35, '36>; // anonymous local
+    let mut _24: (); // anonymous local
+    let _25: &'37 Location::<'_>; // anonymous local
+    let mut _26: {closure}<'38, '39>; // anonymous local
+    let f_27: fn() -> &'40 Location::<'_>; // local
+        where f_27 :< fn() -> &'static Location::<'_>;
+        where f_27 := fn() -> &'static Location::<'_>;
+    let mut _28: {closure}<'41, '42>; // anonymous local
+    let _29: &'43 Location::<'_>; // anonymous local
+    let mut _30: fn() -> &'44 Location::<'_>; // anonymous local
+    let _s: S; // local
+    let mut _32: &'45 (); // anonymous local
+    let mut _33: &'46 (); // anonymous local
+    let mut _34: &'47 (); // anonymous local
+    let mut _35: &'48 (); // anonymous local
+    let mut _36: &'49 (); // anonymous local
+    let mut _37: &'52 (); // anonymous local
+    let mut _38: &'58 (); // anonymous local
+    let mut _39: &'64 (); // anonymous local
+    let mut _40: &'70 (); // anonymous local
+    let mut _41: &'75 (); // anonymous local
+    let mut _42: &'146 (); // anonymous local
+    let mut _43: (); // anonymous local
+    let mut _44: &'147 (); // anonymous local
+    let mut _45: (); // anonymous local
+    let mut _46: &'148 (); // anonymous local
+    let mut _47: (); // anonymous local
+    let mut _48: &'149 (); // anonymous local
+    let mut _49: (); // anonymous local
+    let mut _50: &'150 (); // anonymous local
+    let mut _51: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_32)
+    storage_live(_33)
+    storage_live(_34)
+    storage_live(_35)
+    storage_live(_36)
+    storage_live(_1)
+    _1 = untracked()
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_1)
+    storage_live(_2)
+    _2 = tracked(const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 72u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_2)
+    storage_live(_3)
+    _3 = tracked_nested(const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 73u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_live(_37)
+    storage_live(_42)
+    storage_live(_43)
+    _43 = ()
+    _42 = &_43
+    _37 = move _42
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _36 = move _37
+    _5 = &(*_36)
+    _4 = impl_Trait_for_unit::tracked_decl<'56>(move _5, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 75u32, 2: 8u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_live(_38)
+    storage_live(_44)
+    storage_live(_45)
+    _45 = ()
+    _44 = &_45
+    _38 = move _44
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _35 = move _38
+    _7 = &(*_35)
+    _6 = impl_Trait_for_unit::tracked_impl<'62>(move _7, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 76u32, 2: 8u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_live(_39)
+    storage_live(_46)
+    storage_live(_47)
+    _47 = ()
+    _46 = &_47
+    _39 = move _46
+    storage_dead(_7)
+    storage_dead(_6)
+    storage_live(_8)
+    storage_live(_9)
+    _34 = move _39
+    _9 = &(*_34)
+    _8 = tracked_default::<()><'68>(move _9, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 77u32, 2: 8u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_live(_40)
+    storage_live(_48)
+    storage_live(_49)
+    _49 = ()
+    _48 = &_49
+    _40 = move _48
+    storage_dead(_9)
+    storage_dead(_8)
+    storage_live(_10)
+    storage_live(_11)
+    storage_live(_12)
+    _33 = move _40
+    _12 = &(*_33)
+    _11 = &(*_12)
+    _10 = generic::<()><'74>(move _11)
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_live(_41)
+    storage_live(_50)
+    storage_live(_51)
+    _51 = ()
+    _50 = &_51
+    _41 = move _50
+    storage_dead(_11)
+    storage_dead(_12)
+    storage_dead(_10)
+    storage_live(_13)
+    storage_live(_14)
+    storage_live(_15)
+    storage_live(_16)
+    _32 = move _41
+    _16 = &(*_32)
+    _15 = &(*_16)
+    _14 = unsize_cast<&'76 (dyn Trait + '77), &impl_Trait_for_unit::{vtable}>(move _15)
+    storage_dead(_15)
+    _13 = dynamic<'81>(move _14)
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_14)
+    storage_dead(_16)
+    storage_dead(_13)
+    storage_live(f_17)
+    f_17 = fn_def_to_fn_ptr(const tracked)
+    fake_read(f_17)
+    storage_live(_18)
+    storage_live(_19)
+    _19 = copy f_17
+    _18 = (move _19)()
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_19)
+    storage_dead(_18)
+    storage_live(_20)
+    _20 = call_fn::<tracked>(const tracked)
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_20)
+    storage_live(c)
+    c = {closure} {  }
+    fake_read(c)
+    storage_live(_22)
+    storage_live(_23)
+    _23 = &c
+    storage_live(_24)
+    _24 = ()
+    _22 = impl_Fn_unit_for_closure::call<'97, '98, '103>(move _23, move _24)
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_24)
+    storage_dead(_23)
+    storage_dead(_22)
+    storage_live(_25)
+    storage_live(_26)
+    _26 = copy c
+    _25 = call_fn::<{closure}<'_, '_>>(move _26)
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_26)
+    storage_dead(_25)
+    storage_live(f_27)
+    storage_live(_28)
+    _28 = copy c
+    f_27 = fn_def_to_fn_ptr(const {as_fn}<'133, '134>)
+    storage_dead(_28)
+    fake_read(f_27)
+    storage_live(_29)
+    storage_live(_30)
+    _30 = copy f_27
+    _29 = (move _30)()
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_30)
+    storage_dead(_29)
+    storage_live(_s)
+    _s = S {  }
+    fake_read(_s)
+    _0 = const ()
+    conditional_drop[drop_glue<'145>] _s
+    ↳⚡ storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_51)
+        storage_dead(_50)
+        storage_dead(_49)
+        storage_dead(_48)
+        storage_dead(_47)
+        storage_dead(_46)
+        storage_dead(_45)
+        storage_dead(_44)
+        storage_dead(_43)
+        storage_dead(_42)
+        storage_dead(_41)
+        storage_dead(_40)
+        storage_dead(_39)
+        storage_dead(_38)
+        storage_dead(_37)
+        unwind_continue
+    storage_dead(_s)
+    storage_dead(f_27)
+    storage_dead(c)
+    storage_dead(f_17)
+    storage_dead(_36)
+    storage_dead(_35)
+    storage_dead(_34)
+    storage_dead(_33)
+    storage_dead(_32)
+    storage_dead(_51)
+    storage_dead(_50)
+    storage_dead(_49)
+    storage_dead(_48)
+    storage_dead(_47)
+    storage_dead(_46)
+    storage_dead(_45)
+    storage_dead(_44)
+    storage_dead(_43)
+    storage_dead(_42)
+    storage_dead(_41)
+    storage_dead(_40)
+    storage_dead(_39)
+    storage_dead(_38)
+    storage_dead(_37)
+    return
+}
+
+
+

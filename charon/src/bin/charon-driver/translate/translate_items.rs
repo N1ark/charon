@@ -519,10 +519,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         // Translate the function signature
         trace!("Translating function signature");
-        let signature = match def.kind() {
+        let mut signature = match def.kind() {
             front::FullDefKind::Fn(f) => self.translate_fun_sig(span, &f.sig().value)?,
             _ => panic!("Unexpected definition for function: {def:?}"),
         };
+        if self.t_ctx.requires_caller_location(def.def_id()) {
+            let ty = self.translate_rustc_ty(span, &self.tcx.caller_location_ty())?;
+            signature.inputs.push(ty);
+        }
 
         let intrinsic_def_id = match def.def_id().as_derived() {
             Some(DerivedItemKind::IntrinsicFallback) => def.def_id().peel_derived(),
@@ -1002,8 +1006,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                     Region::Var(DeBruijnVar::new_at_zero(RegionId::ZERO)),
                                 )
                             } else {
-                                bt_ctx
-                                    .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?
+                                let mut sig = bt_ctx
+                                    .translate_fun_sig(span, f.sig().frontend_skip_binder_ref())?;
+                                if bt_ctx.t_ctx.requires_caller_location(item_def_id) {
+                                    let ty = bt_ctx.translate_rustc_ty(
+                                        span,
+                                        &bt_ctx.tcx.caller_location_ty(),
+                                    )?;
+                                    sig.inputs.push(ty);
+                                }
+                                sig
                             };
                             Ok(TraitMethod {
                                 name: item_name,
