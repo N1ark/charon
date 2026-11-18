@@ -267,6 +267,39 @@ impl<'tcx> TranslateCtx<'tcx> {
 }
 
 impl<'tcx> ItemTransCtx<'tcx, '_> {
+    /// The `&'static Location<'static>` constant that points to `location_span`.
+    pub(crate) fn translate_caller_location_const(
+        &mut self,
+        span: Span,
+        location_span: rustc_span::Span,
+    ) -> Result<ConstantExpr, Error> {
+        let tcx = self.tcx;
+        // Same as `tcx.span_as_caller_location`, but with our normalized file names so that the
+        // output doesn't depend on where the toolchain is installed.
+        let topmost = location_span
+            .ctxt()
+            .outer_expn()
+            .expansion_cause()
+            .unwrap_or(location_span);
+        let caller = tcx.sess.source_map().lookup_char_pos(topmost.lo());
+        let file = self.translate_filename(caller.file.name.clone());
+        let location = tcx.const_caller_location(
+            Symbol::intern(&file.to_string()),
+            caller.line as u32,
+            caller.col_display as u32 + 1,
+        );
+        let constant = mir::ConstOperand {
+            span: location_span,
+            user_ty: None,
+            const_: mir::Const::Val(location, tcx.caller_location_ty()),
+        };
+        let constant: front::ConstOperand = self.catch_sinto(span, &constant)?;
+        let front::ConstOperandKind::Value(constant) = &constant.kind else {
+            unreachable!()
+        };
+        self.translate_constant_expr(span, constant)
+    }
+
     /// Translate the names of the arguments of this function, if they are available.
     pub fn translate_argument_names(
         &mut self,
@@ -2314,27 +2347,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 Ok(Operand::Copy(self.caller_location.clone().unwrap(), proof))
             }
             Some(location_span) => {
-                // Same as `tcx.span_as_caller_location`, but with our normalized file names so
-                // that the output doesn't depend on where the toolchain is installed.
-                let topmost = location_span
-                    .ctxt()
-                    .outer_expn()
-                    .expansion_cause()
-                    .unwrap_or(location_span);
-                let caller = tcx.sess.source_map().lookup_char_pos(topmost.lo());
-                let file = self.translate_filename(caller.file.name.clone());
-                let location = tcx.const_caller_location(
-                    Symbol::intern(&file.to_string()),
-                    caller.line as u32,
-                    caller.col_display as u32 + 1,
-                );
-                let const_ = mir::Const::Val(location, tcx.caller_location_ty());
-                let constant = mir::ConstOperand {
-                    span: location_span,
-                    user_ty: None,
-                    const_,
-                };
-                self.translate_operand(span, &mir::Operand::Constant(Box::new(constant)))
+                let location = self.translate_caller_location_const(span, location_span)?;
+                Ok(Operand::Const(location))
             }
         }
     }

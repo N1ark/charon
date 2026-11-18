@@ -381,19 +381,27 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 // Translate the function's body normally
                 let mut body = self.translate_def_body(span, def);
                 // The body is translated as if the locals are: ret value, state, arg-1,
-                // ..., arg-N, rest...
+                // ..., arg-N, [caller location,] rest...
                 // However, there is only one argument with the tupled closure arguments;
                 // we must thus shift all locals with index >=2 by 1, and add a new local
-                // for the tupled arg, giving us: ret value, state, args, arg-1, ...,
-                // arg-N, rest...
+                // for the tupled arg, giving us: ret value, state, args, [caller location,]
+                // arg-1, ..., arg-N, rest...
                 // We then add N statements of the form `locals[N+3] := move locals[2].N`,
                 // to destructure the arguments.
                 let Body::Unstructured(inner_body) = &mut body else {
                     return Ok(body);
                 };
+                let has_location = self.t_ctx.requires_caller_location(self.item_src.def_id());
+                // Remember how many arguments there are
+                let closure_arg_count = inner_body.locals.arg_count - 1 - has_location as usize;
 
                 inner_body.dyn_visit_in_body_mut(|local: &mut LocalId| {
-                    if local.index() >= 2 {
+                    let index = local.index();
+                    if has_location && index == closure_arg_count + 2 {
+                        *local = LocalId::new(3);
+                    } else if index >= 2 && index < closure_arg_count + 2 {
+                        *local += 1 + has_location as usize;
+                    } else if index >= 2 {
                         *local += 1;
                     }
                 });
@@ -407,19 +415,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 // The (Arg1, Arg2, ..) type.
                 let tupled_ty = &signature.inputs[1];
 
-                // Remember how many arguments there are
-                let closure_arg_count = locals.arg_count - 1;
                 let mut old_locals = mem::take(&mut locals.locals).into_iter();
-                locals.arg_count = 2;
+                locals.arg_count = 2 + has_location as usize;
                 locals.locals.push(old_locals.next().unwrap()); // ret
                 locals.locals.push(old_locals.next().unwrap()); // state
                 let tupled_arg = locals.new_var(Some("tupled_args".to_string()), tupled_ty.clone());
+                let untupled_args = old_locals.by_ref().take(closure_arg_count).collect_vec();
+                locals
+                    .locals
+                    .extend(old_locals.by_ref().take(has_location as usize));
+                locals.locals.extend(untupled_args);
                 locals.locals.extend(old_locals);
 
+                let first_untupled = 3 + has_location as usize;
                 let untupled_args = locals
                     .locals
                     .iter()
-                    .skip(3)
+                    .skip(first_untupled)
                     .take(closure_arg_count)
                     .map(|l| &l.ty)
                     .cloned();
@@ -427,7 +439,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     let nth_field = tupled_arg
                         .clone()
                         .project(ProjectionElem::Field(None, FieldId::new(i)), ty);
-                    let local_id = LocalId::new(i + 3);
+                    let local_id = LocalId::new(i + first_untupled);
                     Statement::new(
                         span,
                         StatementKind::Assign(
@@ -487,11 +499,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     }),
                 ));
 
-                let mut builder = BodyBuilder::new(span, 2);
+                let mut builder = BodyBuilder::new(span, signature.inputs.len());
 
                 let output = builder.new_var(None, signature.output.clone());
                 let state = builder.new_var(Some("state".to_string()), signature.inputs[0].clone());
                 let args = builder.new_var(Some("args".to_string()), signature.inputs[1].clone());
+                let caller_location = signature
+                    .inputs
+                    .get(2)
+                    .map(|ty| builder.new_var(Some("caller_location".to_string()), ty.clone()));
                 let deref_state = state.deref();
                 let reborrow_ty = TyKind::Ref(
                     self.translate_erased_region(),
@@ -515,7 +531,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     output,
                     Call {
                         func: fn_op,
-                        args: vec![Operand::Move(reborrow), Operand::Move(args)],
+                        args: [reborrow, args]
+                            .into_iter()
+                            .chain(caller_location)
+                            .map(Operand::Move)
+                            .collect(),
                         safety: CallSafety::Inherit,
                     },
                 );
@@ -598,11 +618,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Rvalue::Aggregate(AggregateKind::Adt(state_ty_adt.clone(), None, None), vec![]),
         ));
 
+        let mut args = vec![Operand::Move(state), Operand::Move(args_tupled)];
+        if self.t_ctx.requires_caller_location(&method_item.def_id) {
+            // rustc doesn't have a shim for this; we pass the location of the closure, like the
+            // other shims do with the function they call.
+            let def_span = self.tcx.def_span(closure_item.def_id.real_rust_def_id());
+            let location = self.translate_caller_location_const(span, def_span)?;
+            args.push(Operand::Const(location));
+        }
         builder.call(
             output,
             Call {
                 func: fn_op,
-                args: vec![Operand::Move(state), Operand::Move(args_tupled)],
+                args,
                 safety: CallSafety::Inherit,
             },
         );

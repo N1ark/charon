@@ -461,7 +461,7 @@ struct {closure}<'_0, '_1> {}
 
 // Full name: test_crate::main::{impl Fn<()> for {closure}<'_0, '_1>}::call
 #[track_caller]
-extern "rust-call" fn impl_Fn_unit_for_closure::call<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, tupled_args: ()) -> &'_0 Location::<'_>
+extern "rust-call" fn impl_Fn_unit_for_closure::call<'_0, '_1, '_2>(_1: &'_2 {closure}<'_0, '_1>, tupled_args: (), caller_location: &'static Location::<'_>) -> &'_0 Location::<'_>
 where
     Outlives0: ('_0: '_2),
     Outlives1: ('_1: '_2),
@@ -469,9 +469,11 @@ where
     let mut _0: &'1 Location::<'_>; // return
     let mut _1: &'5 {closure}<'_0, '_1>; // arg #1
     let mut tupled_args: (); // arg #2
+    let caller_location: &'static Location::<'_>; // arg #3
 
     storage_live(_0)
-    _0 = noretag const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 86u32, 2: 8u32, 3: PhantomData::<&'_ str> {  } }
+    _0 = noretag copy caller_location
+    storage_dead(caller_location)
     storage_dead(tupled_args)
     storage_dead(_1)
     return
@@ -490,7 +492,7 @@ fn call_fn::<{closure}<'_, '_>>(f: {closure}<'_, '_>) -> &'static Location::<'_>
     _2 = &f
     storage_live(_3)
     _3 = ()
-    _0 = impl_Fn_unit_for_closure::call<'13, '14, '19>(move _2, move _3)
+    _0 = impl_Fn_unit_for_closure::call<'13, '14, '19>(move _2, move _3, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 67u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(_3)
@@ -523,7 +525,7 @@ fn call_fn::<tracked>(f: tracked) -> &'static Location::<'_>
 
 // Full name: test_crate::main::{impl FnMut<()> for {closure}<'_0, '_1>}::call_mut
 #[track_caller]
-extern "rust-call" fn call_mut<'_0, '_1, '_2>(state: &'_2 mut {closure}<'_0, '_1>, args: ()) -> &'_0 Location::<'_>
+extern "rust-call" fn call_mut<'_0, '_1, '_2>(state: &'_2 mut {closure}<'_0, '_1>, args: (), caller_location: &'static Location::<'_>) -> &'_0 Location::<'_>
 where
     Outlives0: ('_0: '_2),
     Outlives1: ('_1: '_2),
@@ -531,17 +533,20 @@ where
     let mut _0: &'_0 Location::<'_>; // return
     let mut state: &'_2 mut {closure}<'_0, '_1>; // arg #1
     let mut args: (); // arg #2
-    let mut _3: &'0 {closure}<'_0, '_1>; // anonymous local
+    let mut caller_location: &'static Location::<'_>; // arg #3
+    let mut _4: &'0 {closure}<'_0, '_1>; // anonymous local
 
     storage_live(_0)
-    storage_live(_3)
-    _3 = &(*state)
-    _0 = impl_Fn_unit_for_closure::call<'_0, '_1, '2>(move _3, move args)
-    ↳⚡ storage_dead(_3)
+    storage_live(_4)
+    _4 = &(*state)
+    _0 = impl_Fn_unit_for_closure::call<'_0, '_1, '2>(move _4, move args, move caller_location)
+    ↳⚡ storage_dead(_4)
+        storage_dead(caller_location)
         storage_dead(args)
         storage_dead(state)
         unwind_continue
-    storage_dead(_3)
+    storage_dead(_4)
+    storage_dead(caller_location)
     storage_dead(args)
     storage_dead(state)
     return
@@ -549,22 +554,25 @@ where
 
 // Full name: test_crate::main::{impl FnOnce<()> for {closure}<'_0, '_1>}::call_once
 #[track_caller]
-extern "rust-call" fn call_once<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: ()) -> &'_0 Location::<'_>
+extern "rust-call" fn call_once<'_0, '_1>(_1: {closure}<'_0, '_1>, _2: (), caller_location: &'static Location::<'_>) -> &'_0 Location::<'_>
 {
     let mut _0: &'1 Location::<'_>; // return
     let mut _1: {closure}<'_0, '_1>; // arg #1
     let _2: (); // arg #2
-    let _3: &'5 mut {closure}<'_0, '_1>; // anonymous local
+    let caller_location: &'static Location::<'_>; // arg #3
+    let _4: &'5 mut {closure}<'_0, '_1>; // anonymous local
 
     storage_live(_0)
-    storage_live(_3)
-    _3 = &mut _1
-    _0 = call_mut<'_0, '_1, '13>(move _3, move _2)
-    ↳⚡ storage_dead(_3)
+    storage_live(_4)
+    _4 = &mut _1
+    _0 = call_mut<'_0, '_1, '13>(move _4, move _2, copy caller_location)
+    ↳⚡ storage_dead(_4)
+        storage_dead(caller_location)
         storage_dead(_2)
         storage_dead(_1)
         unwind_continue
-    storage_dead(_3)
+    storage_dead(_4)
+    storage_dead(caller_location)
     storage_dead(_2)
     storage_dead(_1)
     return
@@ -582,7 +590,7 @@ fn {as_fn}<'_0, '_1>() -> &'_0 Location::<'_>
     storage_live(state)
     args = ()
     state = {closure} {  }
-    _0 = call_once<'_0, '_1>(move state, move args)
+    _0 = call_once<'_0, '_1>(move state, move args, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 86u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
     ↳⚡ storage_dead(state)
         storage_dead(args)
         unwind_continue
@@ -640,15 +648,15 @@ fn main()
     let mut _39: &'64 (); // anonymous local
     let mut _40: &'70 (); // anonymous local
     let mut _41: &'75 (); // anonymous local
-    let mut _42: &'146 (); // anonymous local
+    let mut _42: &'147 (); // anonymous local
     let mut _43: (); // anonymous local
-    let mut _44: &'147 (); // anonymous local
+    let mut _44: &'148 (); // anonymous local
     let mut _45: (); // anonymous local
-    let mut _46: &'148 (); // anonymous local
+    let mut _46: &'149 (); // anonymous local
     let mut _47: (); // anonymous local
-    let mut _48: &'149 (); // anonymous local
+    let mut _48: &'150 (); // anonymous local
     let mut _49: (); // anonymous local
-    let mut _50: &'150 (); // anonymous local
+    let mut _50: &'151 (); // anonymous local
     let mut _51: (); // anonymous local
 
     storage_live(_0)
@@ -970,7 +978,7 @@ fn main()
     _23 = &c
     storage_live(_24)
     _24 = ()
-    _22 = impl_Fn_unit_for_closure::call<'97, '98, '103>(move _23, move _24)
+    _22 = impl_Fn_unit_for_closure::call<'97, '98, '103>(move _23, move _24, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 87u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
     ↳⚡ storage_dead(_36)
         storage_dead(_35)
         storage_dead(_34)
@@ -1025,7 +1033,7 @@ fn main()
     storage_live(f_27)
     storage_live(_28)
     _28 = copy c
-    f_27 = fn_def_to_fn_ptr(const {as_fn}<'133, '134>)
+    f_27 = fn_def_to_fn_ptr(const {as_fn}<'134, '135>)
     storage_dead(_28)
     fake_read(f_27)
     storage_live(_29)
@@ -1059,7 +1067,7 @@ fn main()
     _s = S {  }
     fake_read(_s)
     _0 = const ()
-    conditional_drop[drop_glue<'145>] _s
+    conditional_drop[drop_glue<'146>] _s
     ↳⚡ storage_dead(_36)
         storage_dead(_35)
         storage_dead(_34)

@@ -628,12 +628,30 @@ impl<'tcx> FullDef<'tcx> {
     /// caller location argument.
     pub fn reify_shim(&self, s: &impl BaseState<'tcx>) -> mir::Body<'tcx> {
         let s = &s.with_frontend_owner(self.def_id());
+        let (def_id, args) = match self.def_id().as_real_def_id() {
+            Some(def_id) => (def_id, self.this().rustc_args(s)),
+            None => {
+                let AssocItemContainer::TraitImplContainer {
+                    implemented_trait_item,
+                } = self
+                    .kind()
+                    .as_fn()
+                    .unwrap()
+                    .as_associated_item()
+                    .unwrap()
+                    .container()
+                else {
+                    unreachable!("unexpected reify shim target: {:?}", self.def_id())
+                };
+                (
+                    implemented_trait_item.def_id.real_rust_def_id(),
+                    implemented_trait_item.rustc_args(s),
+                )
+            }
+        };
         let instance = ty::Instance {
-            def: ty::InstanceKind::Shim(ty::ShimKind::Reify(
-                self.def_id().real_rust_def_id(),
-                None,
-            )),
-            args: self.this().rustc_args(s),
+            def: ty::InstanceKind::Shim(ty::ShimKind::Reify(def_id, None)),
+            args,
         };
         crate::frontend::instance_body(s.base().tcx, instance)
     }
