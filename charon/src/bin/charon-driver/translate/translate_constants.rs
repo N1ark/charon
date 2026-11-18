@@ -104,7 +104,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         target: &front::FnPtrTarget<'tcx>,
     ) -> Result<RegionBinder<FnPtr>, Error> {
         Ok(match target {
-            front::FnPtrTarget::Fn(item) => self.translate_bound_fn_ptr(span, item)?,
+            front::FnPtrTarget::Fn(item) => {
+                let item = if self.t_ctx.requires_caller_location(&item.def_id) {
+                    item.make_derived(
+                        self.frontend_state_with_id(),
+                        front::DerivedItemKind::ReifyShim,
+                    )
+                } else {
+                    item.clone()
+                };
+                self.translate_bound_fn_ptr(span, &item)?
+            }
             front::FnPtrTarget::ClosureAsFn(closure) => self
                 .translate_stateless_closure_as_fn_ref(span, closure)?
                 .map(FnPtr::from),

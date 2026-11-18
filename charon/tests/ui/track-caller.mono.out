@@ -72,6 +72,16 @@ fn tracked(caller_location: &'static Location::<'_>) -> &'static Location::<'_>
     return
 }
 
+fn test_crate::tracked::{reify_shim}() -> &'static Location::<'_>
+{
+    let mut _0: &'static Location::<'_>; // return
+
+    storage_live(_0)
+    _0 = tracked(const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 17u32, 2: 1u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ unwind_continue
+    return
+}
+
 // Full name: test_crate::{impl Fn<()> for tracked}::call
 #[track_caller]
 extern "rust-call" fn {impl Fn<()> for tracked}::call<'_0>(_1: &'_0 tracked, _2: ()) -> &'static Location::<'_>
@@ -173,6 +183,20 @@ fn impl_Trait_for_unit::tracked_impl<'_0>(self: &'_0 (), caller_location: &'stat
     return
 }
 
+// Full name: test_crate::{impl Trait for ()}::tracked_impl::{reify_shim}
+fn impl_Trait_for_unit::tracked_impl::{reify_shim}<'_0>(_1: &'_0 ()) -> &'static Location::<'_>
+{
+    let mut _0: &'static Location::<'_>; // return
+    let _1: &'1 (); // arg #1
+
+    storage_live(_0)
+    _0 = impl_Trait_for_unit::tracked_impl<'5>(move _1, const &Location::<'_> { 0: NonNull::<str> { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 41u32, 2: 5u32, 3: PhantomData::<&'_ str> {  } })
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl Trait for ()}::tracked_impl::{vtable_method}
 fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> &'static Location::<'_>
 {
@@ -183,7 +207,7 @@ fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait))
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 ()>(move _1)
-    _0 = impl_Trait_for_unit::tracked_impl<'_0>(move _2)
+    _0 = impl_Trait_for_unit::tracked_impl::{reify_shim}<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -885,7 +909,7 @@ fn main()
     storage_dead(_16)
     storage_dead(_13)
     storage_live(f_17)
-    f_17 = fn_def_to_fn_ptr(const tracked)
+    f_17 = fn_def_to_fn_ptr(const test_crate::tracked::{reify_shim})
     fake_read(f_17)
     storage_live(_18)
     storage_live(_19)

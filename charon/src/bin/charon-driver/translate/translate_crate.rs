@@ -133,7 +133,8 @@ impl<'tcx> TransItemSource<'tcx> {
             | front::DerivedItemKind::VTableDef
             | front::DerivedItemKind::VTableMethodShim
             | front::DerivedItemKind::VTableImpl
-            | front::DerivedItemKind::VTableDropShim => {}
+            | front::DerivedItemKind::VTableDropShim
+            | front::DerivedItemKind::ReifyShim => {}
             _ => return None,
         }
         Some(Self::new(item))
@@ -1033,6 +1034,26 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             generics: item_ref.generics,
             builtin,
         })
+    }
+
+    /// The item that callers which go through the trait should use for this method, given the
+    /// trait method it implements. These callers don't know whether the method takes a caller
+    /// location, so like rustc we use a reify shim when the trait declaration doesn't take one.
+    pub(crate) fn item_for_trait_callers(
+        &self,
+        method: &front::ItemRef<'tcx>,
+        trait_method: &front::DefId,
+    ) -> front::ItemRef<'tcx> {
+        if self.t_ctx.requires_caller_location(&method.def_id)
+            && !self.t_ctx.requires_caller_location(trait_method)
+        {
+            method.make_derived(
+                self.frontend_state_with_id(),
+                front::DerivedItemKind::ReifyShim,
+            )
+        } else {
+            method.clone()
+        }
     }
 
     /// Translate a function reference.

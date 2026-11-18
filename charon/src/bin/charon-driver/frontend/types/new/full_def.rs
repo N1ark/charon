@@ -289,6 +289,12 @@ impl<'tcx> FullDef<'tcx> {
                         f.def_id = def_id.clone();
                         FullDefKind::Fn(f)
                     }
+                    DerivedItemKind::ReifyShim => {
+                        let mut f = base_def.kind().as_fn().unwrap().clone();
+                        f.def_id = def_id.clone();
+                        f.container = None;
+                        FullDefKind::Fn(f)
+                    }
                     DerivedItemKind::ClosureAsFnCast => {
                         let closure = base_def.kind().as_closure().unwrap();
                         let rustc_sig = tcx.signature_unclosure(
@@ -615,6 +621,21 @@ impl<'tcx> FullDef<'tcx> {
         }
 
         FullDef { this, kind }
+    }
+
+    /// The MIR of the shim that rustc uses to call this function through a function pointer. It
+    /// calls the function, which is relevant for `#[track_caller]` functions as they take an extra
+    /// caller location argument.
+    pub fn reify_shim(&self, s: &impl BaseState<'tcx>) -> mir::Body<'tcx> {
+        let s = &s.with_frontend_owner(self.def_id());
+        let instance = ty::Instance {
+            def: ty::InstanceKind::Shim(ty::ShimKind::Reify(
+                self.def_id().real_rust_def_id(),
+                None,
+            )),
+            args: self.this().rustc_args(s),
+        };
+        crate::frontend::instance_body(s.base().tcx, instance)
     }
 
     pub fn def_id(&self) -> &DefId {
@@ -1979,14 +2000,7 @@ impl<'tcx> Fn<'tcx> {
         let ty::InstanceKind::Shim(_) = instance.def else {
             return None;
         };
-        let mir = tcx.instance_mir(instance.def).clone();
-        Some(if instance.def.has_polymorphic_mir_body() {
-            ty::EarlyBinder::bind(tcx, mir)
-                .instantiate(tcx, instance.args)
-                .skip_normalization()
-        } else {
-            mir
-        })
+        Some(crate::frontend::instance_body(tcx, instance))
     }
 }
 

@@ -479,6 +479,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             Some(DerivedItemKind::VTableMethodShim | DerivedItemKind::VTableDropShim)
         ) {
             FunSource::VTableShim
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
+            FunSource::ReifyShim
         } else if matches!(
             def.def_id().kind,
             front::DefKind::Fn(front::FnKind::Ctor(_))
@@ -627,6 +629,13 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.translate_vtable_shim_body(span, def, &signature)?
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {
             self.translate_vtable_drop_shim_body(span, def, &signature)?
+        } else if def.def_id().as_derived() == Some(&DerivedItemKind::ReifyShim) {
+            // rustc gives us the MIR: it calls the target, which passes a caller location like any
+            // other call.
+            let target = def.this().peel_derived(self.frontend_state());
+            let target_def = self.frontend_def(&target)?;
+            let body = target_def.reify_shim(self.frontend_state());
+            self.translate_body(span, body, &target_def.source_text(self.frontend_state()))
         } else if let Some(DerivedItemKind::BuiltinAssocItemImpl(_)) = def.def_id().as_derived() {
             match def.def_id().peel_derived().as_derived() {
                 Some(DerivedItemKind::FnImpl(kind)) => {
@@ -1297,10 +1306,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                                 value,
                                 PredicateOrigin::WhereClauseOnFn,
                                 |ctx, value| {
-                                    let bound_fn_ptr = ctx.translate_bound_fn_ptr_no_enqueue(
-                                        item_span,
+                                    let item = ctx.item_for_trait_callers(
                                         &value.item,
-                                    )?;
+                                        impl_item.decl_def_id(),
+                                    );
+                                    let bound_fn_ptr =
+                                        ctx.translate_bound_fn_ptr_no_enqueue(item_span, &item)?;
                                     // FIXME(#513): the regions may not match.
                                     let late_bound_regions: RegionArgs = ctx
                                         .innermost_binder()

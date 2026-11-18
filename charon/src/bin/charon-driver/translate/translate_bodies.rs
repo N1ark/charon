@@ -1338,7 +1338,31 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     mir::CastKind::PointerCoercion(
                         ty::adjustment::PointerCoercion::ReifyFnPointer(_),
                         ..,
-                    ) => CastKind::FnDefToFnPtr,
+                    ) => {
+                        // Function pointers don't have the caller location argument, so we point
+                        // to a shim without it.
+                        if let TyKind::FnDef(fn_ptr) = operand.ty().kind()
+                            && let ty::FnDef(def_id, _) = *op_ty.kind()
+                            && self.callee_requires_caller_location(&fn_ptr.skip_binder, def_id)
+                        {
+                            let front_op_ty: front::Ty = self.catch_sinto(span, &op_ty)?;
+                            let front::TyKind::FnDef(fn_def) = front_op_ty.kind() else {
+                                unreachable!()
+                            };
+                            let shim = fn_def.item.make_derived(
+                                self.frontend_state_with_id(),
+                                front::DerivedItemKind::ReifyShim,
+                            );
+                            let fn_ptr_bound = self.translate_bound_fn_ptr(span, &shim)?;
+                            let fn_ptr: FnPtr = self.erase_region_binder(fn_ptr_bound.clone());
+                            let src_ty = TyKind::FnDef(fn_ptr_bound).into_ty();
+                            operand = Operand::Const(ConstantExpr::new(
+                                ConstantExprKind::FnDef(fn_ptr),
+                                src_ty,
+                            ));
+                        }
+                        CastKind::FnDefToFnPtr
+                    }
                     mir::CastKind::PointerCoercion(
                         ty::adjustment::PointerCoercion::UnsafeFnPointer,
                         ..,

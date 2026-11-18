@@ -141,6 +141,16 @@ fn tracked(caller_location: &'static Location<'static>) -> &'static Location<'st
     return
 }
 
+fn test_crate::tracked::{reify_shim}() -> &'static Location<'static>
+{
+    let mut _0: &'static Location<'static>; // return
+
+    storage_live(_0)
+    _0 = tracked(const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 17u32, 2: 1u32, 3: PhantomData {  } })
+    ↳⚡ unwind_continue
+    return
+}
+
 // Full name: test_crate::{impl FnOnce<()> for tracked}::call_once
 #[track_caller]
 extern "rust-call" fn {impl FnOnce<()> for tracked}::call_once(_1: tracked, _2: ()) -> &'static Location<'static>
@@ -318,6 +328,20 @@ fn impl_Trait_for_unit::tracked_impl<'_0>(self: &'_0 (), caller_location: &'stat
     return
 }
 
+// Full name: test_crate::{impl Trait for ()}::tracked_impl::{reify_shim}
+fn impl_Trait_for_unit::tracked_impl::{reify_shim}<'_0>(_1: &'_0 ()) -> &'static Location<'static>
+{
+    let mut _0: &'static Location<'static>; // return
+    let _1: &'1 (); // arg #1
+
+    storage_live(_0)
+    _0 = impl_Trait_for_unit::tracked_impl<'5>(move _1, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 41u32, 2: 5u32, 3: PhantomData {  } })
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl Trait for ()}::tracked_impl::{vtable_method}
 fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> &'static Location<'static>
 {
@@ -328,7 +352,7 @@ fn impl_Trait_for_unit::tracked_impl::{vtable_method}<'_0>(_1: &'_0 (dyn Trait))
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 ()>(move _1)
-    _0 = impl_Trait_for_unit::tracked_impl<'_0>(move _2)
+    _0 = impl_Trait_for_unit::tracked_impl::{reify_shim}<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -408,7 +432,7 @@ fn impl_Trait_for_unit::tracked_default<'_0>(self: &'_0 (), caller_location: &'s
 impl "impl_Trait_for_unit" Trait for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     fn tracked_decl<'_0_1> = impl_Trait_for_unit::tracked_decl<'_0_1>
-    fn tracked_impl<'_0_1> = impl_Trait_for_unit::tracked_impl<'_0_1>
+    fn tracked_impl<'_0_1> = impl_Trait_for_unit::tracked_impl::{reify_shim}<'_0_1>
     fn tracked_default<'_0_1> = impl_Trait_for_unit::tracked_default<'_0_1>
     vtable: impl_Trait_for_unit::{vtable}
 }
@@ -462,10 +486,24 @@ unsafe fn drop_glue<'_0>(_1: &'_0 mut S)
     return
 }
 
+// Full name: test_crate::{impl Drop for S}::drop::{reify_shim}
+fn impl_Drop_for_S::drop::{reify_shim}<'_0>(_1: &'_0 mut S)
+{
+    let mut _0: (); // return
+    let _1: &'1 mut S; // arg #1
+
+    storage_live(_0)
+    _0 = impl_Drop_for_S::drop<'5>(move _1, const &Location { 0: NonNull { 0: &"tests/ui/track-caller.rs" with_metadata(24usize) }, 1: 49u32, 2: 5u32, 3: PhantomData {  } })
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl Drop for S}
 impl "impl_Drop_for_S" Drop for S {
     proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
-    fn drop<'_0_1> = impl_Drop_for_S::drop<'_0_1>
+    fn drop<'_0_1> = impl_Drop_for_S::drop::{reify_shim}<'_0_1>
     vtable: lazy
 }
 
@@ -1058,7 +1096,7 @@ fn main()
     storage_dead(_16)
     storage_dead(_13)
     storage_live(f_17)
-    f_17 = fn_def_to_fn_ptr(const tracked)
+    f_17 = fn_def_to_fn_ptr(const test_crate::tracked::{reify_shim})
     fake_read(f_17)
     storage_live(_18)
     storage_live(_19)

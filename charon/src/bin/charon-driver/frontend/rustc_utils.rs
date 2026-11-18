@@ -875,6 +875,18 @@ pub fn dyn_self_ty<'tcx>(
     Some(ty)
 }
 
+/// The MIR body of this instance, instantiated with its generic args.
+pub fn instance_body<'tcx>(tcx: ty::TyCtxt<'tcx>, instance: ty::Instance<'tcx>) -> mir::Body<'tcx> {
+    let mir = tcx.instance_mir(instance.def).clone();
+    if instance.def.has_polymorphic_mir_body() {
+        ty::EarlyBinder::bind(tcx, mir)
+            .instantiate(tcx, instance.args)
+            .skip_normalization()
+    } else {
+        mir
+    }
+}
+
 pub fn drop_glue_shim<'tcx>(
     s: &impl UnderOwnerState<'tcx>,
     def_id: &DefId,
