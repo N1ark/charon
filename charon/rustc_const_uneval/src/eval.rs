@@ -66,11 +66,11 @@ impl<'tcx> ReaderState<'tcx> {
                 hasher.finish()
             }))
         });
-        *allocs.globals.entry(key).or_insert_with(|| {
+        let view = 'view: {
             if let Some(ty) = ty
                 && ConstReader::ty_covers_alloca(tcx, alloc_id, ty)
             {
-                return (alloc_id, ty);
+                break 'view ty;
             }
             let size = GlobalRef::Alloc(alloc_id)
                 .memory(tcx)
@@ -80,19 +80,36 @@ impl<'tcx> ReaderState<'tcx> {
             let bytes = Ty::new_array(tcx, tcx.types.u8, size.bytes());
             // try avoiding `MaybeUninit<[u8; N]>` if `[u8; N]` suffices
             if ConstReader::ty_covers_alloca(tcx, alloc_id, bytes) {
-                return (alloc_id, bytes);
+                break 'view bytes;
             }
             let maybe_uninit = tcx.require_lang_item(LangItem::MaybeUninit, rustc_span::DUMMY_SP);
-            let maybe_uninit =
-                Ty::new_adt(tcx, tcx.adt_def(maybe_uninit), tcx.mk_args(&[bytes.into()]));
-            (alloc_id, maybe_uninit)
-        })
+            Ty::new_adt(tcx, tcx.adt_def(maybe_uninit), tcx.mk_args(&[bytes.into()]))
+        };
+        let global_key = match key {
+            AllocKey::Unique(_) => (key, None),
+            AllocKey::Deduplicatable(_) => (key, Some(view)),
+        };
+        if let Some(global) = allocs.globals.get(&global_key) {
+            return *global;
+        }
+        // If the allocation already stands for a global viewed at another type, this one gets a
+        // copy.
+        let alloc_id = if allocs.views.contains_key(&alloc_id) {
+            let memory = GlobalRef::Alloc(alloc_id).memory(tcx).unwrap();
+            tcx.reserve_and_set_memory_alloc(memory)
+        } else {
+            alloc_id
+        };
+        allocs.views.insert(alloc_id, view);
+        allocs.globals.insert(global_key, (alloc_id, view));
+        (alloc_id, view)
     }
 
     /// The type at which we view the allocation `alloc_id`. If no type has been decided,
     /// picks the default: `[u8; N]` or `MaybeUninit<[u8; N]>`.
     pub fn ty_or_default(&self, tcx: TyCtxt<'tcx>, alloc_id: interpret::AllocId) -> Ty<'tcx> {
-        self.register(tcx, alloc_id, None).1
+        let view = self.0.borrow().views.get(&alloc_id).copied();
+        view.unwrap_or_else(|| self.register(tcx, alloc_id, None).1)
     }
 }
 
