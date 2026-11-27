@@ -7,6 +7,7 @@ use rustc_data_structures::stable_hash::{StableHash, StableHasher};
 use rustc_middle::ty::TypeVisitableExt;
 use rustc_span::Span;
 use rustc_trait_elaboration::normalize;
+use std::collections::hash_map::Entry;
 
 /// An evaluated constant.
 enum Evaluated<'tcx> {
@@ -51,20 +52,24 @@ impl<'tcx> ReaderState<'tcx> {
         alloc_id: interpret::AllocId,
         ty: Option<Ty<'tcx>>,
     ) -> (interpret::AllocId, Ty<'tcx>) {
-        let allocs = &mut *self.0.borrow_mut();
-        let key = *allocs.keys.entry(alloc_id).or_insert_with(|| {
-            let interpret::GlobalAlloc::Memory(alloc) = tcx.global_alloc(alloc_id) else {
-                return AllocKey::Unique(alloc_id);
+        // We don't hold the lock while running queries, see `ReaderState`.
+        let key = self.0.lock().keys.get(&alloc_id).copied();
+        let key = key.unwrap_or_else(|| {
+            let key = 'key: {
+                let interpret::GlobalAlloc::Memory(alloc) = tcx.global_alloc(alloc_id) else {
+                    break 'key AllocKey::Unique(alloc_id);
+                };
+                if alloc.inner().mutability.is_mut() {
+                    break 'key AllocKey::Unique(alloc_id);
+                }
+                AllocKey::Deduplicatable(tcx.with_stable_hashing_context(|mut hcx| {
+                    let mut hasher = StableHasher::new();
+                    // this hashes the contents of the allocation
+                    alloc_id.stable_hash(&mut hcx, &mut hasher);
+                    hasher.finish()
+                }))
             };
-            if alloc.inner().mutability.is_mut() {
-                return AllocKey::Unique(alloc_id);
-            }
-            AllocKey::Deduplicatable(tcx.with_stable_hashing_context(|mut hcx| {
-                let mut hasher = StableHasher::new();
-                // this hashes the contents of the allocation
-                alloc_id.stable_hash(&mut hcx, &mut hasher);
-                hasher.finish()
-            }))
+            *self.0.lock().keys.entry(alloc_id).or_insert(key)
         });
         let view = 'view: {
             if let Some(ty) = ty
@@ -89,26 +94,30 @@ impl<'tcx> ReaderState<'tcx> {
             AllocKey::Unique(_) => (key, None),
             AllocKey::Deduplicatable(_) => (key, Some(view)),
         };
-        if let Some(global) = allocs.globals.get(&global_key) {
-            return *global;
+        {
+            let mut allocs = self.0.lock();
+            if let Some(global) = allocs.globals.get(&global_key) {
+                return *global;
+            }
+            if let Entry::Vacant(entry) = allocs.views.entry(alloc_id) {
+                entry.insert(view);
+                allocs.globals.insert(global_key, (alloc_id, view));
+                return (alloc_id, view);
+            }
         }
-        // If the allocation already stands for a global viewed at another type, this one gets a
-        // copy.
-        let alloc_id = if allocs.views.contains_key(&alloc_id) {
-            let memory = GlobalRef::Alloc(alloc_id).memory(tcx).unwrap();
-            tcx.reserve_and_set_memory_alloc(memory)
-        } else {
-            alloc_id
-        };
-        allocs.views.insert(alloc_id, view);
-        allocs.globals.insert(global_key, (alloc_id, view));
-        (alloc_id, view)
+        // The allocation already stands for a global viewed at another type: this one gets a copy.
+        let memory = GlobalRef::Alloc(alloc_id).memory(tcx).unwrap();
+        let copy = tcx.reserve_and_set_memory_alloc(memory);
+        let mut allocs = self.0.lock();
+        let global = *allocs.globals.entry(global_key).or_insert((copy, view));
+        allocs.views.insert(global.0, global.1);
+        global
     }
 
     /// The type at which we view the allocation `alloc_id`. If no type has been decided,
     /// picks the default: `[u8; N]` or `MaybeUninit<[u8; N]>`.
     pub fn ty_or_default(&self, tcx: TyCtxt<'tcx>, alloc_id: interpret::AllocId) -> Ty<'tcx> {
-        let view = self.0.borrow().views.get(&alloc_id).copied();
+        let view = self.0.lock().views.get(&alloc_id).copied();
         view.unwrap_or_else(|| self.register(tcx, alloc_id, None).1)
     }
 }
