@@ -26,8 +26,7 @@ pub struct Measure {
     pub count: u64,
 }
 
-/// Measurements are aggregated globally (translation is single-threaded but rustc may call us from
-/// several threads, hence the mutex).
+/// Measurements are aggregated globally.
 static MEASURES: LazyLock<Mutex<HashMap<String, Measure>>> = LazyLock::new(Default::default);
 
 thread_local! {

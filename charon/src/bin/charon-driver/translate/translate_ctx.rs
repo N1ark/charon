@@ -9,6 +9,7 @@ use charon_lib::formatter::{FmtCtx, IntoFormatter};
 use charon_lib::ids::IndexVec;
 use charon_lib::options::TranslateOptions;
 use petgraph::graphmap::DiGraphMap;
+use rustc_data_structures::marker::IntoDynSyncSend;
 use rustc_data_structures::sharded::ShardedHashMap;
 use rustc_data_structures::sync::{Lock, RwLock};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -149,7 +150,8 @@ pub struct TranslateCtx<'tcx> {
     /// While translating, record which item is "contained" by another, in the sense that
     /// `--start-from` the parent should make the child be considered started from too. We use this
     /// to compute `ItemMeta.started_from` at the end of translation.
-    pub containment_graph: DiGraphMap<ContainmentNode, (), rustc_hash::FxBuildHasher>,
+    pub containment_graph:
+        IntoDynSyncSend<DiGraphMap<ContainmentNode, (), rustc_hash::FxBuildHasher>>,
     /// Stack of the translations currently happening. Used to avoid accidental cycles.
     pub translate_stack: Vec<ItemOrModuleId>,
     /// The items whose names we are computing.
@@ -161,14 +163,14 @@ pub struct TranslateCtx<'tcx> {
     /// Cache of file ids per rustc source file, to avoid recomputing file names for every span.
     pub cached_file_ids: HashMap<rustc_span::StableSourceFileId, FileId>,
     /// Cache the names to compute them only once each.
-    pub cached_names: HashMap<TransItemSource<'tcx>, Name>,
+    pub cached_names: IntoDynSyncSend<HashMap<TransItemSource<'tcx>, Name>>,
     /// For each foreign crate we've looked at, the set of its items that are nameable from outside
     /// it. Computed lazily by `is_exported`.
     pub exported_foreign_items: HashMap<rustc_span::def_id::CrateNum, HashSet<RDefId>>,
     /// Compute which lifetimes are used in a `&'a mut T`. This is a global fixpoint analysis.
     pub lt_mutability_computer: LifetimeMutabilityComputer,
     /// The layouts of the monomorphic instances of the type declarations, for `--collect-instantiated-layouts`.
-    pub monomorphic_layouts: SeqHashMap<TypeDeclRef, Layout>,
+    pub monomorphic_layouts: IntoDynSyncSend<SeqHashMap<TypeDeclRef, Layout>>,
     /// The `DefId`s of the intrinsics we resolved by name.
     pub intrinsic_def_ids: HashMap<rustc_span::Symbol, RDefId>,
 }
@@ -182,7 +184,7 @@ pub struct SharedCtx<'tcx> {
     // TODO: using `TranslatedCrate` to organise information while translating is quite unpractical.
     // We should use dedicated data structures for the driver, to avoid having all info behind one
     // giant lock! e.g. a registry of `Id -> Item`, and another for `Id -> Name`.
-    pub krate: RwLock<TranslatedCrate>,
+    pub krate: RwLock<IntoDynSyncSend<TranslatedCrate>>,
     /// Record data for each method whether it is ever used (called or implemented) and the
     /// `FunDeclId`s of the implementations. We use this to lazily translate methods, so that we
     /// skip unused default methods of large traits like `Iterator`.
@@ -201,7 +203,7 @@ pub struct SharedCtx<'tcx> {
     /// The reverse filename map.
     pub file_to_id: ShardedHashMap<FileName, FileId>,
     /// The items to translate.
-    pub queue: Lock<ItemQueue<'tcx>>,
+    pub queue: Lock<IntoDynSyncSend<ItemQueue<'tcx>>>,
     /// The functions that extern functions can link to, by symbol.
     /// Computed lazily by `exported_fns`.
     pub exported_fns: OnceLock<HashMap<String, ExportedFns<'tcx>>>,
@@ -315,18 +317,33 @@ impl<'tcx> TranslateCtx<'tcx> {
             options,
             shared,
             errors: RefCell::new(errors),
-            containment_graph: Default::default(),
+            containment_graph: IntoDynSyncSend(Default::default()),
             translate_stack: Default::default(),
             naming: Default::default(),
             cached_spans: Default::default(),
             cached_span_datas: Default::default(),
             cached_file_ids: Default::default(),
-            cached_names: Default::default(),
+            cached_names: IntoDynSyncSend(Default::default()),
             exported_foreign_items: Default::default(),
             lt_mutability_computer: Default::default(),
-            monomorphic_layouts: Default::default(),
+            monomorphic_layouts: IntoDynSyncSend(Default::default()),
             intrinsic_def_ids: Default::default(),
         }
+    }
+
+    /// A context for another translation thread.
+    pub(crate) fn new_thread_ctx(&self) -> Self {
+        let mut errors = ErrorCtx::new();
+        errors.continue_on_failure = self.errors.borrow().continue_on_failure;
+        errors.error_on_warnings = self.errors.borrow().error_on_warnings;
+        TranslateCtx::new(
+            self.tcx,
+            self.sysroot.clone(),
+            self.frontend_state.clone(),
+            self.options.clone(),
+            self.shared.clone(),
+            errors,
+        )
     }
 
     /// Span an error and register the error.

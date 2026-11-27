@@ -18,7 +18,7 @@ use indexmap::IndexSet;
 use itertools::Itertools;
 use petgraph::visit::{Dfs, Walker};
 use rustc_data_structures::fingerprint::Fingerprint;
-use rustc_data_structures::sync::RwLock;
+use rustc_data_structures::sync::{FromDyn, IntoDynSyncSend, Lock, RwLock, check_dyn_thread_safe};
 use rustc_hash::{FxHashMap, FxHashSet as HashSet};
 use rustc_hir::def_id::LOCAL_CRATE;
 use rustc_middle::ty::{self, TyCtxt};
@@ -470,8 +470,8 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// targeted by `--start-from`, which then affects which items are used to compute used
     /// declarations.
     fn compute_started_from(&mut self, krate: &mut TranslatedCrate) {
-        let reachable: HashSet<_> = Dfs::new(&self.containment_graph, ContainmentNode::Start)
-            .iter(&self.containment_graph)
+        let reachable: HashSet<_> = Dfs::new(&*self.containment_graph, ContainmentNode::Start)
+            .iter(&*self.containment_graph)
             .collect();
         for node in &reachable {
             if let ContainmentNode::Item(ItemOrModuleId::Item(id)) = node
@@ -548,6 +548,89 @@ impl<'tcx> TranslateCtx<'tcx> {
             }
         }
         None
+    }
+
+    /// Translate the queued items and the items they enqueue, on as many threads as rustc's
+    /// front-end uses. Returns the contexts of the other threads.
+    fn translate_queue(&mut self) -> Vec<TranslateCtx<'tcx>> {
+        // Check whether we are in thread-safe mode and can use threads.
+        let Some(thread_safe) = check_dyn_thread_safe() else {
+            // We don't have thread-safety: we must run on a single thread, which is easy enough.
+            while let Some(item_src) = self.pop_item() {
+                self.translate_item(&item_src);
+            }
+            return Vec::new();
+        };
+        let threads = rustc_thread_pool::current_num_threads();
+        let idle = Lock::new((1..threads).map(|_| self.new_thread_ctx()).collect_vec());
+        // Make `self` and `idle` `Send`, as we know `thread_safe` holds.
+        let env = thread_safe.derive((&mut *self, &idle));
+        // Create a new scope, in which we'll spawn all the workers. Once all workers spawned within
+        // the scope end, we resume.
+        rustc_thread_pool::scope(move |scope| {
+            let (this, idle) = env.into_inner();
+            this.translate_items(thread_safe, scope, idle);
+        });
+        idle.into_inner()
+    }
+
+    /// Translate the items queued, until the queue is empty. `idle` is the list of contexts we can
+    /// provide to workers that this function may spawn: this caps how many workers can run at a
+    /// time.
+    fn translate_items<'s>(
+        &mut self,
+        thread_safe: FromDyn<()>,
+        scope: &rustc_thread_pool::Scope<'s>,
+        idle: &'s Lock<Vec<TranslateCtx<'tcx>>>,
+    ) {
+        // We handle parallel translation by spawning workers on demand, that die if the queue is
+        // empty. Anytime a worker gets an item to translate, it first tries spawning additional
+        // workers, to handle the other items. Each worker takes a context from `idle`, which gets
+        // put back once the worker dies.
+
+        thread_local! {
+            /// Whether this thread is translating Charon items.
+            ///
+            /// When a thread waits for a rustc query to run in another thread, rustc makes it run
+            /// other jobs from the pool; this can be one of the workers we spawn below. If this
+            /// thread was already translating an item, that worker mustn't translate: if it ends up
+            /// needing a query that the interrupted translation was in the middle of computing, we
+            /// could get a deadlock.
+            static TRANSLATING_FOR_CHARON: std::cell::Cell<bool> =
+                const { std::cell::Cell::new(false) };
+        }
+
+        TRANSLATING_FOR_CHARON.set(true);
+        // Check if there's anything to translate.
+        while let Some(item_src) = self.pop_item() {
+            // Before we translate our item, let's make sure to spawn workers on the other enqueued
+            // items, if any.
+            while !self.shared.queue.lock().items_to_translate.is_empty() {
+                let Some(ctx) = idle.lock().pop() else { break }; // we're at max capacity!
+                let env = thread_safe.derive((ctx, idle));
+                scope.spawn(move |scope| {
+                    let (mut ctx, idle) = env.into_inner();
+                    // See doc of `TRANSLATING_FOR_CHARON`: we want to avoid nested translations.
+                    if !TRANSLATING_FOR_CHARON.get() {
+                        ctx.translate_items(thread_safe, scope, idle);
+                    }
+                    idle.lock().push(ctx);
+                });
+            }
+            self.translate_item(&item_src);
+        }
+        // We're done!
+        TRANSLATING_FOR_CHARON.set(false);
+    }
+
+    /// Gather what the other contexts recorded during translation.
+    fn merge_ctxs(&mut self, others: Vec<TranslateCtx<'tcx>>) {
+        for other in others {
+            self.errors.get_mut().merge(other.errors.into_inner());
+            self.monomorphic_layouts.extend(other.monomorphic_layouts.0);
+            self.containment_graph
+                .extend(other.containment_graph.all_edges());
+        }
     }
 
     /// Register this item source and enqueue it for translation.
@@ -1207,13 +1290,13 @@ pub fn translate<'tcx>(
         ..TranslatedCrate::default()
     };
     let shared = SharedCtx {
-        krate: RwLock::new(krate),
+        krate: RwLock::new(IntoDynSyncSend(krate)),
         method_status: Default::default(),
         id_map: Default::default(),
         reverse_id_map: Default::default(),
         assoc_item_id_map: Default::default(),
         file_to_id: Default::default(),
-        queue: Default::default(),
+        queue: Lock::new(IntoDynSyncSend(ItemQueue::default())),
         exported_fns: Default::default(),
     };
     let mut ctx = TranslateCtx::new(
@@ -1426,9 +1509,7 @@ pub fn translate<'tcx>(
     // Note that the order in which we translate the definitions doesn't matter:
     // we never need to lookup a translated definition, and only use the map
     // from Rust ids to translated ids.
-    while let Some(item_src) = ctx.pop_item() {
-        ctx.translate_item(&item_src);
-    }
+    let others = ctx.translate_queue();
 
     // Store the entry point in the crate, if it was reached.
     if let Some((def_id, rustc_session::config::EntryFnType::Main { .. })) = tcx.entry_fn(()) {
@@ -1443,11 +1524,12 @@ pub fn translate<'tcx>(
             generics: Box::new(GenericArgs::empty()),
         });
     }
-    let mut krate = std::mem::take(&mut *ctx.shared.krate.write());
+    ctx.merge_ctxs(others);
+    let mut krate = std::mem::take(&mut ctx.shared.krate.write().0);
 
     // Save all the monomorphic layouts we encountered during translation.
     let target = ctx.get_target_triple();
-    let layouts = std::mem::take(&mut ctx.monomorphic_layouts)
+    let layouts = std::mem::take(&mut ctx.monomorphic_layouts.0)
         .into_iter()
         .sorted_by(|(a, _), (b, _)| a.cmp_stable(b, &krate))
         .collect_vec();

@@ -5,6 +5,7 @@
 
 use itertools::Itertools;
 use rustc_attr_ir::LangItem;
+use rustc_data_structures::sync::ReadGuard;
 use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::mem;
@@ -776,7 +777,7 @@ impl<'tcx> BodyTransCtx<'tcx, '_, '_> {
 
 impl BodyTransformCtx for BlockTransCtx<'_, '_, '_, '_> {
     fn get_crate(&self) -> impl Deref<Target = TranslatedCrate> {
-        self.shared.krate.read()
+        ReadGuard::map(self.shared.krate.read(), |krate| &krate.0)
     }
 
     fn get_options(&self) -> &TranslateOptions {
