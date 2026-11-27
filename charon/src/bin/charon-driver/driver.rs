@@ -98,14 +98,7 @@ fn setup_compiler(
 
         config.override_queries = Some(|_sess, providers| {
             skip_borrowck_if_set(providers);
-
-            // TODO: catch the MIR in-flight to avoid stealing issues?
-            // providers.mir_built = |tcx, def_id| {
-            //     let mir = (rustc_interface::DEFAULT_QUERY_PROVIDERS.mir_built)(tcx, def_id);
-            //     let mut mir = mir.steal();
-            //     // use the mir
-            //     tcx.alloc_steal_mir(mir)
-            // };
+            rustc_bodysnatcher::override_providers(providers);
         });
 
         config.opts.unstable_opts.no_codegen = !codegen;
@@ -147,9 +140,16 @@ fn precheck_rustc_errors(tcx: TyCtxt<'_>) -> bool {
     tcx.dcx().has_errors().is_some()
 }
 
-/// Compute, in parallel, the MIR of the local bodies at the level the translation reads them.
-/// rustc computes them after the translation anyway.
-fn prefetch_local_mir(tcx: TyCtxt<'_>, level: MirLevel) {
+/// Start reading the MIR of local bodies at `level`: from now on the queries that steal it keep a
+/// copy (see `rustc_bodysnatcher`), and we compute the bodies in parallel. rustc computes them
+/// after the translation anyway.
+fn start_reading_mir(tcx: TyCtxt<'_>, level: MirLevel) {
+    rustc_bodysnatcher::start_reading(match level {
+        MirLevel::Built => rustc_bodysnatcher::MirLevel::Built,
+        MirLevel::Promoted => rustc_bodysnatcher::MirLevel::Promoted,
+        MirLevel::Elaborated => rustc_bodysnatcher::MirLevel::Elaborated,
+        MirLevel::Optimized => rustc_bodysnatcher::MirLevel::Optimized,
+    });
     tcx.par_hir_body_owners(|def_id| {
         if tcx.is_intrinsic_that_must_be_overridden(def_id) {
             return;
@@ -321,7 +321,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
             return Compilation::Continue;
         }
         charon_lib::timing::time("rustc-prefetch-mir", || {
-            prefetch_local_mir(tcx, self.options.mir_level())
+            start_reading_mir(tcx, self.options.mir_level())
         });
 
         self.transform_ctx = charon_lib::timing::time("translate-crate", || {
@@ -333,6 +333,7 @@ impl<'a> Callbacks for CharonCallbacks<'a> {
             )
         })
         .ok();
+        rustc_bodysnatcher::stop_reading();
 
         Compilation::Continue
     }
