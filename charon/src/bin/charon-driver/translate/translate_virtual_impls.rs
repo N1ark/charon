@@ -2,45 +2,46 @@
 //! a `TraitImpl` and method ourselves, as if they had been normal source-code impls.
 use super::translate_ctx::*;
 use crate::hax;
-use crate::translate::translate_crate::{TransItemSourceKind, VirtualImplKind};
+use crate::translate::translate_crate::TransItemSourceKind;
 use charon_lib::ast::*;
 
-impl VirtualImplKind {
-    pub fn from_virtual_trait(vtrait: hax::VirtualTrait) -> Self {
-        match vtrait {
-            hax::VirtualTrait::Destruct => VirtualImplKind::Destruct,
-            hax::VirtualTrait::FnOnce => VirtualImplKind::Callable(ClosureKind::FnOnce),
-            hax::VirtualTrait::FnMut => VirtualImplKind::Callable(ClosureKind::FnMut),
-            hax::VirtualTrait::Fn => VirtualImplKind::Callable(ClosureKind::Fn),
+impl hax::VirtualTrait {
+    /// The `Fn*` trait implemented by callables of the given kind.
+    pub fn fn_trait(kind: ClosureKind) -> Self {
+        match kind {
+            ClosureKind::FnOnce => Self::FnOnce,
+            ClosureKind::FnMut => Self::FnMut,
+            ClosureKind::Fn => Self::Fn,
         }
     }
 
-    pub fn virtual_trait(self) -> hax::VirtualTrait {
+    /// For a `Fn*` trait, the kind of callable it corresponds to.
+    pub fn closure_kind(self) -> Option<ClosureKind> {
         match self {
-            VirtualImplKind::Destruct => hax::VirtualTrait::Destruct,
-            VirtualImplKind::Callable(ClosureKind::FnOnce) => hax::VirtualTrait::FnOnce,
-            VirtualImplKind::Callable(ClosureKind::FnMut) => hax::VirtualTrait::FnMut,
-            VirtualImplKind::Callable(ClosureKind::Fn) => hax::VirtualTrait::Fn,
+            Self::Destruct => None,
+            Self::FnOnce => Some(ClosureKind::FnOnce),
+            Self::FnMut => Some(ClosureKind::FnMut),
+            Self::Fn => Some(ClosureKind::Fn),
         }
     }
 
     /// Whether the method we generate takes `self` by reference. If so, it takes an extra lifetime
     /// parameter for that borrow.
     pub fn has_self_borrow(self) -> bool {
-        !matches!(self, VirtualImplKind::Callable(ClosureKind::FnOnce))
+        self != Self::FnOnce
     }
 }
 
 impl<'tcx> ItemTransCtx<'tcx, '_> {
     fn virtual_method_id(
         &mut self,
-        kind: VirtualImplKind,
+        vtrait: hax::VirtualTrait,
         vimpl: &hax::VirtualTraitImpl<'tcx>,
         trait_id: TraitDeclId,
     ) -> Result<TraitMethodId, Error> {
-        match kind {
+        match vtrait {
             // Destruct doesn't have a method but we give it a fake one.
-            VirtualImplKind::Destruct => {
+            hax::VirtualTrait::Destruct => {
                 self.translate_drop_glue_method_id(&vimpl.trait_pred.trait_ref.def_id, trait_id)
             }
             _ => self.translate_trait_method_id(trait_id, &vimpl.methods[0].def_id),
@@ -49,15 +50,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
     fn virtual_method_body(
         &mut self,
-        kind: VirtualImplKind,
+        vtrait: hax::VirtualTrait,
         span: Span,
         self_def: &hax::FullDef<'tcx>,
         vimpl: &hax::VirtualTraitImpl<'tcx>,
         signature: &FunSig,
     ) -> Result<Body, Error> {
-        match kind {
-            VirtualImplKind::Destruct => self.translate_drop_glue_method_body(span, self_def),
-            VirtualImplKind::Callable(target_kind) => {
+        match vtrait.closure_kind() {
+            None => self.translate_drop_glue_method_body(span, self_def),
+            Some(target_kind) => {
                 self.translate_callable_method_body(span, self_def, vimpl, target_kind, signature)
             }
         }
@@ -72,28 +73,26 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
         let vimpl_id = def.def_id().as_virtual_impl().unwrap();
-        let kind = VirtualImplKind::from_virtual_trait(vimpl_id.trait_);
-        let hax::FullDefKind::VirtualImpl(v) = def.kind() else {
+        let hax::FullDefKind::VirtualImpl(hax::VirtualImpl { vimpl, .. }) = def.kind() else {
             unreachable!()
         };
-        let vimpl = &v.vimpl;
         let mut timpl = self.translate_virtual_trait_impl(impl_id, item_meta, def.this(), vimpl)?;
 
         // In mono mode trait decls have no methods except `Desctruct::drop_glue`
-        if self.monomorphize() && kind != VirtualImplKind::Destruct {
+        if self.monomorphize() && vimpl_id.trait_ != hax::VirtualTrait::Destruct {
             return Ok(timpl);
         }
 
         // Add the method we generate. It takes the impl generics, plus a lifetime for the borrow
         // of `self` if it takes `self` by reference.
         let trait_id = timpl.impl_trait.id;
-        let method_id = self.virtual_method_id(kind, vimpl, trait_id)?;
+        let method_id = self.virtual_method_id(vimpl_id.trait_, vimpl, trait_id)?;
         let method_binder = {
             let method_item = def
                 .this()
                 .with_def_id(self.hax_state(), &vimpl_id.method_def_id(self.hax_state()));
             let fun_id = self.register_item(span, &method_item, TransItemSourceKind::Fun);
-            let method_params = if kind.has_self_borrow() {
+            let method_params = if vimpl_id.trait_.has_self_borrow() {
                 Self::self_borrow_params()
             } else {
                 GenericParams::empty()
@@ -126,25 +125,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &hax::FullDef<'tcx>,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
-        let kind =
-            VirtualImplKind::from_virtual_trait(def.def_id().as_virtual_impl().unwrap().trait_);
+        let vimpl_id = def.def_id().as_virtual_impl().unwrap();
         let hax::FullDefKind::VirtualAssocFn(m) = def.kind() else {
             unreachable!()
         };
         let impl_item = def.param_env().unwrap().parent.clone().unwrap();
         let impl_def = self.hax_def(&impl_item)?;
-        let hax::FullDefKind::VirtualImpl(v) = impl_def.kind() else {
+        let hax::FullDefKind::VirtualImpl(hax::VirtualImpl { vimpl, .. }) = impl_def.kind() else {
             unreachable!()
         };
-        let vimpl = &v.vimpl;
         let self_def = self.hax_def(impl_def.param_env().unwrap().parent.as_ref().unwrap())?;
         let implemented_trait = self.translate_trait_predicate(span, &vimpl.trait_pred)?;
-        let item_id = self.virtual_method_id(kind, vimpl, implemented_trait.id)?;
+        let item_id = self.virtual_method_id(vimpl_id.trait_, vimpl, implemented_trait.id)?;
         let signature = self.translate_fun_sig(span, &m.sig.value)?;
 
         let src = {
             let mut impl_generics = self.the_only_binder().params.identity_args();
-            if kind.has_self_borrow() {
+            if vimpl_id.trait_.has_self_borrow() {
                 impl_generics.regions.pop();
             }
             let impl_id = self.register_item(
@@ -166,7 +163,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            self.virtual_method_body(kind, span, &self_def, vimpl, &signature)?
+            self.virtual_method_body(vimpl_id.trait_, span, &self_def, vimpl, &signature)?
         };
 
         Ok(FunDecl {

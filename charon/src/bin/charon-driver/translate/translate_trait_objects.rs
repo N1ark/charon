@@ -4,9 +4,7 @@ use rustc_span::kw;
 use std::mem;
 
 use super::{
-    translate_crate::{TransItemSourceKind, VirtualImplKind},
-    translate_ctx::*,
-    translate_generics::BindingLevel,
+    translate_crate::TransItemSourceKind, translate_ctx::*, translate_generics::BindingLevel,
 };
 use crate::hax;
 use crate::hax::TraitPredicate;
@@ -1313,19 +1311,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // the item that implements the method.
         let target_item: hax::ItemRef<'tcx>;
 
-        if let hax::FullDefKind::VirtualAssocFn(_) = def.kind() {
+        if let Some(vimpl_id) = def.def_id().as_virtual_impl() {
             let impl_def = self.hax_def(def.param_env().unwrap().parent.as_ref().unwrap())?;
-            let hax::FullDefKind::VirtualImpl(v) = impl_def.kind() else {
+            let hax::FullDefKind::VirtualImpl(hax::VirtualImpl { vimpl, .. }) = impl_def.kind()
+            else {
                 unreachable!()
             };
-            let vimpl = &v.vimpl;
             let vtable_sig = vimpl
                 .vtable_sig(self.hax_state(), 0)
                 .expect("a callable with a vtable must be dyn-compatible");
-            let target_kind = def.def_id().as_virtual_impl().unwrap().trait_;
-            let VirtualImplKind::Callable(target_kind) =
-                VirtualImplKind::from_virtual_trait(target_kind)
-            else {
+            let Some(target_kind) = vimpl_id.trait_.closure_kind() else {
                 unreachable!()
             };
             // The late-bound region of the `call`/`call_mut` method is the last parameter.

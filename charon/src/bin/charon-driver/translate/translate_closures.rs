@@ -45,7 +45,7 @@ use crate::hax;
 use itertools::Itertools;
 use std::mem;
 
-use super::translate_crate::{TransItemSourceKind, VirtualImplKind};
+use super::translate_crate::TransItemSourceKind;
 use super::translate_ctx::*;
 use charon_lib::ullbc_ast::*;
 
@@ -63,7 +63,7 @@ pub fn callable_impl_method_item<'tcx>(
     def: &hax::FullDef<'tcx>,
     kind: ClosureKind,
 ) -> hax::ItemRef<'tcx> {
-    def.virtual_fn_impl_method_ref(s, VirtualImplKind::Callable(kind).virtual_trait())
+    def.virtual_fn_impl_method_ref(s, hax::VirtualTrait::fn_trait(kind))
 }
 
 #[derive(Copy, Clone)]
@@ -209,8 +209,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         target_kind: ClosureKind,
     ) -> Result<RegionBinder<TraitImplRef>, Error> {
         let callable = Callable::for_closure_def(def);
-        let vtrait = VirtualImplKind::Callable(target_kind).virtual_trait();
-        let impl_item = def.virtual_fn_impl_ref(self.hax_state_with_id(), vtrait);
+        let impl_item = def.virtual_fn_impl_ref(
+            self.hax_state_with_id(),
+            hax::VirtualTrait::fn_trait(target_kind),
+        );
         let bound_dref = self.translate_callable_bound_ref_with_late_bound(
             span,
             &impl_item,
@@ -227,8 +229,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &hax::FullDef<'tcx>,
         target_kind: ClosureKind,
     ) -> Result<TraitImplRef, Error> {
-        let vtrait = VirtualImplKind::Callable(target_kind).virtual_trait();
-        let impl_item = def.virtual_fn_impl_ref(self.hax_state_with_id(), vtrait);
+        let impl_item = def.virtual_fn_impl_ref(
+            self.hax_state_with_id(),
+            hax::VirtualTrait::fn_trait(target_kind),
+        );
         self.translate_item(
             span,
             &impl_item,

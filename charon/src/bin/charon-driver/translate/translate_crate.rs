@@ -93,17 +93,6 @@ pub enum TransImplSource {
     Marker,
 }
 
-/// The kind of a virtual impl, see `translate_virtual_impls`.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum VirtualImplKind {
-    /// A fictitious `impl Destruct for T` whose `drop_glue` method contains the drop glue code for
-    /// `T`: it calls `Drop::drop` for the type and then drops its fields.
-    Destruct,
-    /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
-    /// Its method is `call_once`, `call_mut` or `call`.
-    Callable(ClosureKind),
-}
-
 impl<'tcx> TransItemSource<'tcx> {
     pub fn new(item: RustcItem<'tcx>, kind: TransItemSourceKind) -> Self {
         if let RustcItem::Mono(item) = &item {
