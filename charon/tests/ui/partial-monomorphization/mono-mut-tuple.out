@@ -81,8 +81,8 @@ pub trait core::marker::Destruct::<&_ mut _><'_0, T0>
 fn panic_in_cleanup() -> !
 = <opaque>
 
-// Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue::<_, &_ mut _, _>
-unsafe fn (_, _)::impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'_0, '_1, T0, T1>(_1: &'_0 mut (&'_1 mut T0, T1))
+// Full name: {impl Destruct for (A, B)}::drop_glue::<_, &_ mut _, _>
+unsafe fn impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'_0, '_1, T0, T1>(_1: &'_0 mut (&'_1 mut T0, T1))
 where
     TraitClause0: (T0: core::marker::Sized::<&_ mut _><'_1>),
     Outlives0: (&'_1 mut T0: '_0),
@@ -153,16 +153,16 @@ where
     storage_live(_2)
     _2 = move x
     _0 = test_crate::id::<(&_ mut _, _)><'68, u32, T>[{built_in impl core::marker::Sized::<(&_ mut _, _)><'68, T>[{built_in impl core::marker::Sized::<&_ mut _><'68> for u32}] for u32}, {built_in impl core::marker::Sized::<&_ mut _><'68> for u32}](move _2)
-    ↳⚡ conditional_drop[(_, _)::impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'151, '144, u32, T>[{built_in impl core::marker::Sized::<&_ mut _><'144> for u32}]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'151, '144, u32, T>[{built_in impl core::marker::Sized::<&_ mut _><'144> for u32}]] _2
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[(_, _)::impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'191, '184, u32, T>[{built_in impl core::marker::Sized::<&_ mut _><'184> for u32}]] x
+        conditional_drop[impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'191, '184, u32, T>[{built_in impl core::marker::Sized::<&_ mut _><'184> for u32}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[(_, _)::impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'171, '164, u32, T>[{built_in impl core::marker::Sized::<&_ mut _><'164> for u32}]] x
+    conditional_drop[impl_Destruct_for_tuple::drop_glue::<_, &_ mut _, _><'171, '164, u32, T>[{built_in impl core::marker::Sized::<&_ mut _><'164> for u32}]] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

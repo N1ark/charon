@@ -239,11 +239,36 @@ where
             let FullDefKind::VirtualImpl(vimpl) = impl_def.kind() else {
                 unreachable!()
             };
-            let method = &vimpl.vimpl.methods[0];
-            let rustc_sig = tcx
-                .fn_sig(method.def_id.real_rust_def_id())
-                .instantiate(tcx, vimpl.vimpl.trait_ref.args);
-            let rustc_sig = normalize(tcx, s.typing_env(), rustc_sig);
+            let (sig, rustc_sig, late_bound_def_id) = match id.trait_ {
+                // `Destruct` has no method in rustc; we give it an `unsafe fn(&mut self)` one.
+                VirtualTrait::Destruct => {
+                    let region = ty::BoundRegion {
+                        var: ty::BoundVar::ZERO,
+                        kind: ty::BoundRegionKind::Anon,
+                    };
+                    let self_ty = vimpl.vimpl.trait_ref.self_ty();
+                    let self_ref = ty::Ty::new_mut_ref(
+                        tcx,
+                        ty::Region::new_bound(tcx, ty::INNERMOST, region),
+                        self_ty,
+                    );
+                    let rustc_sig = ty::Binder::bind_with_vars(
+                        tcx.mk_fn_sig_rust_abi([self_ref], tcx.types.unit, hir::Safety::Unsafe),
+                        tcx.mk_bound_variable_kinds(&[ty::BoundVariableKind::Region(
+                            ty::BoundRegionKind::Anon,
+                        )]),
+                    );
+                    (rustc_sig.sinto(s), rustc_sig, def_id.clone())
+                }
+                _ => {
+                    let method = &vimpl.vimpl.methods[0];
+                    let rustc_sig = tcx
+                        .fn_sig(method.def_id.real_rust_def_id())
+                        .instantiate(tcx, vimpl.vimpl.trait_ref.args);
+                    let rustc_sig = normalize(tcx, s.typing_env(), rustc_sig);
+                    (method.sig.clone(), rustc_sig, method.def_id.clone())
+                }
+            };
             let self_def = id.self_item.full_def(s);
             let inline = match self_def.kind() {
                 FullDefKind::Fn(f) => f.inline.clone(),
@@ -254,12 +279,12 @@ where
             kind = FullDefKind::VirtualAssocFn(VirtualAssocFn {
                 param_env: ParamEnv {
                     late_bound: Some(LateBinder {
-                        binder: method.sig.rebind(()),
-                        def_id: method.def_id.clone(),
+                        binder: sig.rebind(()),
+                        def_id: late_bound_def_id,
                     }),
                     ..get_param_env(s, args, this.typing_parent(s))
                 },
-                sig: method.sig.clone(),
+                sig,
                 rustc_sig,
                 inline,
             });

@@ -341,15 +341,15 @@ where
     TraitClause1: (T: Termination),
 = <opaque>
 
-// Full name: test::types::TestName::{impl Destruct for TestName}::drop_glue
+// Full name: test::types::{impl Destruct for TestName}::drop_glue
 unsafe fn impl_Destruct_for_TestName::drop_glue<'_0>(_1: &'_0 mut TestName)
 = <opaque>
 
-// Full name: test::types::TestFn::{impl Destruct for TestFn}::drop_glue
+// Full name: test::types::{impl Destruct for TestFn}::drop_glue
 unsafe fn impl_Destruct_for_TestFn::drop_glue<'_0>(_1: &'_0 mut TestFn)
 = <opaque>
 
-// Full name: test::types::TestDesc::{impl Destruct for TestDesc}::drop_glue
+// Full name: test::types::{impl Destruct for TestDesc}::drop_glue
 unsafe fn impl_Destruct_for_TestDesc::drop_glue<'_0>(_1: &'_0 mut TestDesc)
 = <opaque>
 

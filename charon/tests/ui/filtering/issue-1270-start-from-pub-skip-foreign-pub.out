@@ -55,7 +55,7 @@ where
 
 struct () {}
 
-// Full name: core::ops::control_flow::ControlFlow::{impl Destruct for ControlFlow<B, C>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: core::ops::control_flow::{impl Destruct for ControlFlow<B, C>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_ControlFlow::drop_glue<'_0, B, C>(_1: &'_0 mut ControlFlow<B, C>[TraitClause0, TraitClause1])
 where
     TraitClause0: (B: Sized),
@@ -80,7 +80,7 @@ where
   Err { _0: E },
 }
 
-// Full name: core::result::Result::{impl Destruct for Result<T, E>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: core::result::{impl Destruct for Result<T, E>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Result::drop_glue<'_0, T, E>(_1: &'_0 mut Result<T, E>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),

@@ -37,9 +37,8 @@ where
 fn panic_in_cleanup() -> !
 = <opaque>
 
-// Full name: core::ptr::drop_glue
 #[lang_item(DropGlue)]
-unsafe fn drop_glue<'_0, T>(_1: &'_0 mut T)
+unsafe fn core::ptr::drop_glue<'_0, T>(_1: &'_0 mut T)
 where
     TraitClause0: (T: Destruct),
     TraitClause1: (T: Destruct),
@@ -80,7 +79,7 @@ where
     TraitClause2: (T: Destruct),
     TraitClause3: (type_error("removed allocator parameter"): Destruct),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
 where
     TraitClause0: (T: MetaSized),
@@ -95,11 +94,11 @@ where
 #[lang_item(String)]
 pub opaque type String
 
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
-// Full name: alloc::string::String::{impl Destruct for String}
+// Full name: alloc::string::{impl Destruct for String}
 impl "impl_Destruct_for_String" Destruct for String {
     fn drop_glue<'_0_1> = impl_Destruct_for_String::drop_glue<'_0_1>
     non-dyn-compatible
@@ -240,7 +239,7 @@ where
     storage_live(_2)
     _2 = as_mut_slice<'_, T, N>[TraitClause0, {built_in impl Destruct for T}](move _1)
     ↳⚡ undefined_behavior
-    _0 = drop_glue<'8, [T]>[impl_Destruct_for_slice<T>[TraitClause0, TraitClause1], impl_Destruct_for_slice<T>[TraitClause0, TraitClause1]](move _2)
+    _0 = core::ptr::drop_glue<'8, [T]>[impl_Destruct_for_slice<T>[TraitClause0, TraitClause1], impl_Destruct_for_slice<T>[TraitClause0, TraitClause1]](move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -250,7 +249,7 @@ where
     return
 }
 
-// Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue
+// Full name: {impl Destruct for (A, B)}::drop_glue
 unsafe fn impl_Destruct_for_tuple::drop_glue<'_0, A, B>(_1: &'_0 mut (A, B))
 where
     TraitClause0: (A: Sized),

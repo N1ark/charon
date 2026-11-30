@@ -23,7 +23,7 @@ fn panic_in_cleanup() -> !
 #[lang_item(OwnedBox)]
 pub opaque type Box::<S, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<S, Global>}::drop_glue::<S, Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<S, Global>}::drop_glue::<S, Global>
 unsafe fn {impl Destruct for Box::<S, Global>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S, Global>)
 = <opaque>
 
@@ -32,7 +32,7 @@ unsafe fn {impl Destruct for Box::<S, Global>}::drop_glue::<S, Global><'_0>(_1: 
 #[lang_item(OwnedBox)]
 pub opaque type Box::<*mut u32, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Global>
 unsafe fn {impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Global><'_0>(_1: &'_0 mut Box::<*mut u32, Global>)
 = <opaque>
 
@@ -41,7 +41,7 @@ unsafe fn {impl Destruct for Box::<*mut u32, Global>}::drop_glue::<*mut u32, Glo
 #[lang_item(OwnedBox)]
 pub opaque type Box::<(dyn Consume), Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global>
 unsafe fn {impl Destruct for Box::<(dyn Consume), Global>}::drop_glue::<(dyn Consume), Global><'_0>(_1: &'_0 mut Box::<(dyn Consume), Global>)
 = <opaque>
 

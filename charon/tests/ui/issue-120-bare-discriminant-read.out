@@ -69,7 +69,7 @@ where
   Some { _0: T },
 }
 
-// Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
+// Full name: core::option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
 unsafe fn drop_glue<'_0, T>(_1: &'_0 mut Option<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),

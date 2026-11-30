@@ -97,7 +97,7 @@ where
     TraitClause3: (T: Destruct),
     TraitClause4: (A: Destruct),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T, A>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4])
 where
     TraitClause0: (T: MetaSized),
@@ -129,7 +129,7 @@ struct A {
   _0: (dyn T + 'static),
 }
 
-// Full name: test_crate::A::{impl Destruct for A}::drop_glue
+// Full name: test_crate::{impl Destruct for A}::drop_glue
 unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
@@ -150,7 +150,7 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
     return
 }
 
-// Full name: test_crate::A::{impl Destruct for A}
+// Full name: test_crate::{impl Destruct for A}
 impl "impl_Destruct_for_A" Destruct for A {
     fn drop_glue<'_0_1> = impl_Destruct_for_A::drop_glue<'_0_1>
     non-dyn-compatible

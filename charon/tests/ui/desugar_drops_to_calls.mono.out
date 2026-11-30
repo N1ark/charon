@@ -47,7 +47,7 @@ pub fn _print<'_0>(_1: Arguments::<'_>)
 #[lang_item(OwnedBox)]
 pub opaque type Box::<i32, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global>
 unsafe fn {impl Destruct for Box::<i32, Global>}::drop_glue::<i32, Global><'_0>(_1: &'_0 mut Box::<i32, Global>)
 = <opaque>
 
@@ -61,7 +61,7 @@ pub fn new::<i32>(_1: i32) -> Box::<i32, Global>
 #[lang_item(String)]
 pub opaque type String
 
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
@@ -69,7 +69,7 @@ unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 #[diagnostic_item("Vec")]
 pub opaque type Vec::<i32, Global>
 
-// Full name: alloc::vec::Vec::{impl Destruct for Vec::<i32, Global>}::drop_glue::<i32, Global>
+// Full name: alloc::vec::{impl Destruct for Vec::<i32, Global>}::drop_glue::<i32, Global>
 unsafe fn {impl Destruct for Vec::<i32, Global>}::drop_glue::<i32, Global><'_0>(_1: &'_0 mut Vec::<i32, Global>)
 = <opaque>
 
@@ -176,7 +176,7 @@ pub fn drop<'_0>(self: &'_0 mut Point)
     return
 }
 
-// Full name: test_crate::Point::{impl Destruct for Point}::drop_glue
+// Full name: test_crate::{impl Destruct for Point}::drop_glue
 unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
 {
     let mut _0: (); // return
@@ -304,7 +304,7 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
     return
 }
 
-// Full name: test_crate::Point::{impl Destruct for Point}
+// Full name: test_crate::{impl Destruct for Point}
 impl "impl_Destruct_for_Point" Destruct for Point {
     fn drop_glue<'_0_1> = impl_Destruct_for_Point::drop_glue<'_0_1>
     non-dyn-compatible

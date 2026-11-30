@@ -47,7 +47,7 @@ where
   _0: T,
 }
 
-// Full name: test_crate::Direct::{impl Destruct for Direct<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: test_crate::{impl Destruct for Direct<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Direct::drop_glue<'_0, T>(_1: &'_0 mut Direct<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
@@ -92,7 +92,7 @@ where
   _0: T,
 }
 
-// Full name: test_crate::Transitive::{impl Destruct for Transitive<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: test_crate::{impl Destruct for Transitive<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Transitive::drop_glue<'_0, T>(_1: &'_0 mut Transitive<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
@@ -131,7 +131,7 @@ struct Marker<T> {
   _0: T,
 }
 
-// Full name: test_crate::Marker::{impl Destruct for Marker<T>}::drop_glue
+// Full name: test_crate::{impl Destruct for Marker<T>}::drop_glue
 unsafe fn impl_Destruct_for_Marker::drop_glue<'_0, T>(_1: &'_0 mut Marker<T>)
 where
     TraitClause0: (T: Sized),

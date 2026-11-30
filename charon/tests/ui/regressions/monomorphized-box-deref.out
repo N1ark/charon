@@ -5,7 +5,9 @@
 #[lang_item(OwnedBox)]
 pub opaque type Box::<u32, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<u32, Global>}::drop_glue::<u32, Global>
+struct () {}
+
+// Full name: alloc::boxed::{impl Destruct for Box::<u32, Global>}::drop_glue::<u32, Global>
 unsafe fn drop_glue::<u32, Global><'_0>(_1: &'_0 mut Box::<u32, Global>)
 = <opaque>
 

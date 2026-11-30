@@ -18,7 +18,7 @@ pub struct State<H> {
   _h: H,
 }
 
-// Full name: test_crate::State::{impl Destruct for State<H>}::drop_glue
+// Full name: test_crate::{impl Destruct for State<H>}::drop_glue
 unsafe fn drop_glue<'_0, H>(_1: &'_0 mut State<H>)
 where
     Outlives0: (H: '_0),

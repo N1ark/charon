@@ -105,7 +105,7 @@ where
     TraitClause0: (T: MetaSized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: MetaSized),
@@ -128,7 +128,7 @@ where
     TraitClause0: (T: MetaSized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
-// Full name: alloc::rcs::arc::Arc::{impl Destruct for Arc<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::rcs::arc::{impl Destruct for Arc<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Arc::drop_glue<'_0, T, A>(_1: &'_0 mut Arc<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: MetaSized),
@@ -149,7 +149,7 @@ where
     TraitClause0: (T: MetaSized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
-// Full name: alloc::rcs::rc::Rc::{impl Destruct for Rc<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::rcs::rc::{impl Destruct for Rc<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Rc::drop_glue<'_0, T, A>(_1: &'_0 mut Rc<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: MetaSized),
@@ -167,7 +167,7 @@ where
 #[lang_item(String)]
 pub opaque type String
 
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
@@ -227,7 +227,7 @@ where
     non-dyn-compatible
 }
 
-// Full name: test_crate::MyPtr::{impl Destruct for MyPtr<T>[TraitClause0]}::drop_glue
+// Full name: test_crate::{impl Destruct for MyPtr<T>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_MyPtr::drop_glue<'_0, T>(_1: &'_0 mut MyPtr<T>[TraitClause0])
 where
     TraitClause0: (T: MetaSized),

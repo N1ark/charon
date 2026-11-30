@@ -116,7 +116,7 @@ fn panic_in_cleanup() -> !
 #[lang_item(OwnedBox)]
 pub opaque type Box::<test_crate::main::{closure#2}, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop_glue::<test_crate::main::{closure#2}, Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop_glue::<test_crate::main::{closure#2}, Global>
 unsafe fn {impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop_glue::<test_crate::main::{closure#2}, Global><'_0>(_1: &'_0 mut Box::<test_crate::main::{closure#2}, Global>)
 = <opaque>
 
@@ -125,7 +125,7 @@ unsafe fn {impl Destruct for Box::<test_crate::main::{closure#2}, Global>}::drop
 #[lang_item(OwnedBox)]
 pub opaque type Box::<test_crate::wrap::{closure}::<u32>, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global>
 unsafe fn {impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}::drop_glue::<test_crate::wrap::{closure}::<u32>, Global><'_0>(_1: &'_0 mut Box::<test_crate::wrap::{closure}::<u32>, Global>)
 = <opaque>
 
@@ -134,7 +134,7 @@ unsafe fn {impl Destruct for Box::<test_crate::wrap::{closure}::<u32>, Global>}:
 #[lang_item(OwnedBox)]
 pub opaque type Box::<(dyn FnOnce<(), Output = u32>), Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global>
 unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::drop_glue::<(dyn FnOnce<(), Output = u32>), Global><'_0>(_1: &'_0 mut Box::<(dyn FnOnce<(), Output = u32>), Global>)
 = <opaque>
 
@@ -143,7 +143,7 @@ unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = u32>), Global>}::dro
 #[lang_item(OwnedBox)]
 pub opaque type Box::<(dyn FnOnce<(), Output = Droppable>), Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global>
 unsafe fn {impl Destruct for Box::<(dyn FnOnce<(), Output = Droppable>), Global>}::drop_glue::<(dyn FnOnce<(), Output = Droppable>), Global><'_0>(_1: &'_0 mut Box::<(dyn FnOnce<(), Output = Droppable>), Global>)
 = <opaque>
 
@@ -190,7 +190,7 @@ pub fn drop<'_0>(self: &'_0 mut Droppable)
     return
 }
 
-// Full name: test_crate::Droppable::{impl Destruct for Droppable}::drop_glue
+// Full name: test_crate::{impl Destruct for Droppable}::drop_glue
 unsafe fn impl_Destruct_for_Droppable::drop_glue<'_0>(_1: &'_0 mut Droppable)
 {
     let mut _0: (); // return
@@ -528,7 +528,7 @@ impl<'_0> Fn<(&'_ u32,)> for test_crate::main::{closure#3} {
     vtable: {impl Fn<(&'_ u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>
 }
 
-// Full name: test_crate::main::{closure#2}::{impl Destruct for test_crate::main::{closure#2}}::drop_glue
+// Full name: test_crate::main::{impl Destruct for test_crate::main::{closure#2}}::drop_glue
 unsafe fn impl_Destruct_for_closure::drop_glue<'_0>(_1: &'_0 mut test_crate::main::{closure#2})
 {
     let mut _0: (); // return

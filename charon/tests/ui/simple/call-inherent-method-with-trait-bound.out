@@ -52,7 +52,7 @@ where
   _0: S,
 }
 
-// Full name: test_crate::HashMap::{impl Destruct for HashMap<S>[TraitClause0]}::drop_glue
+// Full name: test_crate::{impl Destruct for HashMap<S>[TraitClause0]}::drop_glue
 unsafe fn drop_glue<'_0, S>(_1: &'_0 mut HashMap<S>[TraitClause0])
 where
     TraitClause0: (S: Sized),

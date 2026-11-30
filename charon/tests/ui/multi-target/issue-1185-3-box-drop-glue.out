@@ -9,7 +9,7 @@ pub opaque type Box<T>
 
 struct () {}
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>}::drop_glue
 unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>)
 where
     Outlives0: (T: '_0),

@@ -63,7 +63,7 @@ where
   Owned { _0: TraitClause1::Owned },
 }
 
-// Full name: test_crate::Cow::{impl Destruct for Cow<'a, B>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
+// Full name: test_crate::{impl Destruct for Cow<'a, B>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
 unsafe fn impl_Destruct_for_Cow::drop_glue<'a, '_1, B>(_1: &'_1 mut Cow<'a, B>[TraitClause0, TraitClause1, TraitClause2])
 where
     TraitClause0: (B: MetaSized),

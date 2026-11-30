@@ -25,7 +25,7 @@ struct () {}
 #[lang_item(String)]
 pub opaque type String
 
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
@@ -99,9 +99,8 @@ unsafe fn impl_Destruct_for_slice::drop_glue::<String><'_0>(_1: &'_0 mut [String
     return
 }
 
-// Full name: core::ptr::drop_glue::<[String]>
 #[lang_item(DropGlue)]
-unsafe fn drop_glue::<[String]><'_0>(_1: &'_0 mut [String])
+unsafe fn core::ptr::drop_glue::<[String]><'_0>(_1: &'_0 mut [String])
 {
     let mut ret: (); // return
     let mut _1: &'_0 mut [String]; // arg #1
@@ -120,7 +119,7 @@ unsafe fn drop_glue::<[String]><'_0>(_1: &'_0 mut [String])
 #[lang_item(OwnedBox)]
 pub opaque type Box::<[String], Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<[String], Global>}::drop_glue::<[String], Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<[String], Global>}::drop_glue::<[String], Global>
 unsafe fn {impl Destruct for Box::<[String], Global>}::drop_glue::<[String], Global><'_0>(_1: &'_0 mut Box::<[String], Global>)
 = <opaque>
 
@@ -134,7 +133,7 @@ unsafe fn impl_Destruct_for_array::drop_glue::<String, 4usize><'_0>(_1: &'_0 mut
     storage_live(_0)
     storage_live(_2)
     _2 = unsize_cast<&'4 mut [String], 4usize>(move _1)
-    _0 = drop_glue::<[String]><'8>(move _2)
+    _0 = core::ptr::drop_glue::<[String]><'8>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -149,7 +148,7 @@ struct (_, _)::<String, String> {
   _1: String,
 }
 
-// Full name: (_, _)::{impl Destruct for (String, String)}::drop_glue::<String, String>
+// Full name: {impl Destruct for (String, String)}::drop_glue::<String, String>
 unsafe fn {impl Destruct for (String, String)}::drop_glue::<String, String><'_0>(_1: &'_0 mut (String, String))
 {
     let mut _0: (); // return

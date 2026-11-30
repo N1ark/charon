@@ -18,7 +18,7 @@ pub struct String {
   vec: Vec<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {impl#1}],
 }
 
-// Full name: alloc::string::String::{impl Destruct for String}
+// Full name: alloc::string::{impl Destruct for String}
 impl "impl_Destruct_for_String" Destruct for String {
     non-dyn-compatible
 }

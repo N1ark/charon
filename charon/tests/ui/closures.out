@@ -120,7 +120,7 @@ where
   Some { _0: T },
 }
 
-// Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
+// Full name: core::option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_Option::drop_glue<'_0, T>(_1: &'_0 mut Option<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
@@ -246,7 +246,7 @@ where
     vtable: lazy
 }
 
-// Full name: (_,)::{impl Destruct for (A,)}::drop_glue
+// Full name: {impl Destruct for (A,)}::drop_glue
 unsafe fn impl_Destruct_for_tuple::drop_glue<'_0, A>(_1: &'_0 mut (A,))
 where
     Outlives0: (A: '_0),

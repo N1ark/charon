@@ -102,6 +102,10 @@ pub struct PredicateSearcher<'tcx, Id: ItemId = DefId> {
 }
 
 impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
+    pub fn typing_env(&self) -> rustc_middle::ty::TypingEnv<'tcx> {
+        self.typing_env
+    }
+
     /// Initialize the elaborator with the predicates accessible within this item.
     pub fn new_for_owner(
         elab_ctx: ElaborationCtx<'tcx, Id>,

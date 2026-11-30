@@ -63,7 +63,7 @@ where
     TraitClause2: (T: Destruct),
     TraitClause3: (type_error("removed allocator parameter"): Destruct),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
 where
     TraitClause0: (T: MetaSized),
@@ -87,7 +87,7 @@ where
 #[lang_item(String)]
 pub opaque type String
 
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
@@ -100,7 +100,7 @@ where
     TraitClause2: (T: Destruct),
     TraitClause3: (type_error("removed allocator parameter"): Destruct),
 
-// Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
+// Full name: alloc::vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
 unsafe fn impl_Destruct_for_Vec::drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
 where
     TraitClause0: (T: Sized),
@@ -241,7 +241,7 @@ pub fn impl_Drop_for_Point::drop<'_0>(self: &'_0 mut Point)
     return
 }
 
-// Full name: test_crate::Point::{impl Destruct for Point}::drop_glue
+// Full name: test_crate::{impl Destruct for Point}::drop_glue
 unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
 {
     let mut _0: (); // return
@@ -369,7 +369,7 @@ unsafe fn impl_Destruct_for_Point::drop_glue<'_0>(_1: &'_0 mut Point)
     return
 }
 
-// Full name: test_crate::Point::{impl Destruct for Point}
+// Full name: test_crate::{impl Destruct for Point}
 impl "impl_Destruct_for_Point" Destruct for Point {
     fn drop_glue<'_0_1> = impl_Destruct_for_Point::drop_glue<'_0_1>
     non-dyn-compatible

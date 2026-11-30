@@ -498,7 +498,7 @@ where
   len: usize,
 }
 
-// Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),

@@ -47,7 +47,7 @@ where
 
 struct () {}
 
-// Full name: core::result::Result::{impl Destruct for Result<T, E>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: core::result::{impl Destruct for Result<T, E>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Result::drop_glue<'_0, T, E>(_1: &'_0 mut Result<T, E>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),
@@ -83,7 +83,7 @@ where
     Outlives0: (A: '_0),
 = <opaque>
 
-// Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Vec::drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),

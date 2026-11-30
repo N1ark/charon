@@ -56,14 +56,6 @@ pub unsafe trait Allocator<Self>
 #[lang_item(PhantomData)]
 pub struct PhantomData<T> {}
 
-// Full name: core::marker::Destruct
-#[lang_item(Destruct)]
-pub trait Destruct<Self>
-{
-    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
-}
-
 // Full name: core::panicking::panic_in_cleanup
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
@@ -79,21 +71,12 @@ where
   pointer: Ptr,
 }
 
-// Full name: core::pin::Pin::{impl Destruct for Pin<Ptr>[TraitClause0]}::drop_glue
+// Full name: core::pin::{impl Destruct for Pin<Ptr>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_Pin::drop_glue<'_0, Ptr>(_1: &'_0 mut Pin<Ptr>[TraitClause0])
 where
     TraitClause0: (Ptr: Sized),
     Outlives0: (Ptr: '_0),
-{
-    let mut _0: (); // return
-    let _1: &'1 mut Pin<Ptr>[TraitClause0]; // arg #1
-
-    storage_live(_0)
-    drop[{built_in impl Destruct for Ptr}::drop_glue<'2>] (*_1).pointer
-    ↳⚡ unwind_continue
-    _0 = ()
-    return
-}
+= <opaque>
 
 // Full name: alloc::alloc::Global
 #[lang_item(GlobalAlloc)]
@@ -139,17 +122,7 @@ where
   _1: A,
 }
 
-// Full name: alloc::boxed::{impl Drop for Box<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop
-pub fn impl_Drop_for_Box::drop<'_0, T, A>(_1: &'_0 mut Box<T, A>[TraitClause0, TraitClause1, TraitClause2])
-where
-    TraitClause0: (T: MetaSized),
-    TraitClause1: (A: Sized),
-    TraitClause2: (A: Allocator),
-    Outlives0: (T: '_0),
-    Outlives1: (A: '_0),
-= <opaque>
-
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T, A>[TraitClause0, TraitClause1, TraitClause2])
 where
     TraitClause0: (T: MetaSized),
@@ -157,39 +130,7 @@ where
     TraitClause2: (A: Allocator),
     Outlives0: (T: '_0),
     Outlives1: (A: '_0),
-{
-    let mut _0: (); // return
-    let _1: &'1 mut Box<T, A>[TraitClause0, TraitClause1, TraitClause2]; // arg #1
-    let mut _2: &'2 mut Box<T, A>[TraitClause0, TraitClause1, TraitClause2]; // anonymous local
-    let mut _3: (); // anonymous local
-    let mut _4: &'3 mut Box<T, A>[TraitClause0, TraitClause1, TraitClause2]; // anonymous local
-    let mut _5: (); // anonymous local
-    let mut _6: *const T; // anonymous local
-
-    storage_live(_0)
-    storage_live(_2)
-    storage_live(_3)
-    storage_live(_4)
-    storage_live(_5)
-    storage_live(_6)
-    _6 = transmute<*const T>(copy (*_1)._0.pointer)
-    drop[{built_in impl Destruct for T}::drop_glue<'4>] (*_6)
-    ↳⚡ _4 = &mut (*_1)
-        _5 = impl_Drop_for_Box::drop<'11, T, A>[TraitClause0, TraitClause1, TraitClause2](move _4)
-        ↳⚡ unwind_terminate(in_cleanup)
-        drop[{built_in impl Destruct for A}::drop_glue<'12>] (*_1)._1
-        ↳⚡ unwind_terminate(in_cleanup)
-        unwind_continue
-    _2 = &mut (*_1)
-    _3 = impl_Drop_for_Box::drop<'8, T, A>[TraitClause0, TraitClause1, TraitClause2](move _2)
-    ↳⚡ drop[{built_in impl Destruct for A}::drop_glue<'12>] (*_1)._1
-        ↳⚡ unwind_terminate(in_cleanup)
-        unwind_continue
-    drop[{built_in impl Destruct for A}::drop_glue<'13>] (*_1)._1
-    ↳⚡ unwind_continue
-    _0 = ()
-    return
-}
+= <opaque>
 
 // Full name: alloc::rcs::arc::ArcInner
 opaque type ArcInner<T>
@@ -209,17 +150,7 @@ where
   alloc: A,
 }
 
-// Full name: alloc::rcs::arc::{impl Drop for Arc<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop
-pub fn impl_Drop_for_Arc::drop<'_0, T, A>(_1: &'_0 mut Arc<T, A>[TraitClause0, TraitClause1, TraitClause2])
-where
-    TraitClause0: (T: MetaSized),
-    TraitClause1: (A: Sized),
-    TraitClause2: (A: Allocator),
-    Outlives0: (T: '_0),
-    Outlives1: (A: '_0),
-= <opaque>
-
-// Full name: alloc::rcs::arc::Arc::{impl Destruct for Arc<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
+// Full name: alloc::rcs::arc::{impl Destruct for Arc<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
 unsafe fn impl_Destruct_for_Arc::drop_glue<'_0, T, A>(_1: &'_0 mut Arc<T, A>[TraitClause0, TraitClause1, TraitClause2])
 where
     TraitClause0: (T: MetaSized),
@@ -227,25 +158,7 @@ where
     TraitClause2: (A: Allocator),
     Outlives0: (T: '_0),
     Outlives1: (A: '_0),
-{
-    let mut _0: (); // return
-    let _1: &'1 mut Arc<T, A>[TraitClause0, TraitClause1, TraitClause2]; // arg #1
-    let mut _2: &'2 mut Arc<T, A>[TraitClause0, TraitClause1, TraitClause2]; // anonymous local
-    let mut _3: (); // anonymous local
-
-    storage_live(_0)
-    storage_live(_2)
-    storage_live(_3)
-    _2 = &mut (*_1)
-    _3 = impl_Drop_for_Arc::drop<'6, T, A>[TraitClause0, TraitClause1, TraitClause2](move _2)
-    ↳⚡ drop[{built_in impl Destruct for A}::drop_glue<'7>] (*_1).alloc
-        ↳⚡ unwind_terminate(in_cleanup)
-        unwind_continue
-    drop[{built_in impl Destruct for A}::drop_glue<'8>] (*_1).alloc
-    ↳⚡ unwind_continue
-    _0 = ()
-    return
-}
+= <opaque>
 
 // Full name: alloc::rcs::rc::RcInner
 opaque type RcInner<T>
@@ -265,17 +178,7 @@ where
   alloc: A,
 }
 
-// Full name: alloc::rcs::rc::{impl Drop for Rc<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop
-pub fn impl_Drop_for_Rc::drop<'_0, T, A>(_1: &'_0 mut Rc<T, A>[TraitClause0, TraitClause1, TraitClause2])
-where
-    TraitClause0: (T: MetaSized),
-    TraitClause1: (A: Sized),
-    TraitClause2: (A: Allocator),
-    Outlives0: (T: '_0),
-    Outlives1: (A: '_0),
-= <opaque>
-
-// Full name: alloc::rcs::rc::Rc::{impl Destruct for Rc<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
+// Full name: alloc::rcs::rc::{impl Destruct for Rc<T, A>[TraitClause0, TraitClause1, TraitClause2]}::drop_glue
 unsafe fn impl_Destruct_for_Rc::drop_glue<'_0, T, A>(_1: &'_0 mut Rc<T, A>[TraitClause0, TraitClause1, TraitClause2])
 where
     TraitClause0: (T: MetaSized),
@@ -283,25 +186,7 @@ where
     TraitClause2: (A: Allocator),
     Outlives0: (T: '_0),
     Outlives1: (A: '_0),
-{
-    let mut _0: (); // return
-    let _1: &'1 mut Rc<T, A>[TraitClause0, TraitClause1, TraitClause2]; // arg #1
-    let mut _2: &'2 mut Rc<T, A>[TraitClause0, TraitClause1, TraitClause2]; // anonymous local
-    let mut _3: (); // anonymous local
-
-    storage_live(_0)
-    storage_live(_2)
-    storage_live(_3)
-    _2 = &mut (*_1)
-    _3 = impl_Drop_for_Rc::drop<'6, T, A>[TraitClause0, TraitClause1, TraitClause2](move _2)
-    ↳⚡ drop[{built_in impl Destruct for A}::drop_glue<'7>] (*_1).alloc
-        ↳⚡ unwind_terminate(in_cleanup)
-        unwind_continue
-    drop[{built_in impl Destruct for A}::drop_glue<'8>] (*_1).alloc
-    ↳⚡ unwind_continue
-    _0 = ()
-    return
-}
+= <opaque>
 
 struct test_crate::T::{vtable} {
   size: usize,

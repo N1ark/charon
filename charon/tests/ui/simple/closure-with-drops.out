@@ -41,7 +41,7 @@ where
   _0: T,
 }
 
-// Full name: test_crate::foo::{closure}::{impl Destruct for test_crate::foo::{closure}<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: test_crate::foo::{impl Destruct for test_crate::foo::{closure}<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_closure::drop_glue<'_0, T>(_1: &'_0 mut test_crate::foo::{closure}<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Sized),

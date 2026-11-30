@@ -59,7 +59,7 @@ where
     TraitClause2: (T: Destruct),
     TraitClause3: (type_error("removed allocator parameter"): Destruct),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
 where
     TraitClause0: (T: MetaSized),
@@ -94,7 +94,7 @@ pub fn impl_Drop_for_B::drop<'_0>(self: &'_0 mut B)
     return
 }
 
-// Full name: test_crate::B::{impl Destruct for B}::drop_glue
+// Full name: test_crate::{impl Destruct for B}::drop_glue
 unsafe fn impl_Destruct_for_B::drop_glue<'_0>(_1: &'_0 mut B)
 {
     let mut _0: (); // return
@@ -143,7 +143,7 @@ unsafe fn impl_Destruct_for_B::drop_glue<'_0>(_1: &'_0 mut B)
     return
 }
 
-// Full name: test_crate::A::{impl Destruct for A}::drop_glue
+// Full name: test_crate::{impl Destruct for A}::drop_glue
 unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
@@ -164,7 +164,7 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
     return
 }
 
-// Full name: test_crate::B::{impl Destruct for B}
+// Full name: test_crate::{impl Destruct for B}
 impl "impl_Destruct_for_B" Destruct for B {
     fn drop_glue<'_0_1> = impl_Destruct_for_B::drop_glue<'_0_1>
     non-dyn-compatible

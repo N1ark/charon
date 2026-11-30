@@ -33,11 +33,11 @@ fn panic_in_cleanup() -> !
 #[lang_item(String)]
 pub opaque type String
 
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
 = <opaque>
 
-// Full name: alloc::string::String::{impl Destruct for String}
+// Full name: alloc::string::{impl Destruct for String}
 impl "impl_Destruct_for_String" Destruct for String {
     fn drop_glue<'_0_1> = impl_Destruct_for_String::drop_glue<'_0_1>
     non-dyn-compatible

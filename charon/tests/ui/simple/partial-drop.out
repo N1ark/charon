@@ -35,7 +35,7 @@ where
     TraitClause0: (T: Destruct),
     TraitClause1: (type_error("removed allocator parameter"): Destruct),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: Destruct),
@@ -44,7 +44,7 @@ where
     Outlives1: (A: '_0),
 = <opaque>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}
 impl<T, A> "impl_Destruct_for_Box" Destruct for Box<T>[TraitClause0, TraitClause1]
 where
     TraitClause0: (T: Destruct),

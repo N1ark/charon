@@ -1,6 +1,4 @@
 //! Trait impls that rustc considers to exist but doesn't give a `DefId` to.
-use std::assert_matches;
-
 use crate::hax::prelude::*;
 
 /// Identifies a built-in trait impl that has no `DefId` in rustc.
@@ -14,12 +12,6 @@ pub struct VirtualImplId {
 
 impl VirtualImplId {
     pub fn new(self_item: DefId, trait_: VirtualTrait) -> Self {
-        // TODO(virtual_impl): remove this once we add more traits.
-        assert_matches!(
-            trait_,
-            VirtualTrait::FnOnce | VirtualTrait::FnMut | VirtualTrait::Fn,
-            "only `Fn*` impls get a `DefId` for now"
-        );
         Self { self_item, trait_ }
     }
 
@@ -48,7 +40,8 @@ impl VirtualImplId {
             VirtualTrait::FnOnce => "call_once",
             VirtualTrait::FnMut => "call_mut",
             VirtualTrait::Fn => "call",
-            VirtualTrait::Destruct => unreachable!(),
+            // `Destruct` has no method in rustc; we give it one.
+            VirtualTrait::Destruct => "drop_glue",
         }
     }
 }

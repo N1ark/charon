@@ -38,7 +38,7 @@ where
     TraitClause2: (T: Destruct),
     TraitClause3: (type_error("removed allocator parameter"): Destruct),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
 where
     TraitClause0: (T: MetaSized),
@@ -58,7 +58,7 @@ struct PortableHash<const K : usize> {
   make_non_trivial: Box<u32>[{built_in impl MetaSized for u32}, {built_in impl Sized for Global}, {built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
 }
 
-// Full name: test_crate::PortableHash::{impl Destruct for PortableHash<K>}::drop_glue
+// Full name: test_crate::{impl Destruct for PortableHash<K>}::drop_glue
 unsafe fn impl_Destruct_for_PortableHash::drop_glue<'_0, const K : usize>(_1: &'_0 mut PortableHash<K>)
 {
     let mut _0: (); // return

@@ -316,11 +316,26 @@ impl rustc_trait_elaboration::ItemId for DefId {
         tref: ty::TraitRef<'tcx>,
     ) -> Option<rustc_trait_elaboration::ItemRef<'tcx, Self>> {
         let tcx = s.base().tcx;
-        // TODO(virtual_impl): only `Fn*` get a hax-side impl for now.
-        let vtrait = VirtualTrait::from_lang_item(tcx.as_lang_item(tref.def_id)?)
-            .filter(|vtrait| *vtrait != VirtualTrait::Destruct)?;
-        let (self_item, self_args) = match *tref.self_ty().kind() {
+        let self_ty = tref.self_ty();
+        // We only generate drop glue for types that need it.
+        let vtrait = VirtualTrait::from_lang_item(tcx.as_lang_item(tref.def_id)?).filter(|vtrait| {
+            *vtrait != VirtualTrait::Destruct || self_ty.needs_drop(tcx, searcher.typing_env())
+        })?;
+        let (self_item, self_args) = match *self_ty.kind() {
+            ty::Adt(adt_def, args) => (adt_def.did().sinto(s), args),
             ty::Closure(def_id, args) => (def_id.sinto(s), args),
+            ty::Array(ty, len) => (
+                DefId::make_synthetic(s, SyntheticItem::Array),
+                tcx.mk_args(&[ty.into(), len.into()]),
+            ),
+            ty::Slice(ty) => (
+                DefId::make_synthetic(s, SyntheticItem::Slice),
+                tcx.mk_args(&[ty.into()]),
+            ),
+            ty::Tuple(tys) => (
+                DefId::make_synthetic(s, SyntheticItem::Tuple(tys.len())),
+                tcx.mk_args_from_iter(tys.iter().map(ty::GenericArg::from)),
+            ),
             ty::FnDef(def_id, args) => {
                 // Point to the implemented method if this is a trait method.
                 let args = tcx.instantiate_bound_regions_with_erased(args);
@@ -805,7 +820,10 @@ impl DefId {
     /// meaningful visibility.
     pub fn visibility<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> Option<bool> {
         use DefKind::*;
-        if let DefIdBase::VirtualAssocFn(id) = &self.base {
+        // The method of a virtual `Fn*` impl runs the code of its self item.
+        if let DefIdBase::VirtualAssocFn(id) = &self.base
+            && id.trait_ != VirtualTrait::Destruct
+        {
             return id.self_item.visibility(tcx);
         }
         match self.kind {
@@ -852,7 +870,10 @@ impl DefId {
     /// Gets the attributes of the definition.
     pub fn attrs<'tcx>(&self, tcx: ty::TyCtxt<'tcx>) -> &'tcx [rustc_attr_ir::Attribute] {
         use DefKind::*;
-        if let DefIdBase::VirtualAssocFn(id) = &self.base {
+        // The method of a virtual `Fn*` impl runs the code of its self item.
+        if let DefIdBase::VirtualAssocFn(id) = &self.base
+            && id.trait_ != VirtualTrait::Destruct
+        {
             return id.self_item.attrs(tcx);
         }
         let Some(def_id) = self.as_real_def_id() else {

@@ -43,40 +43,9 @@ pub struct String {
   vec: Vec<u8>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {built_in impl Destruct for u8}, {built_in impl Destruct for Global}],
 }
 
-// Full name: alloc::vec::Vec::{impl Destruct for Vec<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
-unsafe fn impl_Destruct_for_Vec::drop_glue<'_0, T, A>(_1: &'_0 mut Vec<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
-where
-    TraitClause0: (T: Sized),
-    TraitClause1: (A: Sized),
-    TraitClause2: (T: Destruct),
-    TraitClause3: (A: Destruct),
-    Outlives0: (T: '_0),
-    Outlives1: (A: '_0),
-= <opaque>
-
-// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+// Full name: alloc::string::{impl Destruct for String}::drop_glue
 unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
-{
-    let mut _0: (); // return
-    let _1: &'1 mut String; // arg #1
-    let mut drop_arg: &'_ mut Vec<u8>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {built_in impl Destruct for u8}, {built_in impl Destruct for Global}]; // local
-    let mut drop_ret: (); // local
-
-    storage_live(_0)
-    storage_live(drop_arg)
-    drop_arg = &mut (*_1).vec
-    storage_live(drop_ret)
-    drop_ret = impl_Destruct_for_Vec::drop_glue<'2, u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}, {built_in impl Destruct for u8}, {built_in impl Destruct for Global}](move drop_arg)
-    ↳⚡ storage_dead(_1)
-        storage_dead(drop_ret)
-        storage_dead(drop_arg)
-        unwind_continue
-    _0 = ()
-    storage_dead(_1)
-    storage_dead(drop_ret)
-    storage_dead(drop_arg)
-    return
-}
+= <opaque>
 
 // Full name: alloc::string::{String}::new
 #[diagnostic_item("string_new")]

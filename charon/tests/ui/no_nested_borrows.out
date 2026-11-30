@@ -61,7 +61,7 @@ where
     TraitClause0: (T: MetaSized),
     TraitClause1: (type_error("removed allocator parameter"): Sized),
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: MetaSized),
@@ -123,7 +123,7 @@ where
   Nil,
 }
 
-// Full name: test_crate::List::{impl Destruct for List<T>[TraitClause0]}::drop_glue
+// Full name: test_crate::{impl Destruct for List<T>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_List::drop_glue<'_0, T>(_1: &'_0 mut List<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
@@ -260,7 +260,7 @@ where
   _0: T,
 }
 
-// Full name: test_crate::IdType::{impl Destruct for IdType<T>[TraitClause0]}::drop_glue
+// Full name: test_crate::{impl Destruct for IdType<T>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_IdType::drop_glue<'_0, T>(_1: &'_0 mut IdType<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),

@@ -22,7 +22,7 @@ where
 
 struct () {}
 
-// Full name: core::array::iter::IntoIter::{impl Destruct for IntoIter<T, N>[TraitClause0]}::drop_glue
+// Full name: core::array::iter::{impl Destruct for IntoIter<T, N>[TraitClause0]}::drop_glue
 unsafe fn drop_glue<'_0, T, const N : usize>(_1: &'_0 mut IntoIter<T, N>[TraitClause0])
 where
     TraitClause0: (T: Sized),

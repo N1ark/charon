@@ -53,7 +53,7 @@ pub fn impl_Drop_for_NeedsDrop::drop<'_0>(self: &'_0 mut NeedsDrop)
     return
 }
 
-// Full name: test_crate::NeedsDrop::{impl Destruct for NeedsDrop}::drop_glue
+// Full name: test_crate::{impl Destruct for NeedsDrop}::drop_glue
 unsafe fn drop_glue<'_0>(_1: &'_0 mut NeedsDrop)
 {
     let mut _0: (); // return

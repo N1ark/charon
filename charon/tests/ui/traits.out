@@ -84,7 +84,7 @@ where
   Some { _0: T },
 }
 
-// Full name: core::option::Option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
+// Full name: core::option::{impl Destruct for Option<T>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_Option::drop_glue<'_0, T>(_1: &'_0 mut Option<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
@@ -128,7 +128,7 @@ struct (_,)<A> {
   _0: A,
 }
 
-// Full name: (_, _)::{impl Destruct for (A, B)}::drop_glue
+// Full name: {impl Destruct for (A, B)}::drop_glue
 unsafe fn impl_Destruct_for_tuple::drop_glue<'_0, A, B>(_1: &'_0 mut (A, B))
 where
     TraitClause0: (A: Sized),
@@ -549,7 +549,7 @@ where
   x: T,
 }
 
-// Full name: test_crate::Wrapper::{impl Destruct for Wrapper<T>[TraitClause0]}::drop_glue
+// Full name: test_crate::{impl Destruct for Wrapper<T>[TraitClause0]}::drop_glue
 unsafe fn impl_Destruct_for_Wrapper::drop_glue<'_0, T>(_1: &'_0 mut Wrapper<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),

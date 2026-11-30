@@ -152,7 +152,7 @@ pub fn impl_Drop_for_Foo::drop<'_0>(self: &'_0 mut Foo)
     }
 }
 
-// Full name: test_crate::Foo::{impl Destruct for Foo}::drop_glue
+// Full name: test_crate::{impl Destruct for Foo}::drop_glue
 unsafe fn drop_glue<'_0>(_1: &'_0 mut Foo)
 {
     let mut _0: (); // return

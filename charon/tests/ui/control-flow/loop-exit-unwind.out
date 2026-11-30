@@ -42,7 +42,7 @@ pub fn impl_Drop_for_Guard::drop<'_0>(self: &'_0 mut Guard)
     return
 }
 
-// Full name: test_crate::Guard::{impl Destruct for Guard}::drop_glue
+// Full name: test_crate::{impl Destruct for Guard}::drop_glue
 unsafe fn drop_glue<'_0>(_1: &'_0 mut Guard)
 {
     let mut _0: (); // return

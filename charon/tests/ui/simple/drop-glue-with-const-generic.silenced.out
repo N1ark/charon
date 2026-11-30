@@ -47,7 +47,7 @@ struct PortableHash<const K : usize> {
   make_non_trivial: Box<u32>[{built_in impl MetaSized for u32}, {built_in impl Sized for Global}, {built_in impl Destruct for u32}, {built_in impl Destruct for Global}],
 }
 
-// Full name: test_crate::PortableHash::{impl Destruct for PortableHash<K>}::drop_glue
+// Full name: test_crate::{impl Destruct for PortableHash<K>}::drop_glue
 unsafe fn impl_Destruct_for_PortableHash::drop_glue<'_0, const K : usize>(_1: &'_0 mut PortableHash<K>)
 = <opaque>
 

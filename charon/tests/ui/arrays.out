@@ -146,9 +146,8 @@ pub fn panic(_1: &'static str) -> !
 fn panic_in_cleanup() -> !
 = <opaque>
 
-// Full name: core::ptr::drop_glue
 #[lang_item(DropGlue)]
-unsafe fn drop_glue<'_0, T>(_1: &'_0 mut T)
+unsafe fn core::ptr::drop_glue<'_0, T>(_1: &'_0 mut T)
 where
     TraitClause0: (T: Destruct),
     Outlives0: (T: '_0),
@@ -484,7 +483,7 @@ where
     storage_live(_2)
     _2 = as_mut_slice<'_, T, N>[TraitClause0](move _1)
     ↳⚡ undefined_behavior
-    _0 = drop_glue<'8, [T]>[impl_Destruct_for_slice<T>[TraitClause0]](move _2)
+    _0 = core::ptr::drop_glue<'8, [T]>[impl_Destruct_for_slice<T>[TraitClause0]](move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue

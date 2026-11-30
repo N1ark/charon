@@ -21,7 +21,7 @@ fn panic_in_cleanup() -> !
 #[lang_item(OwnedBox)]
 pub opaque type Box::<S, Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<S, Global>}::drop_glue::<S, Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<S, Global>}::drop_glue::<S, Global>
 unsafe fn {impl Destruct for Box::<S, Global>}::drop_glue::<S, Global><'_0>(_1: &'_0 mut Box::<S, Global>)
 = <opaque>
 
@@ -30,7 +30,7 @@ unsafe fn {impl Destruct for Box::<S, Global>}::drop_glue::<S, Global><'_0>(_1: 
 #[lang_item(OwnedBox)]
 pub opaque type Box::<(dyn Trait), Global>
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box::<(dyn Trait), Global>}::drop_glue::<(dyn Trait), Global>
+// Full name: alloc::boxed::{impl Destruct for Box::<(dyn Trait), Global>}::drop_glue::<(dyn Trait), Global>
 unsafe fn {impl Destruct for Box::<(dyn Trait), Global>}::drop_glue::<(dyn Trait), Global><'_0>(_1: &'_0 mut Box::<(dyn Trait), Global>)
 = <opaque>
 

@@ -6,7 +6,7 @@ pub opaque type VaList<'a>
 
 struct () {}
 
-// Full name: core::ffi::va_list::VaList::{impl Destruct for VaList<'a>}::drop_glue
+// Full name: core::ffi::va_list::{impl Destruct for VaList<'a>}::drop_glue
 unsafe fn drop_glue<'a, '_1>(_1: &'_1 mut VaList<'a>)
 where
     Outlives0: ('a: '_1),

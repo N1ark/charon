@@ -28,7 +28,7 @@ where
 
 struct () {}
 
-// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
+// Full name: alloc::boxed::{impl Destruct for Box<T>[TraitClause0, TraitClause1]}::drop_glue
 unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1])
 where
     TraitClause0: (T: MetaSized),
@@ -42,7 +42,7 @@ pub enum Thing {
   A { _0: Box<()>[{built_in impl MetaSized for ()}, {built_in impl Sized for Global}] },
 }
 
-// Full name: test_crate::Thing::{impl Destruct for Thing}::drop_glue
+// Full name: test_crate::{impl Destruct for Thing}::drop_glue
 unsafe fn impl_Destruct_for_Thing::drop_glue<'_0>(_1: &'_0 mut Thing)
 {
     let mut _0: (); // return
