@@ -1,4 +1,3 @@
-use super::translate_crate::VirtualImplKind;
 use super::translate_ctx::*;
 use crate::hax;
 use charon_lib::{ast::*, ids::IndexVec};
@@ -69,31 +68,6 @@ impl<'tcx> TranslateCtx<'tcx> {
 }
 
 impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
-    /// If this trait proof is a built-in impl for which we generate a trait impl, return
-    /// the item the impl is attached to and the impl's kind.
-    pub fn recognize_generated_impl_proof(
-        &self,
-        trait_proof: &hax::TraitProof<'tcx>,
-    ) -> Option<(hax::ItemRef<'tcx>, VirtualImplKind)> {
-        let hax::TraitProofKind::Builtin { trait_data, .. } = &trait_proof.kind else {
-            return None;
-        };
-        match trait_data {
-            hax::BuiltinTraitData::Destruct(hax::DestructData::Glue { ty }) => {
-                let item = match ty.kind() {
-                    hax::TyKind::Adt(adt) => &adt.item,
-                    hax::TyKind::Closure(closure) => &closure.item,
-                    hax::TyKind::Array(array) => &array.item,
-                    hax::TyKind::Slice(slice) => &slice.item,
-                    hax::TyKind::Tuple(tuple) => &tuple.item,
-                    _ => return None,
-                };
-                Some((item.clone(), VirtualImplKind::Destruct))
-            }
-            _ => None,
-        }
-    }
-
     /// Translates the given predicates and stores them as resuired preciates of the innermost
     /// binder.
     ///
@@ -407,15 +381,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         impl_ref.generics.trait_refs =
                             self.translate_trait_proofs(span, trait_proofs)?;
                         TraitRefKind::TraitImpl(impl_ref)
-                    }
-                    _ if let Some((item, kind)) =
-                        self.recognize_generated_impl_proof(impl_source) =>
-                    {
-                        TraitRefKind::TraitImpl(self.translate_trait_impl_ref(
-                            span,
-                            &item,
-                            TransImplSource::Virtual(kind),
-                        )?)
                     }
                     _ if let Some(builtin_data) = self.recognize_builtin_impl(trait_data) => {
                         let parent_trait_refs = self.translate_trait_proofs(span, trait_proofs)?;

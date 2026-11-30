@@ -68,9 +68,6 @@ pub enum TransItemSourceKind {
     Module,
     /// A cast of a stateless closure to a function pointer.
     ClosureAsFnCast,
-    /// The method we generate for a [`TransImplSource::Virtual`] impl, e.g. the `drop_glue`
-    /// method of a `Destruct` impl. The `DefId` is the same as for the impl.
-    VirtualMethod(VirtualImplKind),
     /// The virtual table struct definition for a trait. The `DefId` is that of the trait.
     VTable,
     /// The static vtable value for a specific impl.
@@ -92,14 +89,11 @@ pub enum TransImplSource {
     Normal,
     /// The blanket impl we generate for a trait alias. The `DefId` is that of the trait alias.
     TraitAlias,
-    /// A trait impl that rustc provides without source code, for which we generate the impl and
-    /// its method. See `translate_virtual_impls`. The `DefId` is that of the type that the impl is for.
-    Virtual(VirtualImplKind),
     /// A marker-trait implementation. The `DefId` is that of the trait.
     Marker,
 }
 
-/// The kind of a [`TransImplSource::Virtual`] impl.
+/// The kind of a virtual impl, see `translate_virtual_impls`.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum VirtualImplKind {
     /// A fictitious `impl Destruct for T` whose `drop_glue` method contains the drop glue code for
@@ -173,9 +167,6 @@ impl<'tcx> TransItemSource<'tcx> {
     /// not attempt to generally compute the parent of an item. Used to compute names.
     pub(crate) fn parent(&self) -> Option<Self> {
         let parent_kind = match self.kind {
-            TransItemSourceKind::VirtualMethod(kind) => {
-                TransItemSourceKind::TraitImpl(TransImplSource::Virtual(kind))
-            }
             TransItemSourceKind::VTableInstance(TransImplSource::Marker)
             | TransItemSourceKind::VTableDropShim(TransImplSource::Marker) => {
                 TransItemSourceKind::TraitDecl
@@ -220,11 +211,7 @@ impl TransItemSourceKind {
 
     /// Whether the item takes an extra lifetime parameter for the borrow of `self`.
     pub fn has_self_borrow_region(&self) -> bool {
-        match self {
-            Self::VirtualMethod(kind) => kind.has_self_borrow(),
-            Self::VTableDropShim(..) => true,
-            _ => false,
-        }
+        matches!(self, Self::VTableDropShim(..))
     }
 
     /// Whether the corresponding item binds the late-bound lifetimes of the closure, or just its
@@ -577,10 +564,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                     Global | VTableInstance(..) => {
                         ItemId::Global(self.translated.global_decls.reserve_slot())
                     }
-                    Fun | ClosureAsFnCast | VirtualMethod(..) | VTableMethod
-                    | VTableDropShim(..) | IntrinsicFallback => {
-                        ItemId::Fun(self.translated.fun_decls.reserve_slot())
-                    }
+                    Fun | ClosureAsFnCast | VTableMethod | VTableDropShim(..)
+                    | IntrinsicFallback => ItemId::Fun(self.translated.fun_decls.reserve_slot()),
                     InherentImpl | Module => {
                         return ItemOrModuleId::Module(src.def_id().real_rust_def_id());
                     }
@@ -1087,36 +1072,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         })
     }
 
-    /// In mono mode, we need to resolve all method calls directly to the implemented method;
-    /// generated methods don't have their own DefId however, so normal trait resolution will
-    /// not resolve them. We do this resolution here instead.
-    fn try_resolve_generated_method_ref(
-        &mut self,
-        span: Span,
-        item: &hax::ItemRef<'tcx>,
-    ) -> Result<Option<RegionBinder<FnPtr>>, Error> {
-        if self.monomorphize()
-            && let Some(in_trait) = &item.in_trait
-            && let Some((impl_item, impl_kind)) = self.recognize_generated_impl_proof(in_trait)
-            && let def = self.hax_def(item)?
-            && let hax::FullDefKind::AssocFn(f) = def.kind()
-            && !f.associated_item().has_value
-        {
-            let method_kind = TransItemSourceKind::VirtualMethod(impl_kind);
-            let fn_ref: FunDeclRef = self.translate_item(span, &impl_item, method_kind)?;
-            let late_bound = f.param_env().late_bound.as_ref().unwrap();
-            self.translate_region_binder(span, &late_bound.binder, |ctx, _| {
-                let mut generics = fn_ref.generics.move_under_binder();
-                // The method's late-bound regions are the last regions of the generated method.
-                generics.set_trailing_regions_to_identity(&ctx.innermost_binder().params);
-                Ok(FnPtr::new(FnPtrKind::Fun(fn_ref.id), generics))
-            })
-            .map(Some)
-        } else {
-            Ok(None)
-        }
-    }
-
     /// Translate a reference to a trait method declaration without registering the declaration as
     /// a `FunDecl`. `TraitDecl.methods` contains the declaration signature and metadata; only
     /// default implementations give rise to a real function item.
@@ -1190,9 +1145,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         kind: TransItemSourceKind,
         enqueue: bool,
     ) -> Result<RegionBinder<FnPtr>, Error> {
-        if let Some(fn_ptr) = self.try_resolve_generated_method_ref(span, item)? {
-            return Ok(fn_ptr);
-        }
         if let Some(fn_ptr) = self.translate_method_decl_fn_ptr(span, item)? {
             return Ok(fn_ptr);
         }

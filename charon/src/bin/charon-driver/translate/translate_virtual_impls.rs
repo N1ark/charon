@@ -69,18 +69,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         impl_id: TraitImplId,
         item_meta: ItemMeta,
         def: &hax::FullDef<'tcx>,
-        kind: VirtualImplKind,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
-        // `Fn*` impls have their own `DefId`; the `Destruct` impl is identified by its self type.
-        let (vimpl, impl_kind) = if let hax::FullDefKind::VirtualImpl(v) = def.kind() {
-            (&v.vimpl, TransImplSource::Normal)
-        } else {
-            let vimpl = def.virtual_impl(self.hax_state(), kind.virtual_trait());
-            (vimpl, TransImplSource::Virtual(kind))
+        let vimpl_id = def.def_id().as_virtual_impl().unwrap();
+        let kind = VirtualImplKind::from_virtual_trait(vimpl_id.trait_);
+        let hax::FullDefKind::VirtualImpl(v) = def.kind() else {
+            unreachable!()
         };
-        let mut timpl =
-            self.translate_virtual_trait_impl(impl_id, item_meta, def.this(), impl_kind, vimpl)?;
+        let vimpl = &v.vimpl;
+        let mut timpl = self.translate_virtual_trait_impl(impl_id, item_meta, def.this(), vimpl)?;
 
         // In mono mode trait decls have no methods except `Desctruct::drop_glue`
         if self.monomorphize() && kind != VirtualImplKind::Destruct {
@@ -92,14 +89,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let trait_id = timpl.impl_trait.id;
         let method_id = self.virtual_method_id(kind, vimpl, trait_id)?;
         let method_binder = {
-            let fun_id = if let Some(id) = def.def_id().as_virtual_impl() {
-                let method_item = def
-                    .this()
-                    .with_def_id(self.hax_state(), &id.method_def_id(self.hax_state()));
-                self.register_item(span, &method_item, TransItemSourceKind::Fun)
-            } else {
-                self.register_item(span, def.this(), TransItemSourceKind::VirtualMethod(kind))
-            };
+            let method_item = def
+                .this()
+                .with_def_id(self.hax_state(), &vimpl_id.method_def_id(self.hax_state()));
+            let fun_id = self.register_item(span, &method_item, TransItemSourceKind::Fun);
             let method_params = if kind.has_self_borrow() {
                 Self::self_borrow_params()
             } else {
@@ -131,54 +124,34 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def_id: FunDeclId,
         item_meta: ItemMeta,
         def: &hax::FullDef<'tcx>,
-        kind: VirtualImplKind,
     ) -> Result<FunDecl, Error> {
         let span = item_meta.span;
-        // `Fn*` impls and their method have their own `DefId`; the `Destruct` impl and its method
-        // are identified by their self type.
-        let impl_def;
-        let self_def;
-        let (self_def, vimpl, impl_item, impl_kind) =
-            if let hax::FullDefKind::VirtualAssocFn(_) = def.kind() {
-                let impl_item = def.param_env().unwrap().parent.clone().unwrap();
-                impl_def = self.hax_def(&impl_item)?;
-                let hax::FullDefKind::VirtualImpl(v) = impl_def.kind() else {
-                    unreachable!()
-                };
-                self_def = self.hax_def(impl_def.param_env().unwrap().parent.as_ref().unwrap())?;
-                (&*self_def, &v.vimpl, impl_item, TransImplSource::Normal)
-            } else {
-                let vimpl = def.virtual_impl(self.hax_state(), kind.virtual_trait());
-                (
-                    def,
-                    vimpl,
-                    def.this().clone(),
-                    TransImplSource::Virtual(kind),
-                )
-            };
-        let trait_pred = &vimpl.trait_pred;
-        let implemented_trait = self.translate_trait_predicate(span, trait_pred)?;
-        let item_id = self.virtual_method_id(kind, vimpl, implemented_trait.id)?;
-        let signature = match def.kind() {
-            hax::FullDefKind::VirtualAssocFn(m) => self.translate_fun_sig(span, &m.sig.value)?,
-            // Destruct doesn't have a method but we give it a fake one.
-            _ => {
-                let self_ty = implemented_trait
-                    .self_ty(&self.t_ctx.translated)
-                    .unwrap()
-                    .clone();
-                let self_borrow_region = self.self_borrow_region();
-                self.drop_glue_method_sig(self_ty, self_borrow_region)
-            }
+        let kind =
+            VirtualImplKind::from_virtual_trait(def.def_id().as_virtual_impl().unwrap().trait_);
+        let hax::FullDefKind::VirtualAssocFn(m) = def.kind() else {
+            unreachable!()
         };
+        let impl_item = def.param_env().unwrap().parent.clone().unwrap();
+        let impl_def = self.hax_def(&impl_item)?;
+        let hax::FullDefKind::VirtualImpl(v) = impl_def.kind() else {
+            unreachable!()
+        };
+        let vimpl = &v.vimpl;
+        let self_def = self.hax_def(impl_def.param_env().unwrap().parent.as_ref().unwrap())?;
+        let implemented_trait = self.translate_trait_predicate(span, &vimpl.trait_pred)?;
+        let item_id = self.virtual_method_id(kind, vimpl, implemented_trait.id)?;
+        let signature = self.translate_fun_sig(span, &m.sig.value)?;
 
         let src = {
             let mut impl_generics = self.the_only_binder().params.identity_args();
             if kind.has_self_borrow() {
                 impl_generics.regions.pop();
             }
-            let impl_id =
-                self.register_item(span, &impl_item, TransItemSourceKind::TraitImpl(impl_kind));
+            let impl_id = self.register_item(
+                span,
+                &impl_item,
+                TransItemSourceKind::TraitImpl(TransImplSource::Normal),
+            );
             FunSource::TraitImpl {
                 impl_ref: TraitImplRef {
                     id: impl_id,
@@ -193,7 +166,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let body = if item_meta.opacity.with_private_contents().is_opaque() {
             Body::Opaque
         } else {
-            self.virtual_method_body(kind, span, self_def, vimpl, &signature)?
+            self.virtual_method_body(kind, span, &self_def, vimpl, &signature)?
         };
 
         Ok(FunDecl {

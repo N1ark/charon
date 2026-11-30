@@ -457,21 +457,12 @@ impl<'tcx> TranslateCtx<'tcx> {
             | TransItemSourceKind::InherentImpl
             | TransItemSourceKind::Module => {}
 
-            TransItemSourceKind::TraitImpl(
-                TransImplSource::Virtual(..) | TransImplSource::TraitAlias,
-            ) => {
+            TransItemSourceKind::TraitImpl(TransImplSource::TraitAlias) => {
                 let impl_id = self.register_and_enqueue(&None, src.clone()).expect_item();
                 name.name.push(PathElem::Impl(ImplElem::Trait(impl_id)));
             }
             TransItemSourceKind::TraitImpl(TransImplSource::Marker) => {
                 unreachable!("marker impls are only used as vtable item sources")
-            }
-            // TODO(virtual_impl): migrate `Destruct` to hax.
-            TransItemSourceKind::VirtualMethod(_) => {
-                name.name.push(PathElem::Builtin(
-                    BuiltinPathElem::DropGlue,
-                    Disambiguator::ZERO,
-                ));
             }
             TransItemSourceKind::ClosureAsFnCast => {
                 name.name.push(PathElem::Builtin(

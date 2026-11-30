@@ -150,10 +150,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             TransItemSourceKind::Fun | TransItemSourceKind::IntrinsicFallback => {
                 let id = trans_id.expect_item();
                 let fun_decl = match def.def_id().as_virtual_impl() {
-                    Some(vimpl_id) => {
-                        let kind = VirtualImplKind::from_virtual_trait(vimpl_id.trait_);
-                        bt_ctx.translate_virtual_method(id, item_meta, &def, kind)?
-                    }
+                    Some(_) => bt_ctx.translate_virtual_method(id, item_meta, &def)?,
                     None => bt_ctx.translate_fun_decl(id, item_meta, &def)?,
                 };
                 self.translated.fun_decls.set_slot(id, fun_decl);
@@ -173,17 +170,11 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // In Mono mode, only user-defined trait is supported for now.
                 let trait_impl = match kind {
                     TransImplSource::Normal => match def.def_id().as_virtual_impl() {
-                        Some(vimpl_id) => {
-                            let kind = VirtualImplKind::from_virtual_trait(vimpl_id.trait_);
-                            bt_ctx.translate_virtual_impl(id, item_meta, &def, kind)?
-                        }
+                        Some(_) => bt_ctx.translate_virtual_impl(id, item_meta, &def)?,
                         None => bt_ctx.translate_trait_impl(id, item_meta, &def)?,
                     },
                     TransImplSource::TraitAlias => {
                         bt_ctx.translate_trait_alias_blanket_impl(id, item_meta, &def)?
-                    }
-                    &TransImplSource::Virtual(kind) => {
-                        bt_ctx.translate_virtual_impl(id, item_meta, &def, kind)?
                     }
                     TransImplSource::Marker => {
                         unreachable!("marker impls are only used as vtable item sources")
@@ -194,11 +185,6 @@ impl<'tcx> TranslateCtx<'tcx> {
             TransItemSourceKind::ClosureAsFnCast => {
                 let id = trans_id.expect_item();
                 let fun_decl = bt_ctx.translate_stateless_closure_as_fn(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
-            }
-            &TransItemSourceKind::VirtualMethod(kind) => {
-                let id = trans_id.expect_item();
-                let fun_decl = bt_ctx.translate_virtual_method(id, item_meta, &def, kind)?;
                 self.translated.fun_decls.set_slot(id, fun_decl);
             }
             TransItemSourceKind::VTable => {
@@ -1574,7 +1560,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def_id: TraitImplId,
         item_meta: ItemMeta,
         vtable_item: &hax::ItemRef<'tcx>,
-        impl_kind: TransImplSource,
         vimpl: &hax::VirtualTraitImpl<'tcx>,
     ) -> Result<TraitImpl, Error> {
         let span = item_meta.span;
@@ -1584,7 +1569,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             span,
             &vimpl.trait_pred.trait_ref,
             vtable_item,
-            impl_kind,
+            TransImplSource::Normal,
         )?;
 
         let mut types: IndexMap<AssocTypeId, _> = IndexMap::new();
