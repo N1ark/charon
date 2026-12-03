@@ -145,7 +145,7 @@ struct Printer<'a, 'b> {
 }
 
 impl<'a, 'b> Printer<'a, 'b> {
-    /// Name the translated functions and the trait impl methods after the type or trait they are
+    /// Name the translated functions and the `Pretty` impls after the type or trait they are
     /// defined on, and the other primitives after their method, unless that is ambiguous or a
     /// keyword.
     fn new(ctx: &'b GenerateCtx<'a>, funs: &[ir::Fun], prims: HashSet<FunDeclId>) -> Self {
@@ -168,7 +168,7 @@ impl<'a, 'b> Printer<'a, 'b> {
             {
                 names.insert(id, ocaml.to_string());
             } else if decl.item_meta.attr_info.rename.is_some()
-                || matches!(decl.src, FunSource::TraitImpl { .. })
+                || matches!(&decl.src, FunSource::TraitImpl { trait_ref, .. } if lower::is_pretty(krate, trait_ref.id))
             {
                 names.insert(id, ctx.qualified_fun_name(id));
             } else {
@@ -180,24 +180,38 @@ impl<'a, 'b> Printer<'a, 'b> {
         }
         for (name, ids) in prims_by_name {
             // Methods of types with the same OCaml type constructor are the same OCaml function.
-            let self_tys: HashSet<Option<String>> = ids
+            // The methods of ids are always qualified by their id type.
+            let mut on_id = false;
+            let self_ty_names: HashMap<FunDeclId, Option<String>> = ids
                 .iter()
                 .map(|&id| {
-                    let self_ty = ctx.self_ty(&krate.fun_decls[id])?;
-                    Some(match ctx.ir.ty(self_ty) {
-                        ir::Ty::Adt(id, _) => ctx.type_to_ocaml_name(&ir::Ty::Adt(id, vec![])),
-                        ir::Ty::List(_) => "list".to_string(),
-                        ty => ctx.type_to_ocaml_name(&ty),
-                    })
+                    let name =
+                        ctx.self_ty(&krate.fun_decls[id])
+                            .map(|self_ty| match ctx.ir.ty(self_ty) {
+                                ir::Ty::Adt(id, _) => {
+                                    on_id |=
+                                        ctx.ir.decls.get(&id).is_some_and(|decl| {
+                                            matches!(decl.kind, ir::DeclKind::Id)
+                                        });
+                                    ctx.type_to_ocaml_name(&ir::Ty::Adt(id, vec![]))
+                                }
+                                ir::Ty::List(_) => "list".to_string(),
+                                ir::Ty::IndexMap(..) => "index_map".to_string(),
+                                ty => ctx.type_to_ocaml_name(&ty),
+                            });
+                    (id, name)
                 })
                 .collect();
             let ident = make_ocaml_ident(name);
-            let qualify = self_tys.len() > 1 || ident != name || translated.contains(&ident);
-            for id in ids {
-                let name = if qualify {
-                    ctx.qualified_fun_name(id)
-                } else {
-                    ident.clone()
+            let qualify = on_id
+                || self_ty_names.values().collect::<HashSet<_>>().len() > 1
+                || ident != name
+                || translated.contains(&ident);
+            for (id, self_ty_name) in self_ty_names {
+                let name = match self_ty_name {
+                    _ if !qualify => ident.clone(),
+                    Some(self_ty_name) => format!("{self_ty_name}_{ident}"),
+                    None => ctx.qualified_fun_name(id),
                 };
                 names.insert(id, name);
             }
@@ -220,22 +234,34 @@ impl<'a, 'b> Printer<'a, 'b> {
         }
     }
 
+    /// A function applied to its dictionaries. The functions with an `Idx` bound are in the
+    /// `IdxPrims` functor, applied to the module of the id type.
+    fn fun_app(&self, id: FunDeclId, dicts: &[ir::Dict]) -> String {
+        let mut f = self.names[&id].clone();
+        let mut args = vec![];
+        for dict in dicts {
+            match dict {
+                ir::Dict::Idx(ty) => {
+                    let module = self.ctx.crate_data.item_name(*ty).short_str().unwrap();
+                    f = format!("(let module I = IdxPrims ({module}) in I.{f})");
+                }
+                dict => args.push(self.dict_to_ocaml(dict)),
+            }
+        }
+        self.app(f, args)
+    }
+
     fn dict_to_ocaml(&self, dict: &ir::Dict) -> String {
         match dict {
-            ir::Dict::Impl(id, dicts) => self.app(
-                self.names[id].clone(),
-                dicts.iter().map(|d| self.dict_to_ocaml(d)),
-            ),
+            ir::Dict::Impl(id, dicts) => self.fun_app(*id, dicts),
             ir::Dict::Var(name) => self.local(name),
+            ir::Dict::Idx(_) => unreachable!("an `Idx` bound is not passed as a value"),
         }
     }
 
     fn callee_to_ocaml(&self, callee: &ir::Callee) -> String {
         match callee {
-            ir::Callee::Fun(id, dicts) => self.app(
-                self.names[id].clone(),
-                dicts.iter().map(|d| self.dict_to_ocaml(d)),
-            ),
+            ir::Callee::Fun(id, dicts) => self.fun_app(*id, dicts),
             ir::Callee::Var(name) => self.local(name),
         }
     }
@@ -268,6 +294,7 @@ impl<'a, 'b> Printer<'a, 'b> {
             ir::Literal::Bool(b) => b.to_string(),
             ir::Literal::Int(n) if *n < 0 => format!("({n})"),
             ir::Literal::Int(n) => n.to_string(),
+            ir::Literal::BigInt(n) => format!("(Z.of_string \"{n}\")"),
             ir::Literal::Char(c) => format!("(Uchar.of_int {})", *c as u32),
             ir::Literal::Str(s) => {
                 let escaped: String = s
@@ -423,6 +450,41 @@ impl<'a, 'b> Printer<'a, 'b> {
         }
     }
 
+    /// The function types of the type parameters that are closures.
+    fn closure_tys(&self, generics: &GenericParams) -> HashMap<TypeVarId, String> {
+        let krate = self.ctx.crate_data;
+        let mut tys = HashMap::new();
+        for clause in &generics.trait_clauses {
+            let pred = &clause.trait_.skip_binder;
+            if lower::is_fn_trait(krate, pred.id)
+                && let TyKind::TypeVar(DeBruijnVar::Free(var) | DeBruijnVar::Bound(_, var)) =
+                    pred.generics.types[0].kind()
+                && let Some(args) = pred.generics.types[1].as_adt()
+            {
+                // The output is constrained on `FnOnce`, which is this clause or a parent of it.
+                let output = generics
+                    .trait_type_constraints
+                    .iter()
+                    .find(|cstr| root_clause(&cstr.skip_binder.trait_ref) == Some(clause.clause_id))
+                    .map_or("unit".to_string(), |cstr| {
+                        self.charon_ty_to_ocaml(&cstr.skip_binder.ty)
+                    });
+                let args = args
+                    .generics
+                    .types
+                    .iter()
+                    .map(|ty| self.input_ty_to_ocaml(ty));
+                let args = if args.len() == 0 {
+                    vec!["unit".to_string()]
+                } else {
+                    args.collect()
+                };
+                tys.insert(*var, format!("({} -> {output})", args.join(" -> ")));
+            }
+        }
+        tys
+    }
+
     fn fun_to_ocaml(&self, fun: &ir::Fun) -> String {
         let decl = &self.ctx.crate_data.fun_decls[fun.id];
         let name = &self.names[&fun.id];
@@ -436,14 +498,22 @@ impl<'a, 'b> Printer<'a, 'b> {
                 let self_ty = self.charon_ty_to_ocaml(&clause.trait_.skip_binder.generics.types[0]);
                 format!("({self_ty} -> fmt_ctx -> Format.formatter -> unit)")
             });
-        let inputs = decl
-            .signature
-            .inputs
-            .iter()
-            .map(|ty| self.input_ty_to_ocaml(ty));
+        let closure_tys = self.closure_tys(&decl.generics);
+        let inputs = decl.signature.inputs.iter().map(|ty| match ty.kind() {
+            TyKind::TypeVar(DeBruijnVar::Free(var) | DeBruijnVar::Bound(_, var))
+                if let Some(ty) = closure_tys.get(var) =>
+            {
+                ty.clone()
+            }
+            _ => self.input_ty_to_ocaml(ty),
+        });
         let ty = dicts.chain(inputs).chain([output]).join(" -> ");
-        let vars = (0..decl.generics.types.len())
-            .map(|i| format!("'a{i}"))
+        let vars = decl
+            .generics
+            .types
+            .iter()
+            .filter(|param| !closure_tys.contains_key(&param.index))
+            .map(|param| format!("'a{}", param.index.index()))
             .join(" ");
         let quantifier = if vars.is_empty() {
             String::new()
@@ -468,5 +538,14 @@ impl<'a, 'b> Printer<'a, 'b> {
             );
         }
         out
+    }
+}
+
+/// The clause that this trait ref is about, through the parents of clauses.
+fn root_clause(tref: &TraitRef) -> Option<TraitClauseId> {
+    match &tref.kind {
+        TraitRefKind::ParentClause(parent, ..) => root_clause(parent),
+        TraitRefKind::Clause(DeBruijnVar::Free(id) | DeBruijnVar::Bound(_, id), _) => Some(*id),
+        _ => None,
     }
 }

@@ -1,6 +1,7 @@
 (** The pretty-printer. *)
 
 open Values
+open Meta
 open Types
 open Expressions
 open GAst
@@ -9,230 +10,7 @@ open GAstUtils
 open PrintUtils
 include Generated_PrintFmt
 
-let rec pp_type_decl_id env fmt def_id =
-  match find_short_name env (IdType def_id) with
-  | Some name -> pp_name env fmt name
-  | None -> pp_string fmt (type_decl_id_to_pretty_string def_id)
-
-and pp_type_decl_ref (env : fmt_env) (fmt : Format.formatter)
-    (tref : type_decl_ref) : unit =
-  Format.fprintf fmt "%a%a" (pp_type_decl_id env) tref.id (pp_generic_args env)
-    tref.generics
-
-and pp_integer_value (fmt : Format.formatter) (v : integer_value) : unit =
-  Format.fprintf fmt "%a%a" pp_big_int (Scalars.get_val v)
-    (pp_integer_type empty_fmt_env)
-    (Scalars.get_ty v)
-
-and pp_float_value (fmt : Format.formatter) (fv : float_value) : unit =
-  Format.fprintf fmt "%s%a" fv.float_value
-    (pp_float_type empty_fmt_env)
-    fv.float_ty
-
-and pp_fun_decl_id (env : fmt_env) (fmt : Format.formatter) (id : FunDeclId.id)
-    : unit =
-  match find_short_name env (IdFun id) with
-  | Some name -> pp_name env fmt name
-  | None -> pp_string fmt (fun_decl_id_to_pretty_string id)
-
-and pp_fun_decl_ref (env : fmt_env) (fmt : Format.formatter) (fn : fun_decl_ref)
-    : unit =
-  Format.fprintf fmt "%a%a" (pp_fun_decl_id env) fn.id
-    (pp_generic_args_for_fn env)
-    fn.generics
-
-and pp_global_decl_id env fmt def_id =
-  match find_short_name env (IdGlobal def_id) with
-  | Some name -> pp_name env fmt name
-  | None -> pp_string fmt (global_decl_id_to_pretty_string def_id)
-
-and pp_global_decl_ref (env : fmt_env) (fmt : Format.formatter)
-    (gr : global_decl_ref) : unit =
-  Format.fprintf fmt "%a%a" (pp_global_decl_id env) gr.id (pp_generic_args env)
-    gr.generics
-
-and pp_trait_decl_id env fmt id =
-  match find_short_name env (IdTraitDecl id) with
-  | Some name -> pp_name env fmt name
-  | None -> pp_string fmt (trait_decl_id_to_pretty_string id)
-
-and pp_trait_impl_id env fmt id =
-  match find_short_name env (IdTraitImpl id) with
-  | Some name -> pp_name env fmt name
-  | None -> pp_string fmt (trait_impl_id_to_pretty_string id)
-
-and pp_trait_impl_ref (env : fmt_env) (fmt : Format.formatter)
-    (iref : trait_impl_ref) : unit =
-  Format.fprintf fmt "%a%a" (pp_trait_impl_id env) iref.id (pp_generic_args env)
-    iref.generics
-
-and pp_provenance (env : fmt_env) (fmt : Format.formatter)
-    (pv : global_provenance) : unit =
-  match pv with
-  | ProvGlobal gref -> Format.fprintf fmt "&%a" (pp_global_decl_ref env) gref
-  | ProvFunction (fn_ptr, _) -> Format.fprintf fmt "&%a" (pp_fn_ptr env) fn_ptr
-  | ProvTypeId ty -> Format.fprintf fmt "&TypeId(%a)" (pp_ty env) ty
-
-and pp_byte (env : fmt_env) (fmt : Format.formatter) (cv : byte) : unit =
-  match cv with
-  | Uninit -> pp_string fmt "--"
-  | Value b -> Format.fprintf fmt "0x%02x" b
-  | Provenance { provenance = p; offset = ofs; index = i } ->
-      let ofs = Scalars.get_val ofs in
-      if Z.equal ofs Z.zero then
-        Format.fprintf fmt "%a[%d]" (pp_provenance env) p i
-      else Format.fprintf fmt "%a+%a[%d]" (pp_provenance env) p pp_big_int ofs i
-
-and pp_unsizing_metadata (env : fmt_env) (fmt : Format.formatter)
-    (meta : unsizing_metadata) : unit =
-  match meta with
-  | MetaLength len -> pp_constant_expr env fmt len
-  | MetaVTable (_, vtable) -> pp_constant_expr env fmt vtable
-  | MetaVTableUpcast fields ->
-      Format.fprintf fmt " at [%a]"
-        (pp_sep_list ", " (fun fmt id -> pp_string fmt (FieldId.to_string id)))
-        fields
-  | MetaUnsizeClause tref | MetaCoerceUnsizedClause tref ->
-      pp_trait_ref env fmt tref
-
-and pp_const_aggregate (env : fmt_env) (tref : type_decl_ref) opt_variant_id
-    (fmt : Format.formatter) (fields : constant_expr list) : unit =
-  if tref.builtin = Some TTuple then
-    let trailing_comma = if List.length fields = 1 then "," else "" in
-    Format.fprintf fmt "(%a%s)"
-      (pp_sep_list ", " (pp_constant_expr env))
-      fields trailing_comma
-  else
-    let def_id = tref.id in
-    let fields =
-      match adt_field_names env def_id opt_variant_id with
-      | None ->
-          fields
-          |> List.mapi (fun i value ->
-                 (FieldId.to_string (FieldId.of_int i), value))
-      | Some field_names -> List.combine field_names fields
-    in
-    let pp_variant fmt =
-      match opt_variant_id with
-      | None -> pp_type_decl_id env fmt def_id
-      | Some variant_id -> pp_adt_variant env def_id fmt variant_id
-    in
-    Format.fprintf fmt "%t { %a }" pp_variant
-      (pp_sep_list ", " (fun fmt (field, value) ->
-           Format.fprintf fmt "%s: %a" field (pp_constant_expr env) value))
-      fields
-
-and pp_constant_expr (env : fmt_env) (fmt : Format.formatter)
-    (cv : constant_expr) : unit =
-  match cv.kind with
-  | CInteger v -> pp_integer_value fmt v
-  | CFloat fv -> pp_float_value fmt fv
-  | CBool b -> pp_string fmt (Bool.to_string b)
-  | CChar c -> Format.fprintf fmt "'%s'" (escape_char_debug c)
-  | CStr s -> Format.fprintf fmt "\"%s\"" (escape_string s)
-  | CByteStr bs ->
-      Format.fprintf fmt "[%a]"
-        (pp_sep_list ", " (fun fmt b -> pp_string fmt (string_of_int b)))
-        bs
-  | CDiscriminant ({ id = type_id; _ }, variant_id) ->
-      Format.fprintf fmt "discriminant_of(%a)"
-        (pp_adt_variant env type_id)
-        variant_id
-  | CVar var -> pp_string fmt (const_generic_db_var_to_string env var)
-  | CTraitConst (trait_ref, const_id) ->
-      let name =
-        assoc_const_id_to_string env trait_ref.trait_decl_ref.id const_id
-      in
-      Format.fprintf fmt "%a::%s" (pp_trait_ref env) trait_ref name
-  | CVTableRef trait_ref ->
-      Format.fprintf fmt "&vtable_of(%a)"
-        (pp_region_binder ty_to_string pp_trait_ref env)
-        trait_ref
-  | CCall (fn_ptr, args) ->
-      Format.fprintf fmt "%a(%a)" (pp_fn_ptr env) fn_ptr
-        (pp_sep_list ", " (pp_constant_expr env))
-        args
-  | CFnDef fn_ptr -> pp_fn_ptr env fmt fn_ptr
-  | CFnPtr fn_ptr -> Format.fprintf fmt "fnptr(%a)" (pp_fn_ptr env) fn_ptr
-  | CCast (value, kind) ->
-      Format.fprintf fmt "%a(%a)" (pp_cast_kind env) kind (pp_constant_expr env)
-        value
-  | CSizeOf ty -> Format.fprintf fmt "size_of::<%a>()" (pp_ty env) ty
-  | CAlignOf ty -> Format.fprintf fmt "align_of::<%a>()" (pp_ty env) ty
-  | COffsetOf (ty, opt_variant_id, field_id) ->
-      let variant_name =
-        match opt_variant_id with
-        | Some variant_id -> (
-            match find_type_decl env ty.id with
-            | Some { kind = Enum variants; _ } ->
-                (VariantId.nth variants variant_id).variant_name ^ "."
-            | _ -> VariantId.to_string variant_id ^ ".")
-        | None -> ""
-      in
-      let field_name =
-        match adt_field_to_string env ty.id opt_variant_id field_id with
-        | Some name -> name
-        | None -> FieldId.to_string field_id
-      in
-      Format.fprintf fmt "offset_of(%a.%s%s)" (pp_type_decl_ref env) ty
-        variant_name field_name
-  | CTypeId ty -> Format.fprintf fmt "TypeId(%a)" (pp_ty env) ty
-  | CRawMemory bytes ->
-      Format.fprintf fmt "RawMemory(%a)" (pp_sep_list ", " (pp_byte env)) bytes
-  | COpaque reason -> Format.fprintf fmt "Opaque(%s)" reason
-  | CAdt (variant_id, fields) -> begin
-      match cv.ty with
-      | TAdt tref -> pp_const_aggregate env tref variant_id fmt fields
-      | _ -> pp_string fmt "malformed constant"
-    end
-  | CArray fields ->
-      Format.fprintf fmt "[%a]" (pp_sep_list ", " (pp_constant_expr env)) fields
-  | CRepeat (value, count, _) ->
-      Format.fprintf fmt "[%a; %a]" (pp_constant_expr env) value
-        (pp_constant_expr env) count
-  | CGlobal gref -> pp_global_decl_ref env fmt gref
-  | CPtrNoProvenance n -> Format.fprintf fmt "no-provenance %s" (Z.to_string n)
-  | CExternSymbol name -> Format.fprintf fmt "&raw const <extern:%s>" name
-  | CRef (c, meta) ->
-      Format.fprintf fmt "&%a" (pp_global_place env) c;
-      Option.iter
-        (fun meta ->
-          Format.fprintf fmt " with_metadata(%a)" (pp_unsizing_metadata env)
-            meta)
-        meta
-  | CPtr (ref_kind, c, meta) ->
-      let ref_kind =
-        match ref_kind with
-        | RShared -> "&raw const"
-        | RMut -> "&raw mut"
-      in
-      Format.fprintf fmt "%s %a" ref_kind (pp_global_place env) c;
-      Option.iter
-        (fun meta ->
-          Format.fprintf fmt " with_metadata(%a)" (pp_unsizing_metadata env)
-            meta)
-        meta
-
-and pp_cast_kind (env : fmt_env) (fmt : Format.formatter) (cast : cast_kind) :
-    unit =
-  match cast with
-  | CastScalar tgt -> Format.fprintf fmt "cast<%a>" (pp_scalar_type env) tgt
-  | CastPtrExposeProvenance tgt ->
-      Format.fprintf fmt "cast_expose<%a>" (pp_integer_type env) tgt
-  | CastPtrWithExposedProvenance tgt ->
-      Format.fprintf fmt "cast_with_exposed<%a>" (pp_ty env) tgt
-  | CastFnDefToFnPtr -> Format.pp_print_string fmt "fn_def_to_fn_ptr"
-  | CastFnPtrToUnsafe -> Format.pp_print_string fmt "fn_ptr_to_unsafe"
-  | CastSubtype tgt -> Format.fprintf fmt "subtype<%a>" (pp_ty env) tgt
-  | CastRawPtr tgt -> Format.fprintf fmt "cast<%a>" (pp_ty env) tgt
-  | CastTransmute tgt -> Format.fprintf fmt "transmute<%a>" (pp_ty env) tgt
-  | CastBoxDerefTransmute tgt ->
-      Format.fprintf fmt "box_deref_transmute<%a>" (pp_ty env) tgt
-  | CastUnsize (tgt, meta, _) ->
-      Format.fprintf fmt "unsize_cast<%a, %a>" (pp_ty env) tgt
-        (pp_unsizing_metadata env) meta
-  | CastConcretize (tgt, _) ->
-      Format.fprintf fmt "concretize<%a>" (pp_ty env) tgt
+let rec ty_to_string env ty = pp_to_string (fun fmt -> pp_ty env fmt ty)
 
 and pp_match_pattern (env : fmt_env) (fmt : Format.formatter)
     (cv : constant_expr) : unit =
@@ -243,31 +21,6 @@ and pp_match_pattern (env : fmt_env) (fmt : Format.formatter)
 
 and constant_expr_to_string env cv =
   pp_to_string (fun fmt -> pp_constant_expr env fmt cv)
-
-and pp_global_place (env : fmt_env) (fmt : Format.formatter) (p : global_place)
-    : unit =
-  match p.global_place_kind with
-  | GlobalPlaceGlobal (ProvGlobal gref) -> pp_global_decl_ref env fmt gref
-  | GlobalPlaceGlobal (ProvFunction (fn_ptr, _)) -> pp_fn_ptr env fmt fn_ptr
-  | GlobalPlaceGlobal (ProvTypeId ty) ->
-      Format.fprintf fmt "TypeId(%a)" (pp_ty env) ty
-  | GlobalPlaceValue c -> pp_constant_expr env fmt c
-  | GlobalPlaceProjection (subplace, proj) -> (
-      let sub = pp_to_string (fun fmt -> pp_global_place env fmt subplace) in
-      match proj with
-      | CProjField (variant_id, field_id) ->
-          pp_field_projection env sub subplace.global_place_ty fmt variant_id
-            field_id
-      | CProjIndex i -> Format.fprintf fmt "%s[%a]" sub pp_integer_value i
-      | CProjSubslice (from, to_) ->
-          Format.fprintf fmt "%s[%a..%a]" sub pp_integer_value from
-            pp_integer_value to_
-      | CProjOffset (count, None, in_bounds, _) ->
-          Format.fprintf fmt "%s.%s!(%a)" sub (offset_method in_bounds)
-            pp_integer_value count
-      | CProjOffset (count, Some ty, in_bounds, _) ->
-          Format.fprintf fmt "%s.%s!(%a * size_of::<%a>())" sub
-            (offset_method in_bounds) pp_integer_value count (pp_ty env) ty)
 
 (** Formats the projection of field [fid] of [sub], which has type [sub_ty]. *)
 and pp_field_projection (env : fmt_env) (sub : string) (sub_ty : ty)
@@ -295,275 +48,10 @@ and pp_field_projection (env : fmt_env) (sub : string) (sub_ty : ty)
         (variant_id_to_pretty_string variant_id)
         field_name
 
-and pp_fn_ptr_kind (env : fmt_env) (fmt : Format.formatter) (r : fn_ptr_kind) :
-    unit =
-  match r with
-  | TraitMethod (trait_ref, method_id) ->
-      let method_name =
-        trait_method_id_to_string env trait_ref.trait_decl_ref.id method_id
-      in
-      Format.fprintf fmt "%a::%s" (pp_trait_ref env) trait_ref method_name
-  | Fun fid -> pp_fun_decl_id env fmt fid
-
-and pp_fn_ptr (env : fmt_env) (fmt : Format.formatter) (ptr : fn_ptr) : unit =
-  Format.fprintf fmt "%a%a" (pp_fn_ptr_kind env) ptr.kind
-    (pp_generic_args_for_fn env)
-    ptr.generics
-
-and pp_ty (env : fmt_env) (fmt : Format.formatter) (ty : ty) : unit =
-  match ty with
-  | TAdt ({ builtin = Some TTuple; _ } as tref) when Option.is_some env.crate ->
-      (* Print tuples as `(T1, T2, ...)` instead of `(_, _, ...)<T1, T2, ...>`. *)
-      let fields =
-        (Substitute.type_decl_ref_generics (Option.get env.crate).type_decls
-           tref)
-          .types
-      in
-      let trailing_comma = if List.length fields = 1 then "," else "" in
-      Format.fprintf fmt "(%a%s)"
-        (pp_sep_list ", " (pp_ty env))
-        fields trailing_comma
-  | TAdt { builtin = Some TStr; _ } -> pp_string fmt "str"
-  | TAdt tref -> pp_type_decl_ref env fmt tref
-  | TVar tv -> pp_string fmt (type_db_var_to_string env tv)
-  | TNever -> pp_string fmt "!"
-  | TScalar scalar_ty -> pp_scalar_type env fmt scalar_ty
-  | TPattern (ty, pat) ->
-      Format.fprintf fmt "%a is %a" (pp_ty env) ty (pp_type_pattern env) pat
-  | TTraitType (trait_ref, type_id, generics) ->
-      let type_name =
-        assoc_type_id_to_string env trait_ref.trait_decl_ref.id type_id
-      in
-      Format.fprintf fmt "%a::%s%a" (pp_trait_ref env) trait_ref type_name
-        (pp_generic_args env) generics
-  | TRef (r, rty, ref_kind) -> (
-      match ref_kind with
-      | RMut ->
-          Format.fprintf fmt "&%s mut %a" (region_to_string env r) (pp_ty env)
-            rty
-      | RShared ->
-          Format.fprintf fmt "&%s %a" (region_to_string env r) (pp_ty env) rty)
-  | TRawPtr (rty, ref_kind) -> (
-      match ref_kind with
-      | RMut -> Format.fprintf fmt "*mut %a" (pp_ty env) rty
-      | RShared -> Format.fprintf fmt "*const %a" (pp_ty env) rty)
-  | TFnPtr binder ->
-      let env = fmt_env_push_regions env binder.binder_regions in
-      let { inputs; output; is_unsafe; abi; is_variadic } =
-        binder.binder_value
-      in
-      let unsafe = if is_unsafe then "unsafe " else "" in
-      let abi = abi_prefix abi in
-      Format.fprintf fmt "%s%sfn" unsafe abi;
-      let params = region_binder_params_to_string ty_to_string env binder in
-      if params <> "" then Format.fprintf fmt "<%s>" params;
-      if is_variadic && inputs = [] then Format.fprintf fmt "(...)"
-      else if is_variadic then
-        Format.fprintf fmt "(%a, ...)" (pp_sep_list ", " (pp_ty env)) inputs
-      else Format.fprintf fmt "(%a)" (pp_sep_list ", " (pp_ty env)) inputs;
-      if not (ty_is_unit output) then
-        Format.fprintf fmt " -> %a" (pp_ty env) output
-  | TFnDef f ->
-      let env = fmt_env_push_regions env f.binder_regions in
-      let params = region_binder_params_to_string ty_to_string env f in
-      if params <> "" then Format.fprintf fmt "for<%s> " params;
-      pp_fn_ptr env fmt f.binder_value
-  | TDynTrait pred -> Format.fprintf fmt "(dyn %a)" (pp_dyn_predicate env) pred
-  | TArray (ty, len, _) ->
-      Format.fprintf fmt "[%a; %a]" (pp_ty env) ty (pp_constant_expr env) len
-  | TSlice (ty, _) -> Format.fprintf fmt "[%a]" (pp_ty env) ty
-  | TPtrMetadata ty -> Format.fprintf fmt "PtrMetadata<%a>" (pp_ty env) ty
-  | TError msg -> Format.fprintf fmt "type_error(\"%s\")" msg
-
-and pp_type_pattern (env : fmt_env) (fmt : Format.formatter)
-    (pat : type_pattern) : unit =
-  match pat with
-  | Range (start, stop) ->
-      Format.fprintf fmt "%a..=%a" (pp_constant_expr env) start
-        (pp_constant_expr env) stop
-  | OrPattern patterns ->
-      Format.fprintf fmt "(%a)"
-        (pp_sep_list " | " (pp_type_pattern env))
-        patterns
-  | NotNull -> pp_string fmt "!null"
-
-and ty_to_string env ty = pp_to_string (fun fmt -> pp_ty env fmt ty)
 and region_to_string env region = region_to_string_with ty_to_string env region
-
-and pp_region_args env fmt (args : region_args) =
-  if args.regions <> [] then
-    Format.fprintf fmt "<%a>"
-      (pp_sep_list ", " pp_string)
-      (List.map (region_to_string env) args.regions)
-
-and dyn_trait_type_constraint_to_string (env : fmt_env)
-    (ttc : trait_type_constraint) : (trait_clause_id * string) option =
-  let rec target_clause_and_path path (tref : trait_ref) =
-    match tref.kind with
-    | ParentClause (parent, clause_id, _) ->
-        target_clause_and_path
-          (trait_clause_id_format_as_implied clause_id :: path)
-          parent
-    | Clause (Bound (_, clause_id), _) | Clause (Free clause_id, _) ->
-        Some (clause_id, List.rev path)
-    | _ -> None
-  in
-  match target_clause_and_path [] ttc.trait_ref with
-  | None -> None
-  | Some (clause_id, path) ->
-      let type_name =
-        assoc_type_id_to_string env ttc.trait_ref.trait_decl_ref.id ttc.type_id
-      in
-      let path =
-        match path with
-        | [] -> ""
-        | _ -> String.concat "::" path ^ "::"
-      in
-      let ty = ty_to_string env ttc.ty in
-      Some (clause_id, path ^ type_name ^ " = " ^ ty)
-
-and pp_dyn_trait_clause (env : fmt_env)
-    (constraints : (trait_clause_id * string list) list) (clause : trait_param)
-    (fmt : Format.formatter) : unit =
-  let clause_constraints =
-    match List.assoc_opt clause.clause_id constraints with
-    | None -> []
-    | Some constraints -> constraints
-  in
-  let pp_trait env fmt (tr : trait_decl_ref) =
-    let generics =
-      match tr.generics.types with
-      | _self_ty :: types -> { tr.generics with types }
-      | [] -> tr.generics
-    in
-    let params, _trait_refs = generic_args_to_strings env generics in
-    let params = params @ clause_constraints in
-    pp_trait_decl_id env fmt tr.id;
-    if params <> [] then
-      Format.fprintf fmt "<%a>" (pp_sep_list ", " pp_string) params
-  in
-  pp_region_binder ty_to_string pp_trait env fmt clause.trait
-
-and dyn_trait_clause_to_string env constraints clause =
-  pp_to_string (fun fmt -> pp_dyn_trait_clause env constraints clause fmt)
-
-and dyn_outlives_to_string (env : fmt_env) (rb : outlives_pred region_binder) :
-    string option =
-  match rb.binder_value with
-  | _, RErased -> None
-  | _, region ->
-      Some
-        (region_binder_to_string ty_to_string
-           (fun env (_, region) -> region_to_string env region)
-           env rb)
-
-and pp_dyn_predicate (env : fmt_env) (fmt : Format.formatter)
-    (pred : dyn_predicate) : unit =
-  let params = pred.binder.binder_params in
-  let env = fmt_env_push_generics_and_preds env params in
-  let constraints =
-    List.fold_left
-      (fun constraints rb ->
-        let env = fmt_env_push_regions env rb.binder_regions in
-        match dyn_trait_type_constraint_to_string env rb.binder_value with
-        | None -> constraints
-        | Some (clause_id, constraint_) -> (
-            match List.assoc_opt clause_id constraints with
-            | None -> (clause_id, [ constraint_ ]) :: constraints
-            | Some old ->
-                (clause_id, old @ [ constraint_ ])
-                :: List.remove_assoc clause_id constraints))
-      [] params.trait_type_constraints
-  in
-  let trait_clauses =
-    List.map (dyn_trait_clause_to_string env constraints) params.trait_clauses
-  in
-  let outlives = List.filter_map (dyn_outlives_to_string env) params.outlives in
-  (match params.types with
-  | [] | [ _ ] -> ()
-  | _ :: existentials ->
-      Format.fprintf fmt "exists<%s> "
-        (String.concat ", " (List.map type_param_to_string existentials)));
-  pp_sep_list " + " pp_string fmt (trait_clauses @ outlives)
-
-(** Return two lists:
-    - one for the regions, types, const generics
-    - one for the trait refs *)
-and generic_args_to_strings (env : fmt_env) (generics : generic_args) :
-    string list * string list =
-  let { regions; types; const_generics; trait_refs } = generics in
-  let regions = List.map (region_to_string env) regions in
-  let types = List.map (ty_to_string env) types in
-  let cgs = List.map (constant_expr_to_string env) const_generics in
-  let params = List.flatten [ regions; types; cgs ] in
-  let trait_refs = List.map (poly_trait_ref_to_string env) trait_refs in
-  (params, trait_refs)
-
-and pp_generic_args (env : fmt_env) (fmt : Format.formatter)
-    (generics : generic_args) : unit =
-  let params, trait_refs = generic_args_to_strings env generics in
-  if params <> [] then
-    Format.fprintf fmt "<%a>" (pp_sep_list ", " pp_string) params;
-  if trait_refs <> [] then
-    Format.fprintf fmt "[%a]" (pp_sep_list ", " pp_string) trait_refs
-
-and pp_generic_args_for_fn (env : fmt_env) (fmt : Format.formatter)
-    (generics : generic_args) : unit =
-  pp_generic_args env fmt generics
-
-and pp_trait_ref_kind (env : fmt_env) (implements : trait_decl_ref option)
-    (fmt : Format.formatter) (kind : trait_ref_kind) : unit =
-  match kind with
-  | Self -> pp_string fmt "Self"
-  | TraitImpl impl_ref -> pp_trait_impl_ref env fmt impl_ref
-  | BuiltinOrAuto (_, _, types, _) ->
-      let implements = Option.get implements in
-      let types = AssocTypeId.Map.to_list types in
-      Format.fprintf fmt "{built_in impl %a"
-        (pp_trait_decl_ref_as_impl env)
-        implements;
-      if types <> [] then
-        Format.fprintf fmt " where %a"
-          (pp_sep_list ", "
-             (fun fmt (type_id, (assoc_ty : trait_assoc_ty_impl)) ->
-               let name = assoc_type_id_to_string env implements.id type_id in
-               Format.fprintf fmt "%s  = %a" name (pp_ty env) assoc_ty.value))
-          types;
-      pp_string fmt "}"
-  | Clause (id, args) ->
-      Format.fprintf fmt "%s%a"
-        (trait_db_var_to_string env id)
-        (pp_region_args env) args
-  | ParentClause (tref, clause_id, args) ->
-      Format.fprintf fmt "%a::%s%a" (pp_trait_ref env) tref
-        (trait_clause_id_format_as_implied clause_id)
-        (pp_region_args env) args
-  | ItemClause (tref, type_id, generics, clause_id, clause_args) ->
-      let type_name =
-        assoc_type_id_to_string env tref.trait_decl_ref.id type_id
-      in
-      Format.fprintf fmt "%a::%s%a::%s%a" (pp_trait_ref env) tref type_name
-        (pp_generic_args env) generics
-        (trait_clause_id_format_as_implied clause_id)
-        (pp_region_args env) clause_args
-  | Dyn -> pp_trait_decl_ref env fmt (Option.get implements)
-  | UnknownTrait msg -> Format.fprintf fmt "UNKNOWN(%s)" msg
-
-and pp_trait_ref (env : fmt_env) (fmt : Format.formatter) (tr : trait_ref) :
-    unit =
-  pp_trait_ref_kind env (Some tr.trait_decl_ref) fmt tr.kind
 
 and trait_ref_to_string env (tr : trait_ref) =
   pp_to_string (fun fmt -> pp_trait_ref env fmt tr)
-
-and poly_trait_ref_to_string env (tr : poly_trait_ref) =
-  pp_to_string (fun fmt ->
-      pp_region_binder ty_to_string pp_trait_ref env fmt tr)
-
-and pp_trait_decl_ref (env : fmt_env) (fmt : Format.formatter)
-    (tr : trait_decl_ref) : unit =
-  Format.fprintf fmt "%a%a" (pp_trait_decl_id env) tr.id (pp_generic_args env)
-    tr.generics
 
 and pp_trait_decl_ref_as_impl (env : fmt_env) (fmt : Format.formatter)
     (tr : trait_decl_ref) : unit =
@@ -594,7 +82,7 @@ and pp_trait_proof (env : fmt_env) (fmt : Format.formatter)
     (clause_id : trait_clause_id) (trait_ : trait_decl_ref region_binder)
     (value : trait_ref option) : unit =
   Format.fprintf fmt "proof %s: %a"
-    (trait_clause_id_format_as_implied clause_id)
+    (pp_to_string (trait_clause_id_format_as_implied clause_id env))
     (pp_poly_trait_decl_ref_as_pred env)
     trait_;
   match value with
@@ -606,89 +94,17 @@ and pp_poly_trait_proof (env : fmt_env) (fmt : Format.formatter)
   pp_region_binder ty_to_string
     (fun env fmt trait_ref ->
       Format.fprintf fmt "proof %s: (%a) = %a"
-        (trait_clause_id_format_as_implied clause_id)
+        (pp_to_string (trait_clause_id_format_as_implied clause_id env))
         (pp_trait_decl_ref_as_pred env)
         trait_ref.trait_decl_ref (pp_trait_ref env) trait_ref)
     env fmt trait_ref
-
-and pp_impl_elem (env : fmt_env) (fmt : Format.formatter) (elem : impl_elem) :
-    unit =
-  match elem with
-  | ImplElemTy bound_ty ->
-      (* Locally replace the generics and the predicates *)
-      let env = fmt_env_push_generics_and_preds env bound_ty.binder_params in
-      pp_ty env fmt bound_ty.binder_value
-  | ImplElemTrait (_, impl_trait, is_negative) ->
-      (* Locally replace the generics and the predicates *)
-      let env = fmt_env_push_generics_and_preds env impl_trait.binder_params in
-      let negative = if is_negative then "!" else "" in
-      Format.fprintf fmt "impl %s%a" negative
-        (pp_trait_decl_ref_as_impl env)
-        impl_trait.binder_value
-
-and pp_path_elem (env : fmt_env) (fmt : Format.formatter) (e : path_elem) : unit
-    =
-  match e with
-  | PeIdent (s, d) ->
-      pp_string fmt s;
-      if d <> Disambiguator.zero then
-        Format.fprintf fmt "#%s" (Disambiguator.to_string d)
-  | PeImpl (ImplElemTrait (impl_id, _, _) as impl) -> begin
-      match trait_impl_short_name env impl_id with
-      | Some short_name -> pp_string fmt short_name
-      | None -> Format.fprintf fmt "{%a}" (pp_impl_elem env) impl
-    end
-  | PeImpl impl -> Format.fprintf fmt "{%a}" (pp_impl_elem env) impl
-  | PeInstantiated binder ->
-      let anon_params =
-        {
-          binder.binder_params with
-          regions =
-            List.map
-              (fun (r : region_param) -> { r with name = Some "_" })
-              binder.binder_params.regions;
-          types =
-            List.map
-              (fun (t : type_param) -> { t with name = "_" })
-              binder.binder_params.types;
-          const_generics =
-            List.map
-              (fun (c : const_generic_param) -> { c with name = "_" })
-              binder.binder_params.const_generics;
-          outlives = [];
-          trait_type_constraints = [];
-        }
-      in
-      let env = fmt_env_push_generics_and_preds env anon_params in
-      let explicits, _ = generic_args_to_strings env binder.binder_value in
-      Format.fprintf fmt "<%a>" (pp_sep_list ", " pp_string) explicits
-  | PeTarget target -> pp_string fmt target
-  (* Written the same way as the types themselves, trailing comma included, so
-     that a declaration and its uses don't look like different types. *)
-  | PeBuiltin (PeTuple n, _) ->
-      let trailing_comma = if n = 1 then "," else "" in
-      Format.fprintf fmt "(%a%s)"
-        (pp_sep_list ", " pp_string)
-        (List.init n (fun _ -> "_"))
-        trailing_comma
-  | PeBuiltin (((PeStr | PeDropGlue) as b), _) ->
-      pp_string fmt (builtin_path_elem_ident b)
-  | PeBuiltin (b, d) ->
-      let d =
-        if d = Disambiguator.zero then "" else "#" ^ Disambiguator.to_string d
-      in
-      Format.fprintf fmt "{%s%s}" (builtin_path_elem_ident b) d
-
-and pp_name (env : fmt_env) (fmt : Format.formatter) (n : name) : unit =
-  let env = { env with generics = [] } in
-  pp_sep_list "::" (pp_path_elem env) fmt n
 
 and name_to_string env n = pp_to_string (fun fmt -> pp_name env fmt n)
 
 and pp_full_path_elem (env : fmt_env) (fmt : Format.formatter) (e : path_elem) :
     unit =
   match e with
-  | PeImpl impl -> Format.fprintf fmt "{%a}" (pp_impl_elem env) impl
+  | PeImpl impl -> pp_impl_elem env fmt impl
   | _ -> pp_path_elem env fmt e
 
 and pp_full_name (env : fmt_env) (fmt : Format.formatter) (n : name) : unit =
@@ -696,11 +112,6 @@ and pp_full_name (env : fmt_env) (fmt : Format.formatter) (n : name) : unit =
   pp_sep_list "::" (pp_full_path_elem env) fmt n
 
 and full_name_to_string env n = pp_to_string (fun fmt -> pp_full_name env fmt n)
-
-and trait_impl_short_name (env : fmt_env) (id : trait_impl_id) : string option =
-  match has_short_name env (IdTraitImpl id) with
-  | Some (PeIdent _ :: _ as name) -> Some (name_to_string env name)
-  | _ -> None
 
 and pp_raw_attribute (fmt : Format.formatter) (attr : raw_attribute) : unit =
   pp_string fmt attr.path;
@@ -940,11 +351,6 @@ let pp_rustc_attribute_kind (fmt : Format.formatter)
       Format.fprintf fmt "target_feature(%s = \"%s\")" key
         (String.concat "," features)
   | RustcAttributeKindTrackCaller _ -> pp_string fmt "track_caller"
-
-let pp_item_id (env : fmt_env) (fmt : Format.formatter) (id : item_id) : unit =
-  match find_short_name env id with
-  | Some name -> pp_name env fmt name
-  | None -> pp_string fmt (item_id_to_pretty_string id)
 
 let pp_maybe_assoc_item_id (env : fmt_env) (fmt : Format.formatter)
     (id : maybe_assoc_item_id) : unit =
@@ -1555,7 +961,7 @@ let pp_trait_impl (env : fmt_env) (indent : string) (indent_incr : string)
   in
   let short_name =
     match trait_impl_short_name env def.def_id with
-    | Some short_name -> " \"" ^ short_name ^ "\""
+    | Some short_name -> " \"" ^ name_to_string env short_name ^ "\""
     | None -> ""
   in
   let indent1 = indent ^ indent_incr in

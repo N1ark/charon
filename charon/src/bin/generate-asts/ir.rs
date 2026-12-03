@@ -72,23 +72,27 @@ pub struct Fun {
 pub enum Literal {
     Bool(bool),
     Int(i128),
+    /// A 128-bit integer.
+    BigInt(String),
     Char(char),
     Str(String),
     Unit,
 }
 
-/// The implementation of `Pretty::pretty` for some type.
+/// The implementation of a bound: `Pretty::pretty` for some type, or an id type for `Idx`.
 #[derive(Debug, Clone)]
 pub enum Dict {
     /// The method of an impl, with the dictionaries for the bounds of the impl.
     Impl(FunDeclId, Vec<Dict>),
     /// A dictionary parameter.
     Var(String),
+    /// An id type.
+    Idx(TypeDeclId),
 }
 
 #[derive(Debug, Clone)]
 pub enum Callee {
-    /// A function, with the dictionaries for its `Pretty` bounds.
+    /// A function, with the dictionaries for its `Pretty` and `Idx` bounds.
     Fun(FunDeclId, Vec<Dict>),
     /// A local function: a dictionary or a join point.
     Var(String),
@@ -208,6 +212,36 @@ impl<'a> Decls<'a> {
                 ty: self.ty(&field.ty),
             })
             .collect()
+    }
+
+    /// Whether the representation of `ty` mentions the type parameter `var`. The index types of
+    /// vectors aren't represented.
+    pub fn represents_type_var(&self, ty: &charon_lib::ast::Ty, var: TypeVarId) -> bool {
+        let represents = |ty| self.represents_type_var(ty, var);
+        match ty.kind() {
+            TyKind::TypeVar(DeBruijnVar::Free(v) | DeBruijnVar::Bound(_, v)) => *v == var,
+            TyKind::Adt(tref) => {
+                let name = self.krate.item_name(tref.id).debug_repr(self.krate);
+                let is_vec = matches!(
+                    name.as_str(),
+                    "charon_lib::ids::index_vec::IndexVec" | "index_vec::idxslice::IndexSlice"
+                );
+                tref.generics
+                    .types
+                    .iter()
+                    .skip(is_vec as usize)
+                    .any(represents)
+            }
+            TyKind::Ref(_, ty, _)
+            | TyKind::RawPtr(ty, _)
+            | TyKind::Slice(ty, _)
+            | TyKind::Array(ty, ..) => represents(ty),
+            TyKind::FnPtr(sig) => {
+                let sig = &sig.skip_binder;
+                sig.inputs.iter().chain([&sig.output]).any(represents)
+            }
+            _ => false,
+        }
     }
 
     pub fn ty(&self, ty: &charon_lib::ast::Ty) -> Ty {

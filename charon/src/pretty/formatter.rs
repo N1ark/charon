@@ -217,6 +217,13 @@ pub struct FmtCtx<'a> {
 pub struct Output<'a>(Option<&'a mut (dyn fmt::Write + 'a)>);
 
 impl Output<'_> {
+    fn reborrow(&mut self) -> Output<'_> {
+        match &mut self.0 {
+            Some(out) => Output(Some(&mut **out)),
+            None => Output(None),
+        }
+    }
+
     fn write_str(&mut self, s: &str) {
         if let Some(out) = &mut self.0 {
             // The writer keeps the first error.
@@ -335,7 +342,7 @@ impl<'c> AstFormatter for FmtCtx<'c> {
         variant_id: VariantId,
     ) -> fmt::Result {
         match self.current_type {
-            Some(type_id) => self.format_enum_variant_name(f, type_id, variant_id),
+            Some(type_id) => self.write_into(f, |c| c.enum_variant_name(type_id, variant_id)),
             None => write!(f, "{variant_id}"),
         }
     }
@@ -347,7 +354,9 @@ impl<'c> AstFormatter for FmtCtx<'c> {
         field_id: FieldId,
     ) -> fmt::Result {
         match self.current_type {
-            Some(type_id) => self.format_field_name(f, type_id, Some(variant_id), field_id),
+            Some(type_id) => {
+                self.write_into(f, |c| c.field_name(type_id, Some(variant_id), field_id))
+            }
             None => write!(f, "{field_id}"),
         }
     }
@@ -383,6 +392,60 @@ impl<'c> AstFormatter for FmtCtx<'c> {
 
 /// The contexts that the printers write in.
 impl<'c> FmtCtx<'c> {
+    pub fn push_bound_regions<'a>(
+        &'a mut self,
+        regions: &'a IndexVec<RegionId, RegionParam>,
+    ) -> FmtCtx<'a> {
+        self.push_binder(Cow::Owned(GenericParams {
+            regions: regions.clone(),
+            ..Default::default()
+        }))
+    }
+    pub fn get_crate(&self) -> Option<&'c TranslatedCrate> {
+        self.translated
+    }
+
+    pub fn no_generics<'a>(&'a mut self) -> FmtCtx<'a> {
+        FmtCtx {
+            generics: BindingStack::empty(),
+            ..self.reborrow()
+        }
+    }
+    pub fn set_generics<'a>(&'a mut self, generics: &'a GenericParams) -> FmtCtx<'a> {
+        FmtCtx {
+            generics: BindingStack::new(Cow::Borrowed(generics)),
+            ..self.reborrow()
+        }
+    }
+    pub fn set_current_type<'a>(&'a mut self, type_id: TypeDeclId) -> FmtCtx<'a> {
+        FmtCtx {
+            current_type: Some(type_id),
+            ..self.reborrow()
+        }
+    }
+    pub fn set_locals<'a>(&'a mut self, locals: &'a Locals) -> FmtCtx<'a> {
+        FmtCtx {
+            local_names: Some(Cow::Owned(compute_local_names(locals))),
+            ..self.reborrow()
+        }
+    }
+    pub fn push_binder<'a>(&'a mut self, new_params: Cow<'a, GenericParams>) -> FmtCtx<'a> {
+        let mut ret = self.reborrow();
+        ret.generics.push(new_params);
+        ret
+    }
+    pub fn increase_indent<'a>(&'a mut self) -> FmtCtx<'a> {
+        FmtCtx {
+            indent_level: self.indent_level + 1,
+            ..self.reborrow()
+        }
+    }
+    pub fn reset_indent<'a>(&'a mut self) -> FmtCtx<'a> {
+        FmtCtx {
+            indent_level: 0,
+            ..self.reborrow()
+        }
+    }
     /// Writes `s` into the output.
     pub fn write_str(&mut self, s: &str) {
         self.out.write_str(s)
@@ -433,6 +496,33 @@ impl<'c> FmtCtx<'c> {
         print(&mut c);
         text
     }
+
+    pub fn write_bound_var<Id: TypeLevelVar>(
+        &mut self,
+        var: DeBruijnVar<Id>,
+        var_prefix: &str,
+        fmt_var: impl Fn(&Id::Param) -> Option<&str>,
+    ) {
+        let FmtCtx { generics, out, .. } = self;
+        if generics.is_empty() {
+            return write!(out, "{var_prefix}{var}");
+        }
+        match generics.get_var_with_outermost_free(var) {
+            None => write!(out, "missing({var_prefix}{var})"),
+            Some(v) => match fmt_var(v) {
+                Some(name) => out.write_str(name),
+                None => {
+                    let (dbid, varid) = generics.as_bound_var_with_outermost_free(var);
+                    let depth = generics.depth().index() - dbid.index();
+                    if depth == 0 {
+                        write!(out, "{var_prefix}{varid}")
+                    } else {
+                        write!(out, "{var_prefix}{varid}_{depth}")
+                    }
+                }
+            },
+        }
+    }
 }
 
 impl<'a> FmtCtx<'a> {
@@ -460,6 +550,21 @@ impl<'a> FmtCtx<'a> {
                     .unwrap_or_default();
                 format!("Missing decl: {id:?}{opt_name}")
             }
+        }
+    }
+
+    fn reborrow<'b>(&'b mut self) -> FmtCtx<'b> {
+        FmtCtx {
+            translated: self.translated,
+            include_layouts: self.include_layouts,
+            include_safety: self.include_safety,
+            hide_storage_statements: self.hide_storage_statements,
+            current_type: self.current_type,
+            // Reborrow as `Cow::Borrowed` so a `Cow::Owned` binder is not deep-cloned.
+            generics: self.generics.map_ref(|g| Cow::Borrowed(g.as_ref())),
+            local_names: self.local_names.as_deref().map(Cow::Borrowed),
+            indent_level: self.indent_level,
+            out: self.out.reborrow(),
         }
     }
 

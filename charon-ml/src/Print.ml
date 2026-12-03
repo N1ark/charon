@@ -45,8 +45,48 @@ let type_var_id_to_pretty_string (id : type_var_id) : string =
 let const_generic_var_id_to_pretty_string (id : const_generic_var_id) : string =
   "@ConstGeneric" ^ ConstGenericVarId.to_string id
 
+let fun_decl_id_to_pretty_string (id : FunDeclId.id) : string =
+  "@Fun" ^ FunDeclId.to_string id
+
+let global_decl_id_to_pretty_string (id : GlobalDeclId.id) : string =
+  "@Global" ^ GlobalDeclId.to_string id
+
+let trait_decl_id_to_pretty_string (id : trait_decl_id) : string =
+  "@TraitDecl" ^ TraitDeclId.to_string id
+
+let trait_impl_id_to_pretty_string (id : trait_impl_id) : string =
+  "@TraitImpl" ^ TraitImplId.to_string id
+
 let field_id_to_pretty_string (id : field_id) : string =
   "Field@" ^ FieldId.to_string id
+
+let item_id_to_pretty_string (id : item_id) : string =
+  match id with
+  | IdType id -> type_decl_id_to_pretty_string id
+  | IdFun id -> fun_decl_id_to_pretty_string id
+  | IdGlobal id -> global_decl_id_to_pretty_string id
+  | IdTraitDecl id -> trait_decl_id_to_pretty_string id
+  | IdTraitImpl id -> trait_impl_id_to_pretty_string id
+
+let poly_trait_ref_to_string env (tr : poly_trait_ref) =
+  pp_to_string (fun fmt -> pp_poly_trait_ref env fmt tr)
+
+(** Return two lists:
+    - one for the regions, types, const generics
+    - one for the trait refs *)
+let generic_args_to_strings (env : fmt_env) (generics : generic_args) :
+    string list * string list =
+  let { regions; types; const_generics; trait_refs } = generics in
+  let regions = List.map (region_to_string env) regions in
+  let types = List.map (ty_to_string env) types in
+  let cgs = List.map (constant_expr_to_string env) const_generics in
+  let params = List.flatten [ regions; types; cgs ] in
+  let trait_refs = List.map (poly_trait_ref_to_string env) trait_refs in
+  (params, trait_refs)
+
+let pp_generic_args_for_fn (env : fmt_env) (fmt : Format.formatter)
+    (generics : generic_args) : unit =
+  pp_generic_args env fmt generics
 
 let local_to_string (v : local) : string = local_to_string_with_id v
 
@@ -236,10 +276,12 @@ let big_int_to_string bi =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_big_int fmt bi)
 
 let integer_value_to_string v =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_integer_value fmt v)
+  PrintFmt.pp_to_string
+    (PrintFmt.integer_value_pretty v PrintUtils.empty_fmt_env)
 
 let float_value_to_string fv =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_float_value fmt fv)
+  PrintFmt.pp_to_string
+    (PrintFmt.float_value_pretty fv PrintUtils.empty_fmt_env)
 
 let g_region_group_to_string rid_to_string id_to_string gr =
   PrintFmt.pp_to_string (fun fmt ->
@@ -281,19 +323,7 @@ let trait_db_var_to_pretty_string var =
   PrintFmt.trait_db_var_to_pretty_string var
 
 let type_decl_id_to_pretty_string id = PrintFmt.type_decl_id_to_pretty_string id
-let fun_decl_id_to_pretty_string id = PrintFmt.fun_decl_id_to_pretty_string id
-
-let global_decl_id_to_pretty_string id =
-  PrintFmt.global_decl_id_to_pretty_string id
-
-let trait_decl_id_to_pretty_string id =
-  PrintFmt.trait_decl_id_to_pretty_string id
-
-let trait_impl_id_to_pretty_string id =
-  PrintFmt.trait_impl_id_to_pretty_string id
-
 let variant_id_to_pretty_string id = PrintFmt.variant_id_to_pretty_string id
-let item_id_to_pretty_string id = PrintFmt.item_id_to_pretty_string id
 
 let region_param_to_string_at_depth binder_depth rv =
   PrintFmt.region_param_to_string_at_depth binder_depth rv
@@ -358,24 +388,14 @@ let trait_impl_id_to_string env id =
 let trait_impl_ref_to_string env iref =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_trait_impl_ref env fmt iref)
 
-let provenance_to_string env pv =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_provenance env fmt pv)
-
 let byte_to_string env cv =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_byte env fmt cv)
 
 let unsizing_metadata_to_string env meta =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_unsizing_metadata env fmt meta)
 
-let const_aggregate_to_string env tref opt_variant_id fields =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_const_aggregate env tref opt_variant_id fmt fields)
-
 let constant_expr_to_string env cv =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_constant_expr env fmt cv)
-
-let fn_ptr_kind_to_string env kind =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_fn_ptr_kind env fmt kind)
 
 let fn_ptr_to_string env ptr =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_fn_ptr env fmt ptr)
@@ -383,31 +403,14 @@ let fn_ptr_to_string env ptr =
 let ty_to_string env ty =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_ty env fmt ty)
 
-let dyn_trait_type_constraint_to_string env ttc =
-  PrintFmt.dyn_trait_type_constraint_to_string env ttc
-
-let dyn_trait_clause_to_string env constraints clause =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_dyn_trait_clause env constraints clause fmt)
-
-let dyn_outlives_to_string env rb = PrintFmt.dyn_outlives_to_string env rb
-
 let dyn_predicate_to_string env pred =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_dyn_predicate env fmt pred)
-
-let generic_args_to_strings env generics =
-  PrintFmt.generic_args_to_strings env generics
 
 let generic_args_to_string env generics =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_generic_args env fmt generics)
 
 let generic_args_to_string_for_fn env generics =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_generic_args_for_fn env fmt generics)
-
-let trait_ref_kind_to_string env implements kind =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_trait_ref_kind env implements fmt kind)
+  PrintFmt.pp_to_string (fun fmt -> pp_generic_args_for_fn env fmt generics)
 
 let trait_ref_to_string env tr =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_trait_ref env fmt tr)

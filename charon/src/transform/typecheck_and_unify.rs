@@ -762,12 +762,7 @@ impl VisitAst for TypeCheckVisitor<'_> {
             let impl_methods = timpl
                 .methods
                 .iter_enumerated()
-                .map(|(id, _)| {
-                    std::fmt::from_fn(move |f| {
-                        write!(f, "- ")?;
-                        fmt1.format_method_name(f, tdecl.def_id, id)
-                    })
-                })
+                .map(|(id, _)| format!("- {}", fmt1.render(|c| c.method_name(tdecl.def_id, id))))
                 .join("\n");
             self.error(format!(
                 "The methods supplied by the trait impl don't match the trait decl.\n\

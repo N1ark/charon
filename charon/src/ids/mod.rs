@@ -30,9 +30,11 @@ macro_rules! generate_index_type {
             pub const MAX: Self = Self {
                 _raw: Self::MAX_INDEX as u32,
             };
+            #[cfg_attr(feature = "charon_on_charon", charon::opaque)]
             pub fn is_zero(&self) -> bool {
                 self.index() == 0
             }
+            #[cfg_attr(feature = "charon_on_charon", charon::opaque)]
             pub fn to_pretty_string(self) -> String {
                 format!("@{}{}", $pretty_name, self)
             }

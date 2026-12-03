@@ -16,6 +16,19 @@ pub const PRETTY_TRAIT: &str = "charon_lib::pretty::print::Pretty";
 pub const PRINTER_PRIMS: &[&str] = &[
     "charon_lib::pretty::print::prim",
     "charon_lib::pretty::formatter",
+    "{impl index_vec::Idx for _}",
+    "charon_lib::ast::bodies::values::_::kind",
+    "charon_lib::ast::bodies::values::_::to_bits",
+    "charon_lib::ast::bodies::values::_::ty",
+    "charon_lib::ast::items::item_ids::_::index",
+    "charon_lib::ast::krate::_::item_short_name",
+    "charon_lib::ast::type_level::types::_::as_tuple_fields",
+    "charon_lib::ast::type_level::types::_::is_unit",
+    "charon_lib::ast::type_level::types::_::kind",
+    "charon_lib::ids::index_map::_::get",
+    "charon_lib::ids::index_map::_::is_empty",
+    "charon_lib::ids::index_map::_::iter_indexed",
+    "charon_lib::ids::index_vec::_::index",
 ];
 
 /// The library items the pretty-printer translates like its own.
@@ -70,6 +83,14 @@ pub fn is_pretty(krate: &TranslatedCrate, trait_id: TraitDeclId) -> bool {
     krate.item_name(trait_id).debug_repr(krate) == PRETTY_TRAIT
 }
 
+/// Whether this is one of the traits of closures.
+pub fn is_fn_trait(krate: &TranslatedCrate, trait_id: TraitDeclId) -> bool {
+    let name = krate.item_name(trait_id).debug_repr(krate);
+    ["Fn", "FnMut", "FnOnce"]
+        .map(|t| format!("core::ops::function::{t}"))
+        .contains(&name)
+}
+
 /// Whether this is a mutable reference to the context that printers write in, which comes with
 /// the OCaml formatter they write in.
 pub fn is_writing_ctx(krate: &TranslatedCrate, ty: &Ty) -> bool {
@@ -84,6 +105,12 @@ pub fn is_writing_ctx(krate: &TranslatedCrate, ty: &Ty) -> bool {
 
 /// The OCaml formatter that comes with a context that printers write in.
 const FORMATTER: &str = "fmt";
+
+/// Whether this is a trait of the ids of vectors: `Idx`, or `IdxSliceIndex` for indexing.
+fn is_idx(krate: &TranslatedCrate, trait_id: TraitDeclId) -> bool {
+    let name = krate.item_name(trait_id).debug_repr(krate);
+    name == "index_vec::Idx" || name == "index_vec::indexing::IdxSliceIndex"
+}
 
 /// The `Pretty` impls and the functions with a body they call, translated to the IR, and the
 /// functions without a body they call.
@@ -252,6 +279,8 @@ impl<'a> BodyCtx<'a> {
                 let value = self.rvalue(rvalue)?;
                 self.assign(place, value, rest, k)
             }
+            // A call that doesn't return panics.
+            StatementKind::Call { dest, .. } if dest.ty().kind().is_never() => Ok(ir::Expr::Panic),
             StatementKind::Call { call, dest, .. } => {
                 let value = match self.try_method(call) {
                     Some(method) => self.try_call(method, call, dest)?,
@@ -696,6 +725,31 @@ impl<'a> BodyCtx<'a> {
                 args.push(ir::Expr::Var(FORMATTER.to_string()));
             }
         }
+        // A call to a closure parameter takes the tuple of its arguments.
+        if let FnPtrKind::Trait(tref, _) = fn_ptr.kind.as_ref()
+            && let TraitRefKind::Clause(..) = &tref.kind
+            && is_fn_trait(self.krate, tref.trait_id())
+        {
+            let (Some(tuple), Some(ir::Expr::Var(f))) = (args.pop(), args.pop()) else {
+                bail!("unsupported closure call")
+            };
+            let tys = &call.args[1].ty().as_adt().unwrap().generics.types;
+            let tuple = match tuple {
+                ir::Expr::Tuple(args) => args,
+                arg if tys.len() == 1 => vec![arg],
+                tuple => (0..tys.len())
+                    .map(|i| ir::Expr::TupleField(Box::new(tuple.clone()), i, tys.len()))
+                    .collect(),
+            };
+            let mut args = vec![];
+            for (arg, ty) in tuple.into_iter().zip(tys) {
+                args.push(arg);
+                if is_writing_ctx(self.krate, ty) {
+                    args.push(ir::Expr::Var(FORMATTER.to_string()));
+                }
+            }
+            return Ok(ir::Expr::Call(ir::Callee::Var(f), args));
+        }
         let callee = self.callee(fn_ptr)?;
         if let ir::Callee::Fun(id, _) = &callee {
             if self.is_deref(*id) {
@@ -709,6 +763,30 @@ impl<'a> BodyCtx<'a> {
                 {
                     return Ok(ir::Expr::Literal(ir::Literal::Unit));
                 }
+            }
+            // Equality is structural.
+            if let FunSource::TraitImpl {
+                trait_ref, item_id, ..
+            } = &self.krate.fun_decls[*id].src
+                && self.krate.item_name(trait_ref.id).debug_repr(self.krate)
+                    == "core::cmp::PartialEq"
+                && let [a, b] = args.as_slice()
+            {
+                let op = match self.krate.trait_decls[trait_ref.id].methods[*item_id]
+                    .skip_binder
+                    .name
+                    .0
+                    .as_str()
+                {
+                    "eq" => BinOp::Eq,
+                    "ne" => BinOp::Ne,
+                    name => bail!("unsupported comparison: {name}"),
+                };
+                return Ok(ir::Expr::BinOp(
+                    op,
+                    Box::new(a.clone()),
+                    Box::new(b.clone()),
+                ));
             }
             self.callees.push(*id);
         }
@@ -798,14 +876,15 @@ impl<'a> BodyCtx<'a> {
         let callee = match fn_ptr.kind.as_ref() {
             FnPtrKind::Fun(id) => {
                 let decl = &self.krate.fun_decls[*id];
-                let dicts = self.dicts_for(&decl.generics, &fn_ptr.generics)?;
+                let dicts =
+                    self.dicts_for(&decl.generics, &fn_ptr.generics, Some(&decl.signature))?;
                 ir::Callee::Fun(*id, dicts)
             }
             FnPtrKind::Trait(tref, method) => match &tref.kind {
                 TraitRefKind::TraitImpl(impl_ref) => {
                     let id = self.impl_method(impl_ref.id, *method)?;
                     let impl_decl = &self.krate.trait_impls[impl_ref.id];
-                    let dicts = self.dicts_for(&impl_decl.generics, &impl_ref.generics)?;
+                    let dicts = self.dicts_for(&impl_decl.generics, &impl_ref.generics, None)?;
                     ir::Callee::Fun(id, dicts)
                 }
                 TraitRefKind::Clause(
@@ -838,12 +917,33 @@ impl<'a> BodyCtx<'a> {
             .context("missing method")
     }
 
-    /// The dictionaries for the `Pretty` bounds of an item, given its arguments.
-    fn dicts_for(&mut self, params: &GenericParams, args: &GenericArgs) -> Result<Vec<ir::Dict>> {
+    /// The dictionaries for the `Pretty` bounds of an item, given its arguments, and for the
+    /// `Idx` bounds of the id types that the representation of its signature mentions.
+    fn dicts_for(
+        &mut self,
+        params: &GenericParams,
+        args: &GenericArgs,
+        sig: Option<&FunSig>,
+    ) -> Result<Vec<ir::Dict>> {
         let mut dicts = vec![];
         for clause in &params.trait_clauses {
-            if is_pretty(self.krate, clause.trait_.skip_binder.id) {
+            let pred = &clause.trait_.skip_binder;
+            if is_pretty(self.krate, pred.id) {
                 dicts.push(self.dict(&args.trait_refs[clause.clause_id].0.skip_binder)?);
+            } else if is_idx(self.krate, pred.id)
+                && let TyKind::TypeVar(DeBruijnVar::Free(var) | DeBruijnVar::Bound(_, var)) =
+                    pred.generics.types[0].kind()
+                && let Some(sig) = sig
+                && sig
+                    .inputs
+                    .iter()
+                    .chain([&sig.output])
+                    .any(|ty| self.decls.represents_type_var(ty, *var))
+            {
+                let Some(tref) = args.types[*var].as_adt() else {
+                    bail!("`Idx` bound on a non-id type")
+                };
+                dicts.push(ir::Dict::Idx(tref.id));
             }
         }
         Ok(dicts)
@@ -861,7 +961,7 @@ impl<'a> BodyCtx<'a> {
                     .0;
                 let id = self.impl_method(impl_ref.id, method)?;
                 self.callees.push(id);
-                let dicts = self.dicts_for(&impl_decl.generics, &impl_ref.generics)?;
+                let dicts = self.dicts_for(&impl_decl.generics, &impl_ref.generics, None)?;
                 ir::Dict::Impl(id, dicts)
             }
             TraitRefKind::Clause(DeBruijnVar::Free(clause) | DeBruijnVar::Bound(_, clause), _) => {
@@ -883,6 +983,12 @@ impl<'a> BodyCtx<'a> {
     fn literal(&self, c: &ConstantExpr) -> Result<ir::Literal> {
         Ok(match c.kind() {
             ConstantExprKind::Bool(b) => ir::Literal::Bool(*b),
+            ConstantExprKind::Integer(IntegerValue::Signed(IntTy::I128, v)) => {
+                ir::Literal::BigInt(v.to_string())
+            }
+            ConstantExprKind::Integer(IntegerValue::Unsigned(UIntTy::U128, v)) => {
+                ir::Literal::BigInt(v.to_string())
+            }
             ConstantExprKind::Integer(IntegerValue::Signed(_, v)) => ir::Literal::Int(*v),
             ConstantExprKind::Integer(IntegerValue::Unsigned(_, v)) => {
                 ir::Literal::Int(i128::try_from(*v)?)

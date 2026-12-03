@@ -171,26 +171,11 @@ let const_generic_param_to_string (ty_to_string : ty -> string)
 let trait_clause_id_to_pretty_string (id : trait_clause_id) : string =
   "TraitClause" ^ TraitClauseId.to_string id
 
-let trait_clause_id_format_as_implied (id : trait_clause_id) : string =
-  "ImpliedClause" ^ TraitClauseId.to_string id
-
 let trait_db_var_to_pretty_string (var : trait_db_var) : string =
   "TraitClause" ^ de_bruijn_var_to_pretty_string TraitClauseId.to_string var
 
 let type_decl_id_to_pretty_string (id : type_decl_id) : string =
-  "TypeDecl@" ^ TypeDeclId.to_string id
-
-let fun_decl_id_to_pretty_string (id : FunDeclId.id) : string =
-  "FunDecl@" ^ FunDeclId.to_string id
-
-let global_decl_id_to_pretty_string (id : GlobalDeclId.id) : string =
-  "GlobalDecl@" ^ GlobalDeclId.to_string id
-
-let trait_decl_id_to_pretty_string (id : trait_decl_id) : string =
-  "TraitDecl@" ^ TraitDeclId.to_string id
-
-let trait_impl_id_to_pretty_string (id : trait_impl_id) : string =
-  "TraitImpl@" ^ TraitImplId.to_string id
+  "@Adt" ^ TypeDeclId.to_string id
 
 let variant_id_to_pretty_string (id : variant_id) : string =
   "Variant@" ^ VariantId.to_string id
@@ -231,12 +216,6 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
       let index = List.length env.generics - dbid in
       if dbid > 0 && index >= 0 then List.nth_opt env.generics index else None
 
-let find_short_name (env : fmt_env) (id : item_id) : name option =
-  Option.bind env.crate (fun crate ->
-      match AnyDeclIdHashMap.find_opt id crate.short_names with
-      | Some name -> Some name
-      | None -> AnyDeclIdHashMap.find_opt id crate.item_names)
-
 let has_short_name (env : fmt_env) (id : item_id) : name option =
   Option.bind env.crate (fun crate ->
       AnyDeclIdHashMap.find_opt id crate.short_names)
@@ -262,14 +241,6 @@ let assoc_const_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
   match env.crate with
   | Some crate -> GAstUtils.get_assoc_const_name crate trait_id id
   | None -> "@AssocConst" ^ AssocConstId.to_string id
-
-let item_id_to_pretty_string (id : item_id) : string =
-  match id with
-  | IdType id -> type_decl_id_to_pretty_string id
-  | IdFun id -> fun_decl_id_to_pretty_string id
-  | IdGlobal id -> global_decl_id_to_pretty_string id
-  | IdTraitDecl id -> trait_decl_id_to_pretty_string id
-  | IdTraitImpl id -> trait_impl_id_to_pretty_string id
 
 let lookup_var_in_env (env : fmt_env)
     (find_in : generic_params -> 'id -> 'b option) (var : 'id de_bruijn_var) :
@@ -477,4 +448,122 @@ let list (pretty : 'a -> fmt_ctx -> Format.formatter -> unit) (c : fmt_ctx)
     (fmt : Format.formatter) (sep : string) (xs : 'a list) : unit =
   pp_sep_list sep (fun fmt x -> pretty x c fmt) fmt xs
 
+let join_with (c : fmt_ctx) (fmt : Format.formatter) (xs : 'a list)
+    (sep : string) (f : fmt_ctx -> Format.formatter -> 'a -> unit) : unit =
+  pp_sep_list sep (fun fmt x -> f c fmt x) fmt xs
+
 let str_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
+let string_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
+
+let bool_pretty (b : bool) (_ : fmt_ctx) fmt : unit =
+  pp_string fmt (Bool.to_string b)
+
+let u8_pretty (n : int) (_ : fmt_ctx) fmt : unit = Format.pp_print_int fmt n
+let usize_pretty (n : int) (_ : fmt_ctx) fmt : unit = Format.pp_print_int fmt n
+let i128_pretty (n : big_int) (_ : fmt_ctx) fmt : unit = pp_big_int fmt n
+let u128_pretty (n : big_int) (_ : fmt_ctx) fmt : unit = pp_big_int fmt n
+
+let clause_db_var_pretty (var : trait_db_var) (c : fmt_ctx) fmt : unit =
+  pp_string fmt (trait_db_var_to_string c var)
+
+let const_generic_db_var_pretty (var : const_generic_db_var) (c : fmt_ctx) fmt :
+    unit =
+  pp_string fmt (const_generic_db_var_to_string c var)
+
+let region_db_var_pretty (var : region_db_var) (c : fmt_ctx) fmt : unit =
+  pp_string fmt (region_db_var_to_string c var)
+
+let type_db_var_pretty (var : type_db_var) (c : fmt_ctx) fmt : unit =
+  pp_string fmt (type_db_var_to_string c var)
+
+let get_crate (c : fmt_ctx) : crate option = c.crate
+let no_generics (c : fmt_ctx) _ : fmt_ctx = { c with generics = [] }
+
+let set_generics (c : fmt_ctx) _ (generics : generic_params) : fmt_ctx =
+  fmt_env_replace_generics_and_preds c generics
+
+let push_params (c : fmt_ctx) _ (generics : generic_params) : fmt_ctx =
+  fmt_env_push_generics_and_preds c generics
+
+let push_anonymized_params (c : fmt_ctx) _ (params : generic_params) : fmt_ctx =
+  fmt_env_push_generics_and_preds c
+    {
+      TypesUtils.empty_generic_params with
+      regions =
+        List.map
+          (fun (r : region_param) -> { r with name = Some "_" })
+          params.regions;
+      types =
+        List.map (fun (t : type_param) -> { t with name = "_" }) params.types;
+      const_generics =
+        List.map
+          (fun (c : const_generic_param) -> { c with name = "_" })
+          params.const_generics;
+      trait_clauses = params.trait_clauses;
+    }
+
+let push_bound_regions (c : fmt_ctx) _ (regions : region_param list) : fmt_ctx =
+  fmt_env_push_regions c regions
+
+let binder_depth (c : fmt_ctx) : int = List.length c.generics
+let hex_byte (b : int) : string = Printf.sprintf "0x%02x" b
+let escape_char : Uchar.t -> string = escape_char_debug
+let escape_str : string -> string = escape_string
+let ty_kind (ty : ty) : ty_kind = ty
+let constant_expr_kind (c : constant_expr) : constant_expr_kind = c.kind
+let ty (c : constant_expr) : ty = c.ty
+
+let as_tuple_fields (ty : ty) (krate : crate) : ty list =
+  match ty with
+  | TAdt tref -> (Substitute.type_decl_ref_generics krate.type_decls tref).types
+  | _ -> assert false
+
+let is_unit (ty : ty) : bool = ty_is_unit ty
+let to_bits (v : integer_value) : big_int = Scalars.get_val v
+
+let item_short_name (krate : crate) (id : item_id) : name =
+  match AnyDeclIdHashMap.find_opt id krate.short_names with
+  | Some name -> name
+  | None -> AnyDeclIdHashMap.find id krate.item_names
+
+let split_self (tref : trait_decl_ref) : ty option * trait_decl_ref =
+  match tref.generics.types with
+  | self_ty :: types ->
+      (Some self_ty, { tref with generics = { tref.generics with types } })
+  | [] -> (None, tref)
+
+let trait_impl_short_name (c : fmt_ctx) (id : trait_impl_id) : name option =
+  match has_short_name c (IdTraitImpl id) with
+  | Some (PeIdent _ :: _ as name) -> Some name
+  | _ -> None
+
+let index (id : trait_impl_id) : int = TraitImplId.to_int id
+
+(** The primitives on the collections indexed by the ids of [I]. *)
+module IdxPrims (I : sig
+  type id
+
+  val nth : 'a list -> id -> 'a
+  val nth_opt : 'a list -> id -> 'a option
+  val mapi : (id -> 'a -> 'b) -> 'a list -> 'b list
+
+  module Map : sig
+    type 'a t
+
+    val bindings : 'a t -> (id * 'a) list
+    val find_opt : id -> 'a t -> 'a option
+    val is_empty : 'a t -> bool
+  end
+end) =
+struct
+  let iter_enumerated (xs : 'a list) : (I.id * 'a) list =
+    I.mapi (fun i x -> (i, x)) xs
+
+  let iter_indexed (xs : 'a I.Map.t) : (I.id * 'a) list = I.Map.bindings xs
+  let is_empty (xs : 'a I.Map.t) : bool = I.Map.is_empty xs
+  let list_index (xs : 'a list) (i : I.id) : 'a = I.nth xs i
+  let index_vec_get (xs : 'a list) (i : I.id) : 'a option = I.nth_opt xs i
+
+  let index_map_get (xs : 'a I.Map.t) (i : I.id) : 'a option =
+    I.Map.find_opt i xs
+end
