@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap as HashMap;
 use std::borrow::Cow;
 use std::fmt;
+use std::sync::LazyLock;
 
 use crate::ast::*;
 use crate::ids::IndexVec;
@@ -20,6 +21,8 @@ pub trait AstFormatter: Sized {
         Self: 'a;
 
     fn get_crate(&self) -> Option<&TranslatedCrate>;
+    /// The context to print with `Pretty`.
+    fn fmt_ctx(&self) -> FmtCtx<'_>;
 
     fn include_layouts(&self) -> bool {
         false
@@ -205,6 +208,45 @@ pub struct FmtCtx<'a> {
     pub generics: BindingStack<Cow<'a, GenericParams>>,
     pub local_names: Option<Cow<'a, IndexVec<LocalId, String>>>,
     pub indent_level: usize,
+    /// Where the printers write.
+    pub out: Output<'a>,
+}
+
+/// The output of the printers: nothing in the contexts that only hold settings.
+#[derive(Default)]
+pub struct Output<'a>(Option<&'a mut (dyn fmt::Write + 'a)>);
+
+impl Output<'_> {
+    fn write_str(&mut self, s: &str) {
+        if let Some(out) = &mut self.0 {
+            // The writer keeps the first error.
+            let _ = out.write_str(s);
+        }
+    }
+
+    fn write_fmt(&mut self, args: fmt::Arguments<'_>) {
+        if let Some(out) = &mut self.0 {
+            let _ = out.write_fmt(args);
+        }
+    }
+}
+
+/// A line break followed by indentation for many levels.
+static NEW_LINE: LazyLock<String> = LazyLock::new(|| format!("\n{}", TAB_INCR.repeat(64)));
+
+/// A writer that keeps the first error of `out`, and ignores the writes after it.
+struct Sticky<'a, 'f> {
+    out: &'a mut fmt::Formatter<'f>,
+    result: fmt::Result,
+}
+
+impl fmt::Write for Sticky<'_, '_> {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        if self.result.is_ok() {
+            self.result = self.out.write_str(s);
+        }
+        Ok(())
+    }
 }
 
 impl<'c> AstFormatter for FmtCtx<'c> {
@@ -215,6 +257,9 @@ impl<'c> AstFormatter for FmtCtx<'c> {
 
     fn get_crate(&self) -> Option<&TranslatedCrate> {
         self.translated
+    }
+    fn fmt_ctx(&self) -> FmtCtx<'_> {
+        self.settings()
     }
 
     fn include_layouts(&self) -> bool {
@@ -230,29 +275,29 @@ impl<'c> AstFormatter for FmtCtx<'c> {
     fn no_generics<'a>(&'a self) -> Self::Reborrow<'a> {
         FmtCtx {
             generics: BindingStack::empty(),
-            ..self.reborrow()
+            ..self.settings()
         }
     }
     fn set_generics<'a>(&'a self, generics: &'a GenericParams) -> Self::Reborrow<'a> {
         FmtCtx {
             generics: BindingStack::new(Cow::Borrowed(generics)),
-            ..self.reborrow()
+            ..self.settings()
         }
     }
     fn set_current_type<'a>(&'a self, type_id: TypeDeclId) -> Self::Reborrow<'a> {
         FmtCtx {
             current_type: Some(type_id),
-            ..self.reborrow()
+            ..self.settings()
         }
     }
     fn set_locals<'a>(&'a self, locals: &'a Locals) -> Self::Reborrow<'a> {
         FmtCtx {
             local_names: Some(Cow::Owned(compute_local_names(locals))),
-            ..self.reborrow()
+            ..self.settings()
         }
     }
     fn push_binder<'a>(&'a self, new_params: Cow<'a, GenericParams>) -> Self::Reborrow<'a> {
-        let mut ret = self.reborrow();
+        let mut ret = self.settings();
         ret.generics.push(new_params);
         ret
     }
@@ -263,13 +308,13 @@ impl<'c> AstFormatter for FmtCtx<'c> {
     fn increase_indent<'a>(&'a self) -> Self::Reborrow<'a> {
         FmtCtx {
             indent_level: self.indent_level + 1,
-            ..self.reborrow()
+            ..self.settings()
         }
     }
     fn reset_indent<'a>(&'a self) -> Self::Reborrow<'a> {
         FmtCtx {
             indent_level: 0,
-            ..self.reborrow()
+            ..self.settings()
         }
     }
     fn indent(&self) -> String {
@@ -336,6 +381,60 @@ impl<'c> AstFormatter for FmtCtx<'c> {
     }
 }
 
+/// The contexts that the printers write in.
+impl<'c> FmtCtx<'c> {
+    /// Writes `s` into the output.
+    pub fn write_str(&mut self, s: &str) {
+        self.out.write_str(s)
+    }
+
+    /// Starts a new line, at the indentation of this context.
+    pub fn newline(&mut self) {
+        let mut len = 1 + TAB_INCR.len() * self.indent_level;
+        let mut start = 0;
+        while len > 0 {
+            let n = len.min(NEW_LINE.len() - start);
+            self.out.write_str(&NEW_LINE[start..start + n]);
+            len -= n;
+            start = 1;
+        }
+    }
+
+    /// Writes `args` into the output; this makes `write!` work on contexts.
+    pub fn write_fmt(&mut self, args: fmt::Arguments<'_>) {
+        self.out.write_fmt(args)
+    }
+
+    /// Writes the output of `print` into `out`, in this context.
+    pub fn write_into(
+        &self,
+        out: &mut fmt::Formatter<'_>,
+        print: impl FnOnce(&mut FmtCtx<'_>),
+    ) -> fmt::Result {
+        let mut sticky = Sticky {
+            out,
+            result: Ok(()),
+        };
+        let mut c = FmtCtx {
+            out: Output(Some(&mut sticky)),
+            ..self.settings()
+        };
+        print(&mut c);
+        sticky.result
+    }
+
+    /// The output of `print` in this context, as a string.
+    pub fn render(&self, print: impl FnOnce(&mut FmtCtx<'_>)) -> String {
+        let mut text = String::new();
+        let mut c = FmtCtx {
+            out: Output(Some(&mut text)),
+            ..self.settings()
+        };
+        print(&mut c);
+        text
+    }
+}
+
 impl<'a> FmtCtx<'a> {
     pub fn new() -> Self {
         FmtCtx::default()
@@ -364,7 +463,8 @@ impl<'a> FmtCtx<'a> {
         }
     }
 
-    fn reborrow<'b>(&'b self) -> FmtCtx<'b> {
+    /// The settings of this context, without its output.
+    fn settings<'b>(&'b self) -> FmtCtx<'b> {
         FmtCtx {
             translated: self.translated,
             include_layouts: self.include_layouts,
@@ -375,6 +475,7 @@ impl<'a> FmtCtx<'a> {
             generics: self.generics.map_ref(|g| Cow::Borrowed(g.as_ref())),
             local_names: self.local_names.as_deref().map(Cow::Borrowed),
             indent_level: self.indent_level,
+            out: Output(None),
         }
     }
 }
