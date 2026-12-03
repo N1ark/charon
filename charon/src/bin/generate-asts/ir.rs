@@ -1,6 +1,7 @@
-//! A description of our AST types for the code generators, independent of the target language. It
-//! hides the Rust implementation details that don't affect the serialized data: hash-consing, type
-//! info caches and boxes are transparent, and newtypes are represented by their contents.
+//! A description of our AST types and of the pretty-printer for the code generators, independent
+//! of the target language. It hides the Rust implementation details that don't affect the
+//! serialized data: hash-consing, type info caches, boxes and references are transparent, and
+//! newtypes are represented by their contents.
 use charon_lib::ast::*;
 use std::collections::HashMap;
 
@@ -25,7 +26,7 @@ pub enum Ty {
     Scalar(ScalarTy),
     String,
     Tuple(Vec<Ty>),
-    /// `Vec<T>`, `ThinVec<T>` or `IndexVec<I, T>`.
+    /// `Vec<T>`, `ThinVec<T>`, `IndexVec<I, T>`, or a slice.
     List(Box<Ty>),
     /// `IndexMap<I, T>`.
     IndexMap(Box<Ty>, Box<Ty>),
@@ -59,23 +60,100 @@ pub struct Decl<'a> {
     pub dedup: bool,
 }
 
-/// The IR declarations of the local types of the crate, except the hidden ones.
+/// A pure function, translated from a Rust function.
+pub struct Fun {
+    pub id: FunDeclId,
+    /// The dictionaries of the `Pretty` bounds of the function, then its parameters.
+    pub params: Vec<String>,
+    pub body: Expr,
+}
+
+#[derive(Debug, Clone)]
+pub enum Literal {
+    Bool(bool),
+    Int(i128),
+    Char(char),
+    Str(String),
+    Unit,
+}
+
+/// The implementation of `Pretty::pretty` for some type.
+#[derive(Debug, Clone)]
+pub enum Dict {
+    /// The method of an impl, with the dictionaries for the bounds of the impl.
+    Impl(FunDeclId, Vec<Dict>),
+    /// A dictionary parameter.
+    Var(String),
+}
+
+#[derive(Debug, Clone)]
+pub enum Callee {
+    /// A function, with the dictionaries for its `Pretty` bounds.
+    Fun(FunDeclId, Vec<Dict>),
+    /// A local function: a dictionary or a join point.
+    Var(String),
+}
+
+#[derive(Debug, Clone)]
+pub enum Expr {
+    Var(String),
+    Literal(Literal),
+    Call(Callee, Vec<Expr>),
+    /// A function, as a value.
+    Fun(Callee),
+    /// A value of an enum or struct.
+    Adt(TypeDeclId, Option<VariantId>, Vec<Expr>),
+    Tuple(Vec<Expr>),
+    List(Vec<Expr>),
+    /// A field of a struct.
+    Field(Box<Expr>, TypeDeclId, FieldId),
+    /// A field of a tuple with the given number of fields.
+    TupleField(Box<Expr>, usize, usize),
+    Match(Box<Expr>, Vec<(Pat, Expr)>),
+    If(Box<Expr>, Box<Expr>, Box<Expr>),
+    Let(Pat, Box<Expr>, Box<Expr>),
+    Lambda(Vec<String>, Box<Expr>),
+    BinOp(BinOp, Box<Expr>, Box<Expr>),
+    Not(Box<Expr>),
+    Panic,
+}
+
+#[derive(Debug, Clone)]
+pub enum Pat {
+    Wildcard,
+    Var(String),
+    Literal(Literal),
+    /// A variant of an enum, with patterns for its fields.
+    Variant(TypeDeclId, VariantId, Vec<Pat>),
+    Tuple(Vec<Pat>),
+}
+
+/// The IR declarations of the types reachable from the given types, except the foreign and hidden
+/// ones.
 pub struct Decls<'a> {
     krate: &'a TranslatedCrate,
     pub decls: HashMap<TypeDeclId, Decl<'a>>,
 }
 
 impl<'a> Decls<'a> {
-    pub fn new(krate: &'a TranslatedCrate) -> Self {
+    pub fn new(krate: &'a TranslatedCrate, roots: Vec<TypeDeclId>) -> Self {
         let mut decls = Decls {
             krate,
             decls: HashMap::new(),
         };
-        for tdecl in &krate.type_decls {
+        let mut todo = roots;
+        while let Some(id) = todo.pop() {
+            let Some(tdecl) = krate.type_decls.get(id) else {
+                continue;
+            };
             let name = tdecl.item_meta.name.debug_repr(krate);
-            if tdecl.item_meta.is_local && !HIDDEN_TYPES.contains(&name.as_str()) {
+            if tdecl.item_meta.is_local
+                && !HIDDEN_TYPES.contains(&name.as_str())
+                && !decls.decls.contains_key(&id)
+            {
                 let decl = decls.decl(tdecl, &name);
-                decls.decls.insert(tdecl.def_id, decl);
+                decls.decls.insert(id, decl);
+                tdecl.dyn_visit(|id: &TypeDeclId| todo.push(*id));
             }
         }
         decls
@@ -138,13 +216,15 @@ impl<'a> Decls<'a> {
             TyKind::TypeVar(DeBruijnVar::Free(id) | DeBruijnVar::Bound(_, id)) => {
                 Ty::Var(id.index())
             }
+            TyKind::Ref(_, ty, _) => self.ty(ty),
+            TyKind::Slice(ty, _) => Ty::List(Box::new(self.ty(ty))),
             TyKind::Adt(tref) => {
                 let mut args: Vec<Ty> = tref.generics.types.iter().map(|ty| self.ty(ty)).collect();
                 let mut arg = || Box::new(args.remove(0));
                 match tref.as_builtin() {
                     Some(BuiltinAdt::Box) => *arg(),
                     Some(BuiltinAdt::Tuple) => Ty::Tuple(args),
-                    Some(BuiltinAdt::Str) => unimplemented!("{ty:?}"),
+                    Some(BuiltinAdt::Str) => Ty::String,
                     None => match self
                         .krate
                         .item_name(tref.id)
@@ -161,6 +241,8 @@ impl<'a> Decls<'a> {
                         "charon_lib::ids::index_vec::IndexVec" => {
                             Ty::List(Box::new(args.pop().unwrap()))
                         }
+                        // `IndexSlice<I, [T]>`.
+                        "index_vec::idxslice::IndexSlice" => args.pop().unwrap(),
                         "charon_lib::ids::index_map::IndexMap" => Ty::IndexMap(arg(), arg()),
                         "indexmap::map::IndexMap" => Ty::Pairs(arg(), arg()),
                         _ => Ty::Adt(tref.id, args),

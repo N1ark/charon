@@ -17,7 +17,7 @@ let block_id_to_string (id : UllbcAst.BlockId.id) : string =
     (for instance we can't find the type variable for a given index) we print
     the id in raw format. *)
 type fmt_env = {
-  crate : crate;
+  crate : crate option;
   generics : generic_params list;
       (** We have a stack of generic parameters, because we can dive into
           binders (for instance because of the arrow type). *)
@@ -26,7 +26,10 @@ type fmt_env = {
           generics). *)
 }
 
-let of_crate (crate : crate) : fmt_env = { crate; generics = []; locals = [] }
+let of_crate (crate : crate) : fmt_env =
+  { crate = Some crate; generics = []; locals = [] }
+
+let empty_fmt_env : fmt_env = { crate = None; generics = []; locals = [] }
 
 let fmt_env_push_generics_and_preds (env : fmt_env) (generics : generic_params)
     : fmt_env =
@@ -46,11 +49,7 @@ let fmt_env_push_regions (env : fmt_env) (regions : region_param list) : fmt_env
 let pp_string = Format.pp_print_string
 
 let pp_to_string (pp : Format.formatter -> unit) : string =
-  let buf = Buffer.create 4096 in
-  let fmt = Format.formatter_of_buffer buf in
-  pp fmt;
-  Format.pp_print_flush fmt ();
-  Buffer.contents buf
+  Format.asprintf "%t" pp
 
 let pp_sep_list (sep : string) (pp : Format.formatter -> 'a -> unit)
     (fmt : Format.formatter) (xs : 'a list) : unit =
@@ -64,42 +63,8 @@ let pp_sep_list (sep : string) (pp : Format.formatter -> 'a -> unit)
   in
   loop xs
 
-let pp_integer_type (fmt : Format.formatter) = function
-  | Signed Isize -> pp_string fmt "isize"
-  | Signed I8 -> pp_string fmt "i8"
-  | Signed I16 -> pp_string fmt "i16"
-  | Signed I32 -> pp_string fmt "i32"
-  | Signed I64 -> pp_string fmt "i64"
-  | Signed I128 -> pp_string fmt "i128"
-  | Unsigned Usize -> pp_string fmt "usize"
-  | Unsigned U8 -> pp_string fmt "u8"
-  | Unsigned U16 -> pp_string fmt "u16"
-  | Unsigned U32 -> pp_string fmt "u32"
-  | Unsigned U64 -> pp_string fmt "u64"
-  | Unsigned U128 -> pp_string fmt "u128"
-
-let pp_float_type (fmt : Format.formatter) = function
-  | F16 -> pp_string fmt "f16"
-  | F32 -> pp_string fmt "f32"
-  | F64 -> pp_string fmt "f64"
-  | F128 -> pp_string fmt "f128"
-
-let pp_scalar_type (fmt : Format.formatter) (ty : scalar_type) : unit =
-  match ty with
-  | TInteger ity -> pp_integer_type fmt ity
-  | TFloat fty -> pp_float_type fmt fty
-  | TBool -> pp_string fmt "bool"
-  | TChar -> pp_string fmt "char"
-
 let pp_big_int (fmt : Format.formatter) (bi : big_int) : unit =
   pp_string fmt (Z.to_string bi)
-
-let pp_integer_value (fmt : Format.formatter) (v : integer_value) : unit =
-  Format.fprintf fmt "%a%a" pp_big_int (Scalars.get_val v) pp_integer_type
-    (Scalars.get_ty v)
-
-let pp_float_value (fmt : Format.formatter) (fv : float_value) : unit =
-  Format.fprintf fmt "%s%a" fv.float_value pp_float_type fv.float_ty
 
 let escape_string (s : string) : string =
   let buf = Buffer.create (String.length s) in
@@ -177,32 +142,9 @@ let escape_char_debug (c : Uchar.t) : string =
     -> Printf.sprintf "\\u{%x}" i
   | _ -> uchar_to_utf8 c
 
-let pp_g_region_group (pp_rid : Format.formatter -> 'rid -> unit)
-    (pp_id : Format.formatter -> 'id -> unit) (fmt : Format.formatter)
-    (gr : ('rid, 'id) g_region_group) : unit =
-  let { id; regions; parents } = gr in
-  Format.fprintf fmt "{ id: %a; regions: [%a]; parents: [%a] }" pp_id id
-    (pp_sep_list ", " pp_rid) regions (pp_sep_list ", " pp_id) parents
-
-let pp_region_var_group (fmt : Format.formatter) (gr : region_var_group) : unit
-    =
-  pp_g_region_group
-    (fun fmt rid -> pp_string fmt (RegionId.to_string rid))
-    (fun fmt id -> pp_string fmt (RegionGroupId.to_string id))
-    fmt gr
-
-let pp_region_var_groups (fmt : Format.formatter) (gl : region_var_groups) :
-    unit =
-  pp_sep_list "\n" pp_region_var_group fmt gl
-
 (** The name of the pointer method that corresponds to an offset projection. *)
 let offset_method (in_bounds : bool) : string =
   if in_bounds then "offset" else "wrapping_offset"
-
-let pp_ref_kind (fmt : Format.formatter) (rk : ref_kind) : unit =
-  match rk with
-  | RMut -> pp_string fmt "Mut"
-  | RShared -> pp_string fmt "Shared"
 
 let de_bruijn_var_to_pretty_string show_varid var : string =
   match var with
@@ -215,13 +157,7 @@ let region_db_var_to_pretty_string (var : region_db_var) : string =
 let type_db_var_to_pretty_string (var : type_db_var) : string =
   "@Type" ^ de_bruijn_var_to_pretty_string TypeVarId.to_string var
 
-let type_var_id_to_pretty_string (id : type_var_id) : string =
-  "@Type" ^ TypeVarId.to_string id
-
 let type_param_to_string (tv : type_param) : string = tv.name
-
-let const_generic_var_id_to_pretty_string (id : const_generic_var_id) : string =
-  "@ConstGeneric" ^ ConstGenericVarId.to_string id
 
 let const_generic_db_var_to_pretty_string (var : const_generic_db_var) : string
     =
@@ -258,9 +194,6 @@ let trait_impl_id_to_pretty_string (id : trait_impl_id) : string =
 
 let variant_id_to_pretty_string (id : variant_id) : string =
   "Variant@" ^ VariantId.to_string id
-
-let field_id_to_pretty_string (id : field_id) : string =
-  "Field@" ^ FieldId.to_string id
 
 let tab_incr = "    "
 
@@ -299,12 +232,36 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
       if dbid > 0 && index >= 0 then List.nth_opt env.generics index else None
 
 let find_short_name (env : fmt_env) (id : item_id) : name option =
-  match AnyDeclIdHashMap.find_opt id env.crate.short_names with
-  | Some name -> Some name
-  | None -> AnyDeclIdHashMap.find_opt id env.crate.item_names
+  Option.bind env.crate (fun crate ->
+      match AnyDeclIdHashMap.find_opt id crate.short_names with
+      | Some name -> Some name
+      | None -> AnyDeclIdHashMap.find_opt id crate.item_names)
 
 let has_short_name (env : fmt_env) (id : item_id) : name option =
-  AnyDeclIdHashMap.find_opt id env.crate.short_names
+  Option.bind env.crate (fun crate ->
+      AnyDeclIdHashMap.find_opt id crate.short_names)
+
+let find_type_decl (env : fmt_env) (id : type_decl_id) : type_decl option =
+  Option.bind env.crate (fun crate ->
+      TypeDeclId.Map.find_opt id crate.type_decls)
+
+let trait_method_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
+    (id : trait_method_id) : string =
+  match env.crate with
+  | Some crate -> GAstUtils.get_method_name crate trait_id id
+  | None -> "@TraitMethod" ^ TraitMethodId.to_string id
+
+let assoc_type_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
+    (id : assoc_type_id) : string =
+  match env.crate with
+  | Some crate -> GAstUtils.get_assoc_type_name crate trait_id id
+  | None -> "@AssocType" ^ AssocTypeId.to_string id
+
+let assoc_const_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
+    (id : assoc_const_id) : string =
+  match env.crate with
+  | Some crate -> GAstUtils.get_assoc_const_name crate trait_id id
+  | None -> "@AssocConst" ^ AssocConstId.to_string id
 
 let item_id_to_pretty_string (id : item_id) : string =
   match id with
@@ -503,10 +460,21 @@ let abi_prefix (abi : rustc_extern_abi) : string =
 let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) (field_id : FieldId.id) :
     string option =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match find_type_decl env def_id with
   | None -> None
   | Some { kind = Opaque; _ } -> None
   | Some def ->
       let fields = type_decl_get_fields def opt_variant_id in
       let field = FieldId.nth fields field_id in
       Some field.field_name
+
+(** The context of the pretty-printer: the printers write in the formatter that
+    comes with it. *)
+type fmt_ctx = fmt_env
+
+(* The primitives of the pretty-printer. *)
+let list (pretty : 'a -> fmt_ctx -> Format.formatter -> unit) (c : fmt_ctx)
+    (fmt : Format.formatter) (sep : string) (xs : 'a list) : unit =
+  pp_sep_list sep (fun fmt x -> pretty x c fmt) fmt xs
+
+let str_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s

@@ -8,14 +8,229 @@ open GAst
 
 type fmt_env = PrintFmt.fmt_env
 
+open Values
+open Meta
+open Expressions
+open TypesUtils
+open GAstUtils
+open PrintUtils
+open PrintFmt
+
+let pp_g_region_group (pp_rid : Format.formatter -> 'rid -> unit)
+    (pp_id : Format.formatter -> 'id -> unit) (fmt : Format.formatter)
+    (gr : ('rid, 'id) g_region_group) : unit =
+  let { id; regions; parents } = gr in
+  Format.fprintf fmt "{ id: %a; regions: [%a]; parents: [%a] }" pp_id id
+    (pp_sep_list ", " pp_rid) regions (pp_sep_list ", " pp_id) parents
+
+let pp_region_var_group (fmt : Format.formatter) (gr : region_var_group) : unit
+    =
+  pp_g_region_group
+    (fun fmt rid -> pp_string fmt (RegionId.to_string rid))
+    (fun fmt id -> pp_string fmt (RegionGroupId.to_string id))
+    fmt gr
+
+let pp_region_var_groups (fmt : Format.formatter) (gl : region_var_groups) :
+    unit =
+  pp_sep_list "\n" pp_region_var_group fmt gl
+
+let pp_ref_kind (fmt : Format.formatter) (rk : ref_kind) : unit =
+  match rk with
+  | RMut -> pp_string fmt "Mut"
+  | RShared -> pp_string fmt "Shared"
+
+let type_var_id_to_pretty_string (id : type_var_id) : string =
+  "@Type" ^ TypeVarId.to_string id
+
+let const_generic_var_id_to_pretty_string (id : const_generic_var_id) : string =
+  "@ConstGeneric" ^ ConstGenericVarId.to_string id
+
+let field_id_to_pretty_string (id : field_id) : string =
+  "Field@" ^ FieldId.to_string id
+
+let local_to_string (v : local) : string = local_to_string_with_id v
+
+(** Small helper *)
+let pp_fun_sig_with_name (env : fmt_env) (indent : string)
+    (indent_incr : string) (attribute : string option) (name : string option)
+    (args : local list option) (fmt : Format.formatter) (sg : bound_fun_sig) :
+    unit =
+  let { item_binder_params = generics; item_binder_value = sg; _ } = sg in
+  let env = fmt_env_replace_generics_and_preds env generics in
+  let ty_to_string = ty_to_string env in
+
+  (* Unsafe keyword *)
+  let unsafe = if sg.is_unsafe then "unsafe " else "" in
+  let abi = abi_prefix sg.abi in
+
+  (* Generics and predicates *)
+  let params, clauses =
+    predicates_and_trait_clauses_to_string env indent indent_incr generics
+  in
+  let params =
+    if params = [] then "" else "<" ^ String.concat ", " params ^ ">"
+  in
+
+  (* Return type *)
+  let ret_ty = sg.output in
+  let ret_ty = if ty_is_unit ret_ty then "" else " -> " ^ ty_to_string ret_ty in
+
+  (* Arguments *)
+  let pp_args fmt =
+    match args with
+    | None ->
+        pp_sep_list ", "
+          (fun fmt ty -> pp_string fmt (ty_to_string ty))
+          fmt sg.inputs
+    | Some args ->
+        let args = List.combine args sg.inputs in
+        pp_sep_list ", "
+          (fun fmt (var, rty) ->
+            Format.fprintf fmt "%s : %s" (local_to_string var)
+              (ty_to_string rty))
+          fmt args
+  in
+
+  let attribute =
+    match attribute with
+    | None -> ""
+    | Some attr -> attr ^ " "
+  in
+  let name =
+    match name with
+    | None -> ""
+    | Some name -> " " ^ name
+  in
+  let variadic =
+    if not sg.is_variadic then "" else if sg.inputs = [] then "..." else ", ..."
+  in
+  Format.fprintf fmt "%s%s%s%sfn%s%s(%t%s)%s%s" indent attribute unsafe abi name
+    params pp_args variadic ret_ty clauses
+
+let pp_fun_sig (env : fmt_env) (indent : string) (indent_incr : string)
+    (fmt : Format.formatter) (sg : fun_sig item_binder) : unit =
+  let { item_binder_params = generics; item_binder_value = sg; _ } = sg in
+  let env = fmt_env_replace_generics_and_preds env generics in
+  let params, clauses =
+    predicates_and_trait_clauses_to_string env indent indent_incr generics
+  in
+  let params =
+    if params = [] then "" else "<" ^ String.concat ", " params ^ ">"
+  in
+  Format.fprintf fmt "%s%s%sfn%s(" indent
+    (if sg.is_unsafe then "unsafe " else "")
+    (abi_prefix sg.abi) params;
+  pp_sep_list ", "
+    (fun fmt ty -> pp_string fmt (ty_to_string env ty))
+    fmt sg.inputs;
+  if sg.is_variadic then
+    pp_string fmt (if sg.inputs = [] then "..." else ", ...");
+  pp_string fmt ")";
+  if not (ty_is_unit sg.output) then
+    Format.fprintf fmt " -> %s" (ty_to_string env sg.output);
+  pp_string fmt clauses
+
+let crate_to_fmt_env (crate : crate) : fmt_env =
+  { crate = Some crate; generics = []; locals = [] }
+
+let pp_crate (fmt : Format.formatter) (m : crate) : unit =
+  let env : fmt_env = crate_to_fmt_env m in
+  let first = ref true in
+  let emit (pp : Format.formatter -> unit) : unit =
+    if !first then first := false else pp_string fmt "\n\n";
+    pp fmt
+  in
+  let emit_string s = emit (fun fmt -> pp_string fmt s) in
+  let format_item (id : item_id) : unit =
+    match id with
+    | IdType id -> (
+        match TypeDeclId.Map.find_opt id m.type_decls with
+        | Some d -> emit (fun fmt -> pp_type_decl env fmt d)
+        | None ->
+            emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdType id))
+        )
+    | IdGlobal id -> (
+        match GlobalDeclId.Map.find_opt id m.global_decls with
+        | Some d -> emit (fun fmt -> pp_global_decl env "" tab_incr fmt d)
+        | None ->
+            emit_string
+              ("Missing decl: " ^ item_id_to_pretty_string (IdGlobal id)))
+    | IdTraitDecl id -> (
+        match TraitDeclId.Map.find_opt id m.trait_decls with
+        | Some d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d)
+        | None ->
+            emit_string
+              ("Missing decl: " ^ item_id_to_pretty_string (IdTraitDecl id)))
+    | IdTraitImpl id -> (
+        match TraitImplId.Map.find_opt id m.trait_impls with
+        | Some d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d)
+        | None ->
+            emit_string
+              ("Missing decl: " ^ item_id_to_pretty_string (IdTraitImpl id)))
+    | IdFun id -> (
+        match FunDeclId.Map.find_opt id m.fun_decls with
+        | Some d -> emit (fun fmt -> pp_fun_decl env "" tab_incr fmt d)
+        | None ->
+            emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdFun id))
+        )
+  in
+  let ids_of_group = function
+    | NonRecGroup id -> [ id ]
+    | RecGroup ids -> ids
+  in
+  Option.iter
+    (fun entry_point ->
+      emit (fun fmt ->
+          Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env)
+            entry_point))
+    m.entry_point;
+  (match m.declarations with
+  | None ->
+      List.iter
+        (fun d -> emit (fun fmt -> pp_type_decl env fmt d))
+        (TypeDeclId.Map.values m.type_decls);
+      List.iter
+        (fun d -> emit (fun fmt -> pp_global_decl env "" tab_incr fmt d))
+        (GlobalDeclId.Map.values m.global_decls);
+      List.iter
+        (fun d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d))
+        (TraitDeclId.Map.values m.trait_decls);
+      List.iter
+        (fun d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d))
+        (TraitImplId.Map.values m.trait_impls);
+      List.iter
+        (fun d -> emit (fun fmt -> pp_fun_decl env "" tab_incr fmt d))
+        (FunDeclId.Map.values m.fun_decls)
+  | Some declarations ->
+      declarations
+      |> List.iter (function
+           | TypeGroup g ->
+               List.iter (fun id -> format_item (IdType id)) (ids_of_group g)
+           | FunGroup g ->
+               List.iter (fun id -> format_item (IdFun id)) (ids_of_group g)
+           | GlobalGroup g ->
+               List.iter (fun id -> format_item (IdGlobal id)) (ids_of_group g)
+           | TraitDeclGroup g ->
+               List.iter
+                 (fun id -> format_item (IdTraitDecl id))
+                 (ids_of_group g)
+           | TraitImplGroup g ->
+               List.iter
+                 (fun id -> format_item (IdTraitImpl id))
+                 (ids_of_group g)
+           | MixedGroup g -> List.iter format_item (ids_of_group g)));
+  if not !first then pp_string fmt "\n\n"
+
 let integer_type_to_string ty =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_integer_type fmt ty)
+  PrintFmt.pp_to_string
+    (PrintFmt.integer_type_pretty ty PrintUtils.empty_fmt_env)
 
 let float_type_to_string ty =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_float_type fmt ty)
+  PrintFmt.pp_to_string (PrintFmt.float_type_pretty ty PrintUtils.empty_fmt_env)
 
 let scalar_type_to_string ty =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_scalar_type fmt ty)
+  PrintFmt.pp_to_string
+    (PrintFmt.scalar_type_pretty ty PrintUtils.empty_fmt_env)
 
 let big_int_to_string bi =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_big_int fmt bi)
@@ -28,19 +243,19 @@ let float_value_to_string fv =
 
 let g_region_group_to_string rid_to_string id_to_string gr =
   PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_g_region_group
+      pp_g_region_group
         (fun fmt rid -> Format.pp_print_string fmt (rid_to_string rid))
         (fun fmt id -> Format.pp_print_string fmt (id_to_string id))
         fmt gr)
 
 let region_var_group_to_string gr =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_region_var_group fmt gr)
+  PrintFmt.pp_to_string (fun fmt -> pp_region_var_group fmt gr)
 
 let region_var_groups_to_string gl =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_region_var_groups fmt gl)
+  PrintFmt.pp_to_string (fun fmt -> pp_region_var_groups fmt gl)
 
 let ref_kind_to_string rk =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_ref_kind fmt rk)
+  PrintFmt.pp_to_string (fun fmt -> pp_ref_kind fmt rk)
 
 let builtin_adt_to_string _ = "Box"
 
@@ -51,11 +266,7 @@ let region_db_var_to_pretty_string var =
   PrintFmt.region_db_var_to_pretty_string var
 
 let type_db_var_to_pretty_string var = PrintFmt.type_db_var_to_pretty_string var
-let type_var_id_to_pretty_string id = PrintFmt.type_var_id_to_pretty_string id
 let type_param_to_string tv = PrintFmt.type_param_to_string tv
-
-let const_generic_var_id_to_pretty_string id =
-  PrintFmt.const_generic_var_id_to_pretty_string id
 
 let const_generic_db_var_to_pretty_string var =
   PrintFmt.const_generic_db_var_to_pretty_string var
@@ -82,7 +293,6 @@ let trait_impl_id_to_pretty_string id =
   PrintFmt.trait_impl_id_to_pretty_string id
 
 let variant_id_to_pretty_string id = PrintFmt.variant_id_to_pretty_string id
-let field_id_to_pretty_string id = PrintFmt.field_id_to_pretty_string id
 let item_id_to_pretty_string id = PrintFmt.item_id_to_pretty_string id
 
 let region_param_to_string_at_depth binder_depth rv =
@@ -267,7 +477,6 @@ let adt_field_to_string env def_id opt_variant_id field_id =
   PrintFmt.adt_field_to_string env def_id opt_variant_id field_id
 
 let local_id_to_pretty_string id = PrintFmt.local_id_to_pretty_string id
-let local_to_string v = PrintFmt.local_to_string v
 let local_id_to_string env id = PrintFmt.local_id_to_string env id
 
 let (var_id_to_pretty_string
@@ -334,12 +543,10 @@ let abort_kind_to_string env a =
 
 let fun_sig_with_name_to_string env indent indent_incr attribute name args sg =
   PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_fun_sig_with_name env indent indent_incr attribute name args
-        fmt sg)
+      pp_fun_sig_with_name env indent indent_incr attribute name args fmt sg)
 
 let fun_sig_to_string env indent indent_incr sg =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_fun_sig env indent indent_incr fmt sg)
+  PrintFmt.pp_to_string (fun fmt -> pp_fun_sig env indent indent_incr fmt sg)
 
 let locals_to_string env indent locals =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_locals env indent fmt locals)
@@ -360,10 +567,7 @@ let fun_decl_to_string env indent indent_incr def =
   PrintFmt.pp_to_string (fun fmt ->
       PrintFmt.pp_fun_decl env indent indent_incr fmt def)
 
-let crate_to_fmt_env crate = PrintFmt.crate_to_fmt_env crate
-
-let crate_to_string m =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_crate fmt m)
+let crate_to_string m = PrintFmt.pp_to_string (fun fmt -> pp_crate fmt m)
 
 module Llbc = struct
   let statement_to_string env indent indent_incr st =
