@@ -11,6 +11,8 @@ open Values
 open Types
 open Expressions
 open GAst
+open Generated_UllbcAst
+open Generated_LlbcAst
 include PrintUtils
 
 let rec assoc_const_id_pretty :
@@ -66,12 +68,37 @@ and pp_trait_method_id (env : fmt_ctx) (fmt : Format.formatter)
     (x : trait_method_id) : unit =
   trait_method_id_pretty x env fmt
 
+and ullbc_block_id_pretty :
+    Generated_UllbcAst.block_id -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt -> usize_pretty (ullbc_block_id_index self) c fmt
+
+and pp_ullbc_block_id (env : fmt_ctx) (fmt : Format.formatter)
+    (x : Generated_UllbcAst.block_id) : unit =
+  ullbc_block_id_pretty x env fmt
+
 and variant_id_pretty : variant_id -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt -> usize_pretty (variant_id_index self) c fmt
 
 and pp_variant_id (env : fmt_ctx) (fmt : Format.formatter) (x : variant_id) :
     unit =
   variant_id_pretty x env fmt
+
+and abort_kind_pretty : abort_kind -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x_1 =
+    match self with
+    | AbortPanic -> "panic"
+    | AbortUndefinedBehavior -> "undefined_behavior"
+    | AbortUnwindTerminate x -> (
+        match x with
+        | Abi -> "unwind_terminate(abi)"
+        | InCleanup -> "unwind_terminate(in_cleanup)")
+  in
+  str_pretty x_1 c fmt
+
+and pp_abort_kind (env : fmt_ctx) (fmt : Format.formatter) (x : abort_kind) :
+    unit =
+  abort_kind_pretty x env fmt
 
 and rustc_extern_abi_pretty :
     rustc_extern_abi -> fmt_ctx -> Format.formatter -> unit =
@@ -80,6 +107,30 @@ and rustc_extern_abi_pretty :
 and pp_rustc_extern_abi (env : fmt_ctx) (fmt : Format.formatter)
     (x : rustc_extern_abi) : unit =
   rustc_extern_abi_pretty x env fmt
+
+and builtin_assert_kind_pretty :
+    builtin_assert_kind -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x_7 =
+    match self with
+    | BoundsCheck _ -> "bounds_check"
+    | Overflow _ -> "overflow"
+    | OverflowNeg _ -> "overflow_neg"
+    | DivisionByZero _ -> "division_by_zero"
+    | RemainderByZero _ -> "remainder_by_zero"
+    | MisalignedPointerDereference _ -> "misaligned_pointer_dereference"
+    | NullPointerDereference -> "null_pointer_dereference"
+    | NullReferenceCreated -> "null_reference_created"
+    | InvalidEnumConstruction _ -> "invalid_enum_construction"
+    | ResumedAfterReturn -> "resumed_after_return"
+    | ResumedAfterPanic -> "resumed_after_panic"
+    | ResumedAfterDrop -> "resumed_after_drop"
+  in
+  str_pretty x_7 c fmt
+
+and pp_builtin_assert_kind (env : fmt_ctx) (fmt : Format.formatter)
+    (x : builtin_assert_kind) : unit =
+  builtin_assert_kind_pretty x env fmt
 
 and item_id_pretty : item_id -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -106,6 +157,25 @@ and item_id_pretty : item_id -> fmt_ctx -> Format.formatter -> unit =
 
 and pp_item_id (env : fmt_ctx) (fmt : Format.formatter) (x : item_id) : unit =
   item_id_pretty x env fmt
+
+and assertion_pretty : assertion -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  str_pretty "assert(" c fmt;
+  operand_pretty self.cond c fmt;
+  str_pretty " == " c fmt;
+  bool_pretty self.expected c fmt;
+  str_pretty ")" c fmt;
+  let x = self.check_kind in
+  match x with
+  | Some x_1 ->
+      str_pretty " (" c fmt;
+      builtin_assert_kind_pretty x_1 c fmt;
+      str_pretty ")" c fmt
+  | _ -> ()
+
+and pp_assertion (env : fmt_ctx) (fmt : Format.formatter) (x : assertion) : unit
+    =
+  assertion_pretty x env fmt
 
 and overflow_mode_pretty : overflow_mode -> fmt_ctx -> Format.formatter -> unit
     =
@@ -156,6 +226,214 @@ and binop_pretty : binop -> fmt_ctx -> Format.formatter -> unit =
 
 and pp_binop (env : fmt_ctx) (fmt : Format.formatter) (x : binop) : unit =
   binop_pretty x env fmt
+
+and llbc_block_pretty :
+    Generated_LlbcAst.block -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt -> (list llbc_statement_pretty) c fmt "" self.statements
+
+and pp_llbc_block (env : fmt_ctx) (fmt : Format.formatter)
+    (x : Generated_LlbcAst.block) : unit =
+  llbc_block_pretty x env fmt
+
+and ullbc_block_pretty :
+    Generated_UllbcAst.block -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  (list ullbc_statement_pretty) c fmt "" self.statements;
+  terminator_pretty self.terminator c fmt;
+  str_pretty ";" c fmt
+
+and pp_ullbc_block (env : fmt_ctx) (fmt : Format.formatter)
+    (x : Generated_UllbcAst.block) : unit =
+  ullbc_block_pretty x env fmt
+
+and body_pretty : body -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  newline c fmt;
+  let x =
+    match self with
+    | UnstructuredBody body ->
+        str_pretty "{" c fmt;
+        gexpr_body_index_vec_ullbc_block_id_ullbc_block_pretty body
+          (increase_indent c fmt) fmt;
+        newline c fmt;
+        str_pretty "}" c fmt
+    | StructuredBody body_1 ->
+        str_pretty "{" c fmt;
+        gexpr_body_llbc_block_pretty body_1 (increase_indent c fmt) fmt;
+        newline c fmt;
+        str_pretty "}" c fmt
+    | TargetDispatchBody targets ->
+        str_pretty "= target_dispatch {" c fmt;
+        join_with (increase_indent c fmt) fmt targets "" (fun c_1 fmt x_2 ->
+            newline c_1 fmt;
+            string_pretty
+              (match x_2 with
+              | x0, x1 -> x0)
+              c_1 fmt;
+            str_pretty " => " c_1 fmt;
+            fun_decl_ref_pretty
+              (match x_2 with
+              | x0, x1 -> x1)
+              c_1 fmt;
+            str_pretty "," c_1 fmt);
+        newline c fmt;
+        str_pretty "}" c fmt
+    | ExternBody (symbol, definition) ->
+        str_pretty "= <extern:" c fmt;
+        string_pretty symbol c fmt;
+        str_pretty ">" c fmt;
+        let x_3 =
+          match definition with
+          | StronglyLinked fun_ ->
+              str_pretty " linked(strong) to " c fmt;
+              fun_decl_ref_pretty fun_ c fmt
+          | WeaklyLinked funs ->
+              str_pretty " linked(weak) to " c fmt;
+              (list fun_decl_ref_pretty) c fmt ", " funs
+          | AllocatorShim fun_1 ->
+              str_pretty " linked(alloc) to " c fmt;
+              fun_decl_ref_pretty fun_1 c fmt
+          | Unlinked -> ()
+        in
+        ()
+    | IntrinsicBody (name, _, fallback, fallback_is_spec) ->
+        str_pretty "= <intrinsic:" c fmt;
+        string_pretty name c fmt;
+        str_pretty ">" c fmt;
+        let x_4 =
+          match fallback with
+          | Some fallback_1 ->
+              str_pretty " with fallback" c fmt;
+              let _ =
+                if fallback_is_spec then str_pretty " (spec)" c fmt else ()
+              in
+              str_pretty " " c fmt;
+              fun_decl_ref_pretty fallback_1 c fmt
+          | _ -> ()
+        in
+        x_4
+    | OpaqueBody -> str_pretty "= <opaque>" c fmt
+    | MissingBody -> str_pretty "= <missing>" c fmt
+    | ErrorBody error ->
+        str_pretty "= error(\"" c fmt;
+        string_pretty error.msg c fmt;
+        str_pretty "\")" c fmt
+  in
+  ()
+
+and pp_body (env : fmt_ctx) (fmt : Format.formatter) (x : body) : unit =
+  body_pretty x env fmt
+
+and call_pretty : call -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  fn_operand_pretty self.func c fmt;
+  str_pretty "(" c fmt;
+  (list operand_pretty) c fmt ", " self.args;
+  str_pretty ")" c fmt
+
+and pp_call (env : fmt_ctx) (fmt : Format.formatter) (x : call) : unit =
+  call_pretty x env fmt
+
+and asm_operand_pretty : asm_operand -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | In (reg, value) ->
+      str_pretty "in(" c fmt;
+      asm_register_pretty reg c fmt;
+      str_pretty ") " c fmt;
+      operand_pretty value c fmt
+  | Out (reg_1, late, place) ->
+      let op = if late then "lateout" else "out" in
+      str_pretty op c fmt;
+      str_pretty "(" c fmt;
+      asm_register_pretty reg_1 c fmt;
+      str_pretty ") " c fmt;
+      let x =
+        match place with
+        | None -> str_pretty "_" c fmt
+        | Some place_1 -> place_pretty place_1 c fmt
+      in
+      ()
+  | InOut (reg_2, late_1, in_value, out_place) ->
+      let op_1 = if late_1 then "inlateout" else "inout" in
+      str_pretty op_1 c fmt;
+      str_pretty "(" c fmt;
+      asm_register_pretty reg_2 c fmt;
+      str_pretty ") " c fmt;
+      operand_pretty in_value c fmt;
+      str_pretty " => " c fmt;
+      let x_1 =
+        match out_place with
+        | None -> str_pretty "_" c fmt
+        | Some place_2 -> place_pretty place_2 c fmt
+      in
+      ()
+  | Const value_1 ->
+      str_pretty "const " c fmt;
+      constant_expr_pretty value_1 c fmt
+  | SymFn value_2 ->
+      str_pretty "sym " c fmt;
+      fn_ptr_pretty value_2 c fmt
+  | SymStatic value_3 ->
+      str_pretty "sym " c fmt;
+      global_decl_ref_pretty value_3 c fmt
+  | Label branch ->
+      str_pretty "label(branch " c fmt;
+      usize_pretty (branch_id_index branch) c fmt;
+      str_pretty ")" c fmt
+
+and pp_asm_operand (env : fmt_ctx) (fmt : Format.formatter) (x : asm_operand) :
+    unit =
+  asm_operand_pretty x env fmt
+
+and inline_asm_pretty : inline_asm -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let mac =
+    match self.kind with
+    | Asm -> "asm"
+    | NakedAsm -> "naked_asm"
+  in
+  let options = self.options in
+  let flags =
+    Fun.id
+      ((fun xs f -> List.filter f xs)
+         (Fun.id
+            [
+              (options.pure, "pure");
+              (options.nomem, "nomem");
+              (options.readonly, "readonly");
+              (options.preserves_flags, "preserves_flags");
+              (options.noreturn, "noreturn");
+              (options.nostack, "nostack");
+              (options.att_syntax, "att_syntax");
+              (options.may_unwind, "may_unwind");
+            ])
+         (fun x_1 ->
+           match x_1 with
+           | x0, x1 -> x0))
+  in
+  str_pretty mac c fmt;
+  str_pretty "!(" c fmt;
+  string_pretty (asm_template self.template) c fmt;
+  join_with c fmt self.operands "" (fun c_1 fmt operand ->
+      str_pretty ", " c_1 fmt;
+      asm_operand_pretty operand c_1 fmt);
+  let _ =
+    if List.is_empty flags then ()
+    else (
+      str_pretty ", options(" c fmt;
+      join_with c fmt flags ", " (fun c_2 fmt x_4 ->
+          (ref_pretty str_pretty)
+            (match x_4 with
+            | x0, x1 -> x1)
+            c_2 fmt);
+      str_pretty ")" c fmt)
+  in
+  str_pretty ")" c fmt
+
+and pp_inline_asm (env : fmt_ctx) (fmt : Format.formatter) (x : inline_asm) :
+    unit =
+  inline_asm_pretty x env fmt
 
 and unsizing_metadata_pretty :
     unsizing_metadata -> fmt_ctx -> Format.formatter -> unit =
@@ -335,6 +613,20 @@ and pp_float_value (env : fmt_ctx) (fmt : Format.formatter) (x : float_value) :
     unit =
   float_value_pretty x env fmt
 
+and fn_operand_pretty : fn_operand -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | FnOpRegular x -> fn_ptr_pretty x c fmt
+  | FnOpDynamic (op, regions) ->
+      str_pretty "(" c fmt;
+      operand_pretty op c fmt;
+      str_pretty ")" c fmt;
+      region_args_pretty regions c fmt
+
+and pp_fn_operand (env : fmt_ctx) (fmt : Format.formatter) (x : fn_operand) :
+    unit =
+  fn_operand_pretty x env fmt
+
 and fn_ptr_pretty : fn_ptr -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
   let x = self.kind in
@@ -446,6 +738,59 @@ and region_args_pretty : region_args -> fmt_ctx -> Format.formatter -> unit =
 and pp_region_args (env : fmt_ctx) (fmt : Format.formatter) (x : region_args) :
     unit =
   region_args_pretty x env fmt
+
+and gexpr_body_llbc_block_pretty :
+    Generated_LlbcAst.block gexpr_body -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  gexpr_body_pretty_with self c fmt (fun c_1 fmt body ->
+      str_pretty "\n" c_1 fmt;
+      llbc_block_pretty body c_1 fmt)
+
+and pp_gexpr_body_llbc_block (env : fmt_ctx) (fmt : Format.formatter)
+    (x : Generated_LlbcAst.block gexpr_body) : unit =
+  gexpr_body_llbc_block_pretty x env fmt
+
+and gexpr_body_index_vec_ullbc_block_id_ullbc_block_pretty :
+    Generated_UllbcAst.block list gexpr_body ->
+    fmt_ctx ->
+    Format.formatter ->
+    unit =
+ fun self c fmt ->
+  gexpr_body_pretty_with self c fmt (fun c_1 fmt body ->
+      join_with c_1 fmt
+        ((let module I = IdxPrims (Generated_UllbcAst.BlockId) in
+         I.iter_enumerated)
+           body)
+        ""
+        (fun c_2 fmt x_2 ->
+          let block =
+            match x_2 with
+            | x0, x1 -> x1
+          in
+          let kind =
+            match block.kind with
+            | Regular -> ""
+            | Cleanup -> " (cleanup)"
+            | Terminate -> " (terminate)"
+          in
+          str_pretty "\n" c_2 fmt;
+          newline c_2 fmt;
+          str_pretty "bb" c_2 fmt;
+          usize_pretty
+            (ullbc_block_id_index
+               (match x_2 with
+               | x0, x1 -> x0))
+            c_2 fmt;
+          str_pretty kind c_2 fmt;
+          str_pretty ": {" c_2 fmt;
+          ullbc_block_pretty block (increase_indent c_2 fmt) fmt;
+          newline c_2 fmt;
+          str_pretty "}" c_2 fmt))
+
+and pp_gexpr_body_index_vec_ullbc_block_id_ullbc_block (env : fmt_ctx)
+    (fmt : Format.formatter) (x : Generated_UllbcAst.block list gexpr_body) :
+    unit =
+  gexpr_body_index_vec_ullbc_block_id_ullbc_block_pretty x env fmt
 
 and global_decl_id_pretty :
     global_decl_id -> fmt_ctx -> Format.formatter -> unit =
@@ -1204,6 +1549,531 @@ and pp_integer_value (env : fmt_ctx) (fmt : Format.formatter)
     (x : integer_value) : unit =
   integer_value_pretty x env fmt
 
+and place_type_constraint_pretty :
+    place_type_constraint -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let relation =
+    match self.variance with
+    | Covariant -> ":<"
+    | Invariant -> ":="
+    | Contravariant -> ":>"
+    | Bivariant -> failwith "unreachable"
+    | VaUnknown -> failwith "unreachable"
+  in
+  place_pretty self.place c fmt;
+  str_pretty " " c fmt;
+  str_pretty relation c fmt;
+  str_pretty " " c fmt;
+  ty_pretty self.ty c fmt
+
+and pp_place_type_constraint (env : fmt_ctx) (fmt : Format.formatter)
+    (x : place_type_constraint) : unit =
+  place_type_constraint_pretty x env fmt
+
+and borrowck_statement_pretty :
+    borrowck_statement -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | FakeRead x ->
+      str_pretty "fake_read(" c fmt;
+      place_pretty x c fmt;
+      str_pretty ")" c fmt
+  | SetType constraint_ ->
+      str_pretty "set " c fmt;
+      place_type_constraint_pretty constraint_ c fmt
+  | SetOutlives pred ->
+      str_pretty "set " c fmt;
+      outlives_pred_pretty pred c fmt
+
+and pp_borrowck_statement (env : fmt_ctx) (fmt : Format.formatter)
+    (x : borrowck_statement) : unit =
+  borrowck_statement_pretty x env fmt
+
+and ullbc_statement_pretty :
+    Generated_UllbcAst.statement -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let k =
+   fun () ->
+    join_with c fmt self.comments_before "" (fun c_1 fmt line ->
+        newline c_1 fmt;
+        str_pretty "// " c_1 fmt;
+        string_pretty line c_1 fmt);
+    safety_comment c fmt self;
+    newline c fmt;
+    let x_1 = self.kind in
+    let x_2 =
+      match x_1 with
+      | Assign (place, rvalue) ->
+          place_pretty place c fmt;
+          str_pretty " = " c fmt;
+          rvalue_pretty rvalue c fmt
+      | SetDiscriminant (place_1, variant_id) ->
+          str_pretty "@discriminant(" c fmt;
+          place_pretty place_1 c fmt;
+          str_pretty ") = " c fmt;
+          variant_id_pretty variant_id c fmt
+      | StorageLive var_id ->
+          str_pretty "storage_live(" c fmt;
+          local_id_pretty var_id c fmt;
+          str_pretty ")" c fmt
+      | StorageDead var_id_1 ->
+          str_pretty "storage_dead(" c fmt;
+          local_id_pretty var_id_1 c fmt;
+          str_pretty ")" c fmt
+      | PlaceMention place_2 ->
+          str_pretty "_ = " c fmt;
+          place_pretty place_2 c fmt
+      | Borrowck statement -> borrowck_statement_pretty statement c fmt
+      | Assert (assert_, on_failure) ->
+          assertion_pretty assert_ c fmt;
+          str_pretty " else " c fmt;
+          let x_3 =
+            match on_failure with
+            | AbortPanic ->
+                str_pretty "panic(" c fmt;
+                call_pretty assert_.call c fmt;
+                str_pretty ")" c fmt
+            | _ -> abort_kind_pretty on_failure c fmt
+          in
+          ()
+      | Nop -> str_pretty "nop" c fmt
+    in
+    str_pretty ";" c fmt
+  in
+  if hide_storage_statements c then
+    if ullbc_statement_kind_is_storage_live self.kind then ()
+    else if ullbc_statement_kind_is_storage_dead self.kind then ()
+    else k ()
+  else k ()
+
+and pp_ullbc_statement (env : fmt_ctx) (fmt : Format.formatter)
+    (x : Generated_UllbcAst.statement) : unit =
+  ullbc_statement_pretty x env fmt
+
+and llbc_statement_pretty :
+    Generated_LlbcAst.statement -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let comments =
+   fun c_1 fmt ->
+    join_with c_1 fmt self.comments_before "" (fun c_2 fmt line ->
+        newline c_2 fmt;
+        str_pretty "// " c_2 fmt;
+        string_pretty line c_2 fmt)
+  in
+  let k =
+   fun () ->
+    let x_2 =
+      if llbc_statement_kind_is_nop self.kind then comments c fmt
+      else (
+        comments c fmt;
+        safety_comment c fmt self;
+        newline c fmt;
+        let x_3 = self.kind in
+        let x_5 =
+          match x_3 with
+          | Assign (place, rvalue) ->
+              place_pretty place c fmt;
+              str_pretty " = " c fmt;
+              rvalue_pretty rvalue c fmt
+          | SetDiscriminant (place_1, variant_id) ->
+              str_pretty "@discriminant(" c fmt;
+              place_pretty place_1 c fmt;
+              str_pretty ") = " c fmt;
+              variant_id_pretty variant_id c fmt
+          | StorageLive var_id ->
+              str_pretty "storage_live(" c fmt;
+              local_id_pretty var_id c fmt;
+              str_pretty ")" c fmt
+          | StorageDead var_id_1 ->
+              str_pretty "storage_dead(" c fmt;
+              local_id_pretty var_id_1 c fmt;
+              str_pretty ")" c fmt
+          | PlaceMention place_2 ->
+              str_pretty "_ = " c fmt;
+              place_pretty place_2 c fmt
+          | Borrowck statement -> borrowck_statement_pretty statement c fmt
+          | Drop (place_3, fn_ptr, kind, on_unwind) ->
+              let kind_1 =
+                match kind with
+                | Precise -> "drop"
+                | Conditional -> "conditional_drop"
+              in
+              str_pretty kind_1 c fmt;
+              str_pretty "[" c fmt;
+              fn_ptr_pretty fn_ptr c fmt;
+              str_pretty "] " c fmt;
+              place_pretty place_3 c fmt;
+              unwind_block c fmt on_unwind
+          | DropEmptyBox (place_4, on_unwind_1) ->
+              str_pretty "drop_empty_box " c fmt;
+              place_pretty place_4 c fmt;
+              unwind_block c fmt on_unwind_1
+          | Assert (assert_, on_failure, on_unwind_2) ->
+              assertion_pretty assert_ c fmt;
+              str_pretty " else " c fmt;
+              let x_6 =
+                match on_failure with
+                | AbortPanic ->
+                    str_pretty "panic(" c fmt;
+                    call_pretty assert_.call c fmt;
+                    str_pretty ")" c fmt
+                | _ -> abort_kind_pretty on_failure c fmt
+              in
+              unwind_block c fmt on_unwind_2
+          | InlineAsm (asm, fallthrough, labels, on_unwind_3) ->
+              inline_asm_pretty asm c fmt;
+              let _ =
+                if option_is_some fallthrough then (
+                  str_pretty " {" c fmt;
+                  let x_13 = increase_indent c fmt in
+                  let _ =
+                    match fallthrough with
+                    | Some target_1 ->
+                        newline x_13 fmt;
+                        str_pretty "fallthrough => {" x_13 fmt;
+                        let x_14 = increase_indent x_13 fmt in
+                        llbc_block_pretty target_1 x_14 fmt;
+                        newline x_13 fmt;
+                        str_pretty "}" x_13 fmt
+                    | _ -> ()
+                  in
+                  let x_15 =
+                    (let module I = IdxPrims (BranchId) in
+                    I.iter_enumerated)
+                      labels
+                  in
+                  let x_18 =
+                   fun c_4 fmt x_17 ->
+                    newline c_4 fmt;
+                    str_pretty "label " c_4 fmt;
+                    usize_pretty
+                      (branch_id_index
+                         (match x_17 with
+                         | x0, x1 -> x0))
+                      c_4 fmt;
+                    str_pretty " => {" c_4 fmt;
+                    llbc_block_pretty
+                      (match x_17 with
+                      | x0, x1 -> x1)
+                      (increase_indent c_4 fmt) fmt;
+                    newline c_4 fmt;
+                    str_pretty "}" c_4 fmt
+                  in
+                  join_with x_13 fmt x_15 "" x_18;
+                  newline c fmt;
+                  str_pretty "}" c fmt)
+                else if List.is_empty labels then ()
+                else (
+                  str_pretty " {" c fmt;
+                  let x_7 = increase_indent c fmt in
+                  let _ =
+                    match fallthrough with
+                    | Some target ->
+                        newline x_7 fmt;
+                        str_pretty "fallthrough => {" x_7 fmt;
+                        let x_8 = increase_indent x_7 fmt in
+                        llbc_block_pretty target x_8 fmt;
+                        newline x_7 fmt;
+                        str_pretty "}" x_7 fmt
+                    | _ -> ()
+                  in
+                  let x_9 =
+                    (let module I = IdxPrims (BranchId) in
+                    I.iter_enumerated)
+                      labels
+                  in
+                  let x_12 =
+                   fun c_3 fmt x_11 ->
+                    newline c_3 fmt;
+                    str_pretty "label " c_3 fmt;
+                    usize_pretty
+                      (branch_id_index
+                         (match x_11 with
+                         | x0, x1 -> x0))
+                      c_3 fmt;
+                    str_pretty " => {" c_3 fmt;
+                    llbc_block_pretty
+                      (match x_11 with
+                      | x0, x1 -> x1)
+                      (increase_indent c_3 fmt) fmt;
+                    newline c_3 fmt;
+                    str_pretty "}" c_3 fmt
+                  in
+                  join_with x_7 fmt x_9 "" x_12;
+                  newline c fmt;
+                  str_pretty "}" c fmt)
+              in
+              unwind_block c fmt on_unwind_3
+          | Call (call, dest, on_unwind_4) ->
+              place_pretty dest c fmt;
+              str_pretty " = " c fmt;
+              call_pretty call c fmt;
+              unwind_block c fmt on_unwind_4
+          | Switch (data, branches) ->
+              let x_19 = data.scrutinee in
+              let x_20 =
+                match x_19 with
+                | SwitchValue discr -> (
+                    let x_21 = as_if data in
+                    match x_21 with
+                    | Some x_22 ->
+                        str_pretty "if " c fmt;
+                        operand_pretty discr c fmt;
+                        str_pretty " {" c fmt;
+                        llbc_block_pretty
+                          ((let module I = IdxPrims (BranchId) in
+                           I.list_index)
+                             branches
+                             (match x_22 with
+                             | x0, x1 -> x0))
+                          (increase_indent c fmt) fmt;
+                        newline c fmt;
+                        str_pretty "} else {" c fmt;
+                        llbc_block_pretty
+                          ((let module I = IdxPrims (BranchId) in
+                           I.list_index)
+                             branches
+                             (match x_22 with
+                             | x0, x1 -> x1))
+                          (increase_indent c fmt) fmt;
+                        newline c fmt;
+                        str_pretty "}" c fmt
+                    | _ ->
+                        str_pretty "switch " c fmt;
+                        operand_pretty discr c fmt;
+                        str_pretty " {" c fmt;
+                        let c_5 = increase_indent c fmt in
+                        switch_arms c_5 fmt data branches (fun c_6 fmt value ->
+                            constant_expr_pretty value c_6 fmt);
+                        newline c fmt;
+                        str_pretty "}" c fmt)
+                | SwitchDiscriminant discr_1 ->
+                    str_pretty "match " c fmt;
+                    place_pretty discr_1 c fmt;
+                    str_pretty " {" c fmt;
+                    let c_7 = increase_indent c fmt in
+                    switch_arms c_7 fmt data branches (fun c_8 fmt value_1 ->
+                        constant_expr_format_as_match_pattern value_1 c_8 fmt);
+                    newline c fmt;
+                    str_pretty "}" c fmt
+              in
+              x_20
+          | Loop body ->
+              str_pretty "loop {" c fmt;
+              llbc_block_pretty body (increase_indent c fmt) fmt;
+              newline c fmt;
+              str_pretty "}" c fmt
+          | Break index ->
+              str_pretty "break " c fmt;
+              usize_pretty index c fmt
+          | Continue index_1 ->
+              str_pretty "continue " c fmt;
+              usize_pretty index_1 c fmt
+          | Panic (call_1, on_unwind_5) ->
+              str_pretty "panic(" c fmt;
+              call_pretty call_1 c fmt;
+              str_pretty ")" c fmt;
+              unwind_block c fmt on_unwind_5
+          | UnwindTerminate (reason, _) ->
+              abort_kind_pretty (AbortUnwindTerminate reason) c fmt
+          | UnwindResume -> str_pretty "unwind_continue" c fmt
+          | Return -> str_pretty "return" c fmt
+          | UndefinedBehavior -> abort_kind_pretty AbortUndefinedBehavior c fmt
+          | Nop -> failwith "unreachable"
+        in
+        ())
+    in
+    x_2
+  in
+  if hide_storage_statements c then
+    if llbc_statement_kind_is_storage_live self.kind then ()
+    else if llbc_statement_kind_is_storage_dead self.kind then ()
+    else k ()
+  else k ()
+
+and pp_llbc_statement (env : fmt_ctx) (fmt : Format.formatter)
+    (x : Generated_LlbcAst.statement) : unit =
+  llbc_statement_pretty x env fmt
+
+and switch_scrutinee_pretty :
+    switch_scrutinee -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | SwitchValue x -> operand_pretty x c fmt
+  | SwitchDiscriminant place -> place_pretty place c fmt
+
+and pp_switch_scrutinee (env : fmt_ctx) (fmt : Format.formatter)
+    (x : switch_scrutinee) : unit =
+  switch_scrutinee_pretty x env fmt
+
+and terminator_pretty : terminator -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  join_with c fmt self.comments_before "" (fun c_4 fmt line ->
+      newline c_4 fmt;
+      str_pretty "// " c_4 fmt;
+      string_pretty line c_4 fmt);
+  safety_comment c fmt self;
+  newline c fmt;
+  let f =
+   fun c_1 fmt ->
+    let x_1 = self.kind in
+    match x_1 with
+    | Goto target ->
+        str_pretty "goto bb" c_1 fmt;
+        ullbc_block_id_pretty target c_1 fmt
+    | Switch (data, branches) ->
+        let x_3 = as_if data in
+        let x_5 =
+          match x_3 with
+          | Some x_4 ->
+              str_pretty "if " c_1 fmt;
+              switch_scrutinee_pretty data.scrutinee c_1 fmt;
+              str_pretty " -> bb" c_1 fmt;
+              ullbc_block_id_pretty
+                ((let module I = IdxPrims (BranchId) in
+                 I.list_index)
+                   branches
+                   (match x_4 with
+                   | x0, x1 -> x0))
+                c_1 fmt;
+              str_pretty " else -> bb" c_1 fmt;
+              ullbc_block_id_pretty
+                ((let module I = IdxPrims (BranchId) in
+                 I.list_index)
+                   branches
+                   (match x_4 with
+                   | x0, x1 -> x1))
+                c_1 fmt
+          | _ -> (
+              let x_6 = data.scrutinee in
+              let x_7 =
+                match x_6 with
+                | SwitchValue discr ->
+                    str_pretty "switch " c_1 fmt;
+                    operand_pretty discr c_1 fmt
+                | SwitchDiscriminant place_2 ->
+                    str_pretty "match " c_1 fmt;
+                    place_pretty place_2 c_1 fmt
+              in
+              str_pretty " -> " c_1 fmt;
+              join_with c_1 fmt data.branches ", " (fun c_2 fmt x_9 ->
+                  constant_expr_format_as_match_pattern
+                    (match x_9 with
+                    | x0, x1 -> x0)
+                    c_2 fmt;
+                  str_pretty ": bb" c_2 fmt;
+                  ullbc_block_id_pretty
+                    ((let module I = IdxPrims (BranchId) in
+                     I.list_index)
+                       branches
+                       (match x_9 with
+                       | x0, x1 -> x1))
+                    c_2 fmt);
+              match data.fallback with
+              | Some branch_id ->
+                  let _ =
+                    if List.is_empty data.branches then ()
+                    else str_pretty ", " c_1 fmt
+                  in
+                  str_pretty "otherwise: bb" c_1 fmt;
+                  ullbc_block_id_pretty
+                    ((let module I = IdxPrims (BranchId) in
+                     I.list_index)
+                       branches branch_id)
+                    c_1 fmt
+              | _ -> ())
+        in
+        x_5
+    | Call (call, dest, target_1, on_unwind) ->
+        place_pretty dest c_1 fmt;
+        str_pretty " = " c_1 fmt;
+        call_pretty call c_1 fmt;
+        str_pretty " -> bb" c_1 fmt;
+        ullbc_block_id_pretty target_1 c_1 fmt;
+        str_pretty " (unwind: bb" c_1 fmt;
+        ullbc_block_id_pretty on_unwind c_1 fmt;
+        str_pretty ")" c_1 fmt
+    | Drop (kind, place, fn_ptr, target_2, on_unwind_1) ->
+        let kind_1 =
+          match kind with
+          | Precise -> "drop"
+          | Conditional -> "conditional_drop"
+        in
+        str_pretty kind_1 c_1 fmt;
+        str_pretty "[" c_1 fmt;
+        fn_ptr_pretty fn_ptr c_1 fmt;
+        str_pretty "] " c_1 fmt;
+        place_pretty place c_1 fmt;
+        str_pretty " -> bb" c_1 fmt;
+        ullbc_block_id_pretty target_2 c_1 fmt;
+        str_pretty " (unwind: bb" c_1 fmt;
+        ullbc_block_id_pretty on_unwind_1 c_1 fmt;
+        str_pretty ")" c_1 fmt
+    | DropEmptyBox (place_1, target_3, on_unwind_2) ->
+        str_pretty "drop_empty_box " c_1 fmt;
+        place_pretty place_1 c_1 fmt;
+        str_pretty " -> bb" c_1 fmt;
+        ullbc_block_id_pretty target_3 c_1 fmt;
+        str_pretty " (unwind: bb" c_1 fmt;
+        ullbc_block_id_pretty on_unwind_2 c_1 fmt;
+        str_pretty ")" c_1 fmt
+    | InlineAsm (asm, fallthrough, labels, on_unwind_3) ->
+        inline_asm_pretty asm c_1 fmt;
+        str_pretty " -> " c_1 fmt;
+        let _ =
+          match fallthrough with
+          | Some target_5 ->
+              str_pretty "fallthrough: bb" c_1 fmt;
+              ullbc_block_id_pretty target_5 c_1 fmt;
+              str_pretty ", " c_1 fmt
+          | _ -> ()
+        in
+        join_with c_1 fmt
+          ((let module I = IdxPrims (BranchId) in
+           I.iter_enumerated)
+             labels)
+          ""
+          (fun c_3 fmt x_12 ->
+            str_pretty "label " c_3 fmt;
+            usize_pretty
+              (branch_id_index
+                 (match x_12 with
+                 | x0, x1 -> x0))
+              c_3 fmt;
+            str_pretty ": bb" c_3 fmt;
+            ullbc_block_id_pretty
+              (match x_12 with
+              | x0, x1 -> x1)
+              c_3 fmt;
+            str_pretty ", " c_3 fmt);
+        str_pretty "unwind: bb" c_1 fmt;
+        ullbc_block_id_pretty on_unwind_3 c_1 fmt
+    | TAssert (assert_, target_4, on_unwind_4) ->
+        str_pretty "assert " c_1 fmt;
+        assertion_pretty assert_ c_1 fmt;
+        str_pretty " -> bb" c_1 fmt;
+        ullbc_block_id_pretty target_4 c_1 fmt;
+        str_pretty " (unwind: bb" c_1 fmt;
+        ullbc_block_id_pretty on_unwind_4 c_1 fmt;
+        str_pretty ")" c_1 fmt
+    | Panic (call_1, on_unwind_5) ->
+        str_pretty "panic(" c_1 fmt;
+        call_pretty call_1 c_1 fmt;
+        str_pretty ") -> (unwind: bb" c_1 fmt;
+        ullbc_block_id_pretty on_unwind_5 c_1 fmt;
+        str_pretty ")" c_1 fmt
+    | UnwindTerminate (reason, _) ->
+        abort_kind_pretty (AbortUnwindTerminate reason) c_1 fmt
+    | UnwindResume -> str_pretty "unwind_continue" c_1 fmt
+    | Return -> str_pretty "return" c_1 fmt
+    | UndefinedBehavior -> abort_kind_pretty AbortUndefinedBehavior c_1 fmt
+  in
+  f c fmt
+
+and pp_terminator (env : fmt_ctx) (fmt : Format.formatter) (x : terminator) :
+    unit =
+  terminator_pretty x env fmt
+
 and trait_decl_id_pretty : trait_decl_id -> fmt_ctx -> Format.formatter -> unit
     =
  fun self c fmt -> item_id_pretty (IdTraitDecl self) c fmt
@@ -1530,9 +2400,7 @@ and fmt_ctx_method_name :
       | Some names -> (
           let x_2 =
             (let module I = IdxPrims (TraitMethodId) in
-            I.(
-              let module I = IdxPrims (TraitMethodId) in
-              I.index_vec_get))
+            I.index_vec_get)
               names.methods method_id
           in
           match x_2 with
@@ -1593,6 +2461,54 @@ and generic_args_pretty_explicits :
 
 and generic_args_has_implicits : generic_args -> bool =
  fun self -> not (List.is_empty self.trait_refs)
+
+and gexpr_body_pretty_with :
+    'a0.
+    'a0 gexpr_body ->
+    fmt_ctx ->
+    Format.formatter ->
+    (fmt_ctx -> Format.formatter -> 'a0 -> unit) ->
+    unit =
+ fun self c fmt pretty_body ->
+  let c_1 = set_locals c fmt self.locals in
+  join_with c_1 fmt self.locals.locals "" (fun c_2 fmt v ->
+      newline c_2 fmt;
+      str_pretty "let " c_2 fmt;
+      let _ = if v.is_mutable then str_pretty "mut " c_2 fmt else () in
+      local_id_pretty v.index c_2 fmt;
+      str_pretty ": " c_2 fmt;
+      ty_pretty v.local_ty c_2 fmt;
+      str_pretty "; // " c_2 fmt;
+      let _ =
+        if local_id_is_zero v.index then str_pretty "return" c_2 fmt
+        else
+          let _ =
+            if locals_is_return_or_arg self.locals v.index then (
+              str_pretty "arg #" c_2 fmt;
+              usize_pretty (local_id_index v.index) c_2 fmt)
+            else
+              let _ =
+                if option_is_some v.name then str_pretty "local" c_2 fmt
+                else str_pretty "anonymous local" c_2 fmt
+              in
+              ()
+          in
+          ()
+      in
+      let x_1 = v.drop_flag_for in
+      let _ =
+        match x_1 with
+        | Some place ->
+            str_pretty "; drop flag for " c_2 fmt;
+            place_pretty place c_2 fmt
+        | _ -> ()
+      in
+      join_with c_2 fmt v.borrowck_constraints "" (fun c_3 fmt constraint_ ->
+          newline c_3 fmt;
+          str_pretty "    where " c_3 fmt;
+          place_type_constraint_pretty constraint_ c_3 fmt;
+          str_pretty ";" c_3 fmt));
+  pretty_body c_1 fmt self.body
 
 and builtin_path_elem_is_rust_name : builtin_path_elem -> bool =
  fun self ->
@@ -1713,9 +2629,7 @@ and fmt_ctx_assoc_const_name :
       | Some names -> (
           let x_2 =
             (let module I = IdxPrims (AssocConstId) in
-            I.(
-              let module I = IdxPrims (AssocConstId) in
-              I.index_vec_get))
+            I.index_vec_get)
               names.consts const_id
           in
           match x_2 with
@@ -1843,6 +2757,127 @@ and operand_ty : operand -> ty =
   in
   x_1
 
+and ullbc_statement_kind_is_storage_live :
+    Generated_UllbcAst.statement_kind -> bool =
+ fun self ->
+  match self with
+  | StorageLive _ -> true
+  | _ -> false
+
+and ullbc_statement_kind_is_storage_dead :
+    Generated_UllbcAst.statement_kind -> bool =
+ fun self ->
+  match self with
+  | StorageDead _ -> true
+  | _ -> false
+
+and llbc_statement_kind_is_storage_live :
+    Generated_LlbcAst.statement_kind -> bool =
+ fun self ->
+  match self with
+  | StorageLive _ -> true
+  | _ -> false
+
+and llbc_statement_kind_is_nop : Generated_LlbcAst.statement_kind -> bool =
+ fun self ->
+  match self with
+  | Nop -> true
+  | _ -> false
+
+and llbc_statement_kind_is_storage_dead :
+    Generated_LlbcAst.statement_kind -> bool =
+ fun self ->
+  match self with
+  | StorageDead _ -> true
+  | _ -> false
+
+and option_is_some : 'a0. 'a0 option -> bool =
+ fun self ->
+  (match self with
+  | None -> 0
+  | Some _ -> 1)
+  = 1
+
+and unwind_block :
+    fmt_ctx -> Format.formatter -> Generated_LlbcAst.block -> unit =
+ fun c fmt on_unwind ->
+  let x_1 =
+    (function
+      | x :: xs -> Some (x, xs)
+      | [] -> None)
+      (lines (reset_indent c fmt) (fun c_1 fmt ->
+           llbc_block_pretty on_unwind c_1 fmt))
+  in
+  let x_3 =
+    match x_1 with
+    | Some x_2 ->
+        newline c fmt;
+        str_pretty "↳⚡ " c fmt;
+        string_pretty
+          (match x_2 with
+          | x0, x1 -> x0)
+          c fmt;
+        join_with c fmt
+          (match x_2 with
+          | x0, x1 -> x1)
+          ""
+          (fun c_2 fmt line ->
+            newline c_2 fmt;
+            str_pretty "    " c_2 fmt;
+            string_pretty line c_2 fmt)
+    | _ -> ()
+  in
+  x_3
+
+and switch_arms :
+    fmt_ctx ->
+    Format.formatter ->
+    switch_data ->
+    Generated_LlbcAst.block list ->
+    (fmt_ctx -> Format.formatter -> constant_expr -> unit) ->
+    unit =
+ fun c fmt data branches pretty_case ->
+  join_with c fmt
+    ((let module I = IdxPrims (BranchId) in
+     I.iter_enumerated)
+       branches)
+    ""
+    (fun c_1 fmt x_1 ->
+      let branch_id =
+        match x_1 with
+        | x0, x1 -> x0
+      in
+      let cases =
+        Fun.id
+          ((fun xs f -> List.filter f xs) (Fun.id data.branches) (fun x_3 ->
+               (match x_3 with
+               | x0, x1 -> x1)
+               = branch_id))
+      in
+      newline c_1 fmt;
+      join_with c_1 fmt cases " | " (fun c_2 fmt x_5 ->
+          pretty_case c_2 fmt
+            (match x_5 with
+            | x0, x1 -> x0));
+      let _ =
+        if data.fallback = Some branch_id then
+          let x_7 = List.is_empty cases in
+          let _ = if x_7 then () else str_pretty " | " c_1 fmt in
+          str_pretty "_" c_1 fmt
+        else if List.is_empty cases then
+          let x_6 = List.is_empty cases in
+          let _ = if x_6 then () else str_pretty " | " c_1 fmt in
+          str_pretty "_" c_1 fmt
+        else ()
+      in
+      str_pretty " => {" c_1 fmt;
+      llbc_block_pretty
+        (match x_1 with
+        | x0, x1 -> x1)
+        (increase_indent c_1 fmt) fmt;
+      newline c_1 fmt;
+      str_pretty "}," c_1 fmt)
+
 and trait_clause_id_format_as_implied :
     trait_clause_id -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -1870,9 +2905,7 @@ and fmt_ctx_assoc_type_name :
       | Some names -> (
           let x_2 =
             (let module I = IdxPrims (AssocTypeId) in
-            I.(
-              let module I = IdxPrims (AssocTypeId) in
-              I.index_vec_get))
+            I.index_vec_get)
               names.types type_id
           in
           match x_2 with
@@ -1951,9 +2984,7 @@ and vtable_field_name :
                   | Some val_2 -> (
                       let x_12 =
                         (let module I = IdxPrims (FieldId) in
-                        I.(
-                          let module I = IdxPrims (FieldId) in
-                          I.index_vec_get))
+                        I.index_vec_get)
                           fields
                           (match val_2 with
                           | x0, x1 -> x0)
@@ -2010,6 +3041,17 @@ and option_unwrap_or : 'a0. 'a0 option -> 'a0 -> 'a0 =
   | None -> default
   | Some x -> x
 
+and constant_expr_format_as_match_pattern :
+    constant_expr -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x = constant_expr_kind self in
+  match x with
+  | CDiscriminant (x_1, x_2) -> fmt_ctx_enum_variant c fmt x_1.id x_2
+  | _ -> constant_expr_pretty self c fmt
+
+and locals_is_return_or_arg : locals -> local_id -> bool =
+ fun self lid -> local_id_index lid <= self.arg_count
+
 and trait_ref_dyn_clause_id : trait_ref -> trait_clause_id =
  fun self ->
   let x = self.kind in
@@ -2036,6 +3078,7 @@ and trait_ref_dyn_clause_path : trait_ref -> fmt_ctx -> Format.formatter -> unit
 
 and assoc_const_id_index (id : assoc_const_id) : int = AssocConstId.to_int id
 and assoc_type_id_index (id : assoc_type_id) : int = AssocTypeId.to_int id
+and branch_id_index (id : branch_id) : int = BranchId.to_int id
 and disambiguator_index (id : disambiguator) : int = Disambiguator.to_int id
 
 and disambiguator_is_zero (id : disambiguator) : bool =
@@ -2045,10 +3088,16 @@ and field_id_index (id : field_id) : int = FieldId.to_int id
 and field_id_new (i : int) : field_id = FieldId.of_int i
 and fun_decl_id_index (id : fun_decl_id) : int = FunDeclId.to_int id
 and global_decl_id_index (id : global_decl_id) : int = GlobalDeclId.to_int id
+and local_id_index (id : local_id) : int = LocalId.to_int id
+and local_id_is_zero (id : local_id) : bool = LocalId.to_int id = 0
 and region_id_index (id : region_id) : int = RegionId.to_int id
 and trait_clause_id_index (id : trait_clause_id) : int = TraitClauseId.to_int id
 and trait_decl_id_index (id : trait_decl_id) : int = TraitDeclId.to_int id
 and trait_impl_id_index (id : trait_impl_id) : int = TraitImplId.to_int id
 and trait_method_id_index (id : trait_method_id) : int = TraitMethodId.to_int id
 and type_decl_id_index (id : type_decl_id) : int = TypeDeclId.to_int id
+
+and ullbc_block_id_index (id : Generated_UllbcAst.block_id) : int =
+  Generated_UllbcAst.BlockId.to_int id
+
 and variant_id_index (id : variant_id) : int = VariantId.to_int id

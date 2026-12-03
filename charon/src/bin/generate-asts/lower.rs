@@ -18,6 +18,9 @@ pub const PRINTER_PRIMS: &[&str] = &[
     "charon_lib::pretty::print::prim",
     "charon_lib::pretty::formatter",
     "{impl index_vec::Idx for _}",
+    "charon_lib::ast::bodies::_::as_if",
+    "charon_lib::ast::bodies::_::index",
+    "charon_lib::ast::bodies::unstructured::_::index",
     "charon_lib::ast::bodies::values::_::kind",
     "charon_lib::ast::bodies::values::_::to_bits",
     "charon_lib::ast::bodies::values::_::ty",
@@ -590,9 +593,15 @@ impl<'a> BodyCtx<'a> {
                 ir::Expr::BinOp(*op, Box::new(self.operand(a)?), Box::new(self.operand(b)?))
             }
             Rvalue::UnaryOp(UnOp::Not, op) => ir::Expr::Not(Box::new(self.operand(op)?)),
-            Rvalue::UnaryOp(UnOp::Cast(CastKind::Scalar(_) | CastKind::FnDefToFnPtr), op) => {
-                self.operand(op)?
-            }
+            // Arrays and slices are both lists.
+            Rvalue::UnaryOp(
+                UnOp::Cast(
+                    CastKind::Scalar(_)
+                    | CastKind::FnDefToFnPtr
+                    | CastKind::Unsize(_, UnsizingMetadata::Length(_), _),
+                ),
+                op,
+            ) => self.operand(op)?,
             Rvalue::Aggregate(AggregateKind::Adt(tref, variant, None), ops) => {
                 let ops = ops
                     .iter()
@@ -727,12 +736,17 @@ impl<'a> BodyCtx<'a> {
                 args.push(ir::Expr::Var(FORMATTER.to_string()));
             }
         }
-        // A call to a closure parameter takes the tuple of its arguments.
-        if let FnPtrKind::Trait(tref, _) = fn_ptr.kind.as_ref()
-            && let TraitRefKind::Clause(..) = &tref.kind
-            && is_fn_trait(self.krate, tref.trait_id())
-        {
-            let (Some(tuple), Some(ir::Expr::Var(f))) = (args.pop(), args.pop()) else {
+        // A call to a closure takes the tuple of its arguments.
+        let is_closure_call = match fn_ptr.kind.as_ref() {
+            FnPtrKind::Trait(tref, _) => {
+                matches!(tref.kind, TraitRefKind::Clause(..))
+                    && is_fn_trait(self.krate, tref.trait_id())
+            }
+            FnPtrKind::Fun(id) => matches!(&self.krate.fun_decls[*id].src,
+                FunSource::TraitImpl { trait_ref, .. } if is_fn_trait(self.krate, trait_ref.id)),
+        };
+        if is_closure_call {
+            let (Some(tuple), Some(f)) = (args.pop(), args.pop()) else {
                 bail!("unsupported closure call")
             };
             let tys = &call.args[1].ty().as_adt().unwrap().generics.types;
@@ -750,7 +764,15 @@ impl<'a> BodyCtx<'a> {
                     args.push(ir::Expr::Var(FORMATTER.to_string()));
                 }
             }
-            return Ok(ir::Expr::Call(ir::Callee::Var(f), args));
+            return Ok(match f {
+                ir::Expr::Var(f) => ir::Expr::Call(ir::Callee::Var(f), args),
+                // A closure used once is inlined.
+                f => {
+                    let name = self.fresh("f");
+                    let call = ir::Expr::Call(ir::Callee::Var(name.clone()), args);
+                    ir::Expr::Let(ir::Pat::Var(name), Box::new(f), Box::new(call))
+                }
+            });
         }
         let callee = self.callee(fn_ptr)?;
         if let ir::Callee::Fun(id, _) = &callee {
@@ -1011,6 +1033,22 @@ impl<'a> BodyCtx<'a> {
                 ir::Expr::Fun(callee)
             }
             ConstantExprKind::Cast(c, _) => self.constant(c)?,
+            // The initializer of a global.
+            ConstantExprKind::Call(fn_ptr, args)
+                if args.is_empty()
+                    && let FnPtrKind::Fun(id) = fn_ptr.kind.as_ref()
+                    && let decl = &self.krate.fun_decls[*id]
+                    && let FunSource::GlobalInitializer(_) = decl.src
+                    && let Body::Structured(body) = &decl.body =>
+            {
+                let mut ctx = BodyCtx::new(self.krate, self.decls, decl, &body.locals);
+                ctx.used_names = self.used_names.clone();
+                count_reads(&body.body, &mut ctx.reads);
+                let value = ctx.block(&body.body.statements, &Cont::None)?;
+                self.used_names = ctx.used_names;
+                self.callees.extend(ctx.callees);
+                value
+            }
             ConstantExprKind::Global(gref) => {
                 let value = &self.krate.global_decls[gref.id].value;
                 self.constant(value)?

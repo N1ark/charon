@@ -12,6 +12,8 @@ open Values
 open Types
 open Expressions
 open GAst
+open Generated_UllbcAst
+open Generated_LlbcAst
 include PrintUtils
 
 (* __REPLACE0__ *)

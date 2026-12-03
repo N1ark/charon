@@ -33,6 +33,15 @@ impl FmtCtx<'_> {
         }
     }
 
+    /// The lines that `print` writes, without the line breaks at its start and end.
+    pub fn lines(&self, print: impl FnOnce(&mut FmtCtx<'_>)) -> Vec<String> {
+        self.render(print)
+            .trim_matches('\n')
+            .lines()
+            .map(|line| line.to_string())
+            .collect()
+    }
+
     /// The context inside the binder of `params`.
     pub fn push_params<'a>(&'a mut self, params: &'a GenericParams) -> FmtCtx<'a> {
         self.push_binder(Cow::Borrowed(params))

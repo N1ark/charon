@@ -45,6 +45,9 @@ let type_var_id_to_pretty_string (id : type_var_id) : string =
 let const_generic_var_id_to_pretty_string (id : const_generic_var_id) : string =
   "@ConstGeneric" ^ ConstGenericVarId.to_string id
 
+let type_decl_id_to_pretty_string (id : type_decl_id) : string =
+  "@Adt" ^ TypeDeclId.to_string id
+
 let fun_decl_id_to_pretty_string (id : FunDeclId.id) : string =
   "@Fun" ^ FunDeclId.to_string id
 
@@ -57,8 +60,15 @@ let trait_decl_id_to_pretty_string (id : trait_decl_id) : string =
 let trait_impl_id_to_pretty_string (id : trait_impl_id) : string =
   "@TraitImpl" ^ TraitImplId.to_string id
 
+let variant_id_to_pretty_string (id : variant_id) : string =
+  "Variant@" ^ VariantId.to_string id
+
 let field_id_to_pretty_string (id : field_id) : string =
   "Field@" ^ FieldId.to_string id
+
+let find_type_decl (env : fmt_env) (id : type_decl_id) : type_decl option =
+  Option.bind env.crate (fun crate ->
+      TypeDeclId.Map.find_opt id crate.type_decls)
 
 let item_id_to_pretty_string (id : item_id) : string =
   match id with
@@ -80,6 +90,7 @@ let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
       Some field.field_name
 
 let local_to_string (v : local) : string = local_to_string_with_id v
+let region_to_string env region = region_to_string_with ty_to_string env region
 
 let poly_trait_ref_to_string env (tr : poly_trait_ref) =
   pp_to_string (fun fmt -> pp_poly_trait_ref env fmt tr)
@@ -100,6 +111,22 @@ let generic_args_to_strings (env : fmt_env) (generics : generic_args) :
 let pp_generic_args_for_fn (env : fmt_env) (fmt : Format.formatter)
     (generics : generic_args) : unit =
   pp_generic_args env fmt generics
+
+let pp_adt_variant (env : fmt_env) (def_id : TypeDeclId.id)
+    (fmt : Format.formatter) (variant_id : VariantId.id) : unit =
+  match find_type_decl env def_id with
+  | None ->
+      Format.fprintf fmt "%s::%s"
+        (type_decl_id_to_pretty_string def_id)
+        (variant_id_to_pretty_string variant_id)
+  | Some def -> begin
+      match def.kind with
+      | Enum variants ->
+          let variant = VariantId.nth variants variant_id in
+          Format.fprintf fmt "%a::%s" (pp_type_decl_id env) def_id
+            variant.variant_name
+      | _ -> raise (Failure "Unreachable")
+    end
 
 let adt_field_names (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) : string list option =
@@ -191,7 +218,7 @@ let pp_fun_sig (env : fmt_env) (indent : string) (indent_incr : string)
   pp_string fmt clauses
 
 let crate_to_fmt_env (crate : crate) : fmt_env =
-  { crate = Some crate; generics = []; locals = [] }
+  { crate = Some crate; generics = []; locals = []; indent_level = 0 }
 
 let pp_crate (fmt : Format.formatter) (m : crate) : unit =
   let env : fmt_env = crate_to_fmt_env m in
@@ -342,9 +369,6 @@ let trait_clause_id_to_pretty_string id =
 let trait_db_var_to_pretty_string var =
   PrintFmt.trait_db_var_to_pretty_string var
 
-let type_decl_id_to_pretty_string id = PrintFmt.type_decl_id_to_pretty_string id
-let variant_id_to_pretty_string id = PrintFmt.variant_id_to_pretty_string id
-
 let region_param_to_string_at_depth binder_depth rv =
   PrintFmt.region_param_to_string_at_depth binder_depth rv
 
@@ -372,7 +396,6 @@ let const_generic_db_var_to_string env var =
   PrintFmt.const_generic_db_var_to_string env var
 
 let trait_db_var_to_string env var = PrintFmt.trait_db_var_to_string env var
-let region_to_string env r = PrintFmt.region_to_string env r
 
 let region_binder_to_string value_to_string env rb =
   PrintFmt.pp_to_string (fun fmt ->
@@ -461,8 +484,7 @@ let generic_params_to_strings env generics =
   PrintFmt.generic_params_to_strings env generics
 
 let adt_variant_to_string env def_id variant_id =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_adt_variant env def_id fmt variant_id)
+  PrintFmt.pp_to_string (fun fmt -> pp_adt_variant env def_id fmt variant_id)
 
 let field_to_string env f =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_field env fmt f)
@@ -541,16 +563,16 @@ let item_id_to_string (id : item_id) : string =
   | IdTraitImpl id -> TraitImplId.to_string id
 
 let fn_operand_to_string env op =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_fn_operand env fmt op)
+  PrintFmt.pp_to_string (PrintFmt.fn_operand_pretty op env)
 
-let call_to_string env indent call =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_call env indent fmt call)
+let call_to_string env _indent call =
+  PrintFmt.pp_to_string (PrintFmt.call_pretty call env)
 
 let assertion_to_string env a =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_assertion env fmt a)
+  PrintFmt.pp_to_string (PrintFmt.assertion_pretty a env)
 
 let abort_kind_to_string env a =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_abort_kind env fmt a)
+  PrintFmt.pp_to_string (PrintFmt.abort_kind_pretty a env)
 
 let fun_sig_with_name_to_string env indent indent_incr attribute name args sg =
   PrintFmt.pp_to_string (fun fmt ->
@@ -558,9 +580,6 @@ let fun_sig_with_name_to_string env indent indent_incr attribute name args sg =
 
 let fun_sig_to_string env indent indent_incr sg =
   PrintFmt.pp_to_string (fun fmt -> pp_fun_sig env indent indent_incr fmt sg)
-
-let locals_to_string env indent locals =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_locals env indent fmt locals)
 
 let trait_decl_to_string env indent indent_incr def =
   PrintFmt.pp_to_string (fun fmt ->
@@ -580,46 +599,23 @@ let fun_decl_to_string env indent indent_incr def =
 
 let crate_to_string m = PrintFmt.pp_to_string (fun fmt -> pp_crate fmt m)
 
+(* The statements are indented by [env.indent_level]: [indent] and [indent_incr]
+   are ignored. *)
 module Llbc = struct
-  let statement_to_string env indent indent_incr st =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Llbc.pp_statement env indent indent_incr fmt st)
+  let statement_to_string env _indent _indent_incr st =
+    PrintFmt.pp_to_string (PrintFmt.llbc_statement_pretty st env)
 
-  let statement_kind_to_string env indent indent_incr st =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Llbc.pp_statement_kind env indent indent_incr fmt st)
-
-  let block_to_string env indent indent_incr b =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Llbc.pp_block env indent indent_incr fmt b)
+  let block_to_string env _indent _indent_incr b =
+    PrintFmt.pp_to_string (PrintFmt.llbc_block_pretty b env)
 end
 
 module Ullbc = struct
-  let statement_to_string env indent st =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_statement env indent fmt st)
+  let statement_to_string env _indent st =
+    PrintFmt.pp_to_string (PrintFmt.ullbc_statement_pretty st env)
 
-  let statement_kind_to_string env indent st =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_statement_kind env indent fmt st)
+  let terminator_to_string env _indent st =
+    PrintFmt.pp_to_string (PrintFmt.terminator_pretty st env)
 
-  let switch_to_string env indent data branches =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_switch env indent fmt data branches)
-
-  let terminator_to_string env indent st =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_terminator env indent fmt st)
-
-  let terminator_kind_to_string env indent st =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_terminator_kind env indent fmt st)
-
-  let block_to_string env indent indent_incr id block =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_block env indent indent_incr fmt id block)
-
-  let blocks_to_string env indent indent_incr blocks =
-    PrintFmt.pp_to_string (fun fmt ->
-        PrintFmt.Ullbc.pp_blocks env indent indent_incr fmt blocks)
+  let block_to_string env _indent _indent_incr block =
+    PrintFmt.pp_to_string (PrintFmt.ullbc_block_pretty block env)
 end

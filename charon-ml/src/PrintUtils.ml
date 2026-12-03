@@ -24,12 +24,14 @@ type fmt_env = {
   locals : (local_id * string option) list;
       (** The local variable display names don't need to be ordered (same as the
           generics). *)
+  indent_level : int;  (** The indentation of the printed lines. *)
 }
 
 let of_crate (crate : crate) : fmt_env =
-  { crate = Some crate; generics = []; locals = [] }
+  { crate = Some crate; generics = []; locals = []; indent_level = 0 }
 
-let empty_fmt_env : fmt_env = { crate = None; generics = []; locals = [] }
+let empty_fmt_env : fmt_env =
+  { crate = None; generics = []; locals = []; indent_level = 0 }
 
 let fmt_env_push_generics_and_preds (env : fmt_env) (generics : generic_params)
     : fmt_env =
@@ -170,12 +172,6 @@ let trait_clause_id_to_pretty_string (id : trait_clause_id) : string =
 let trait_db_var_to_pretty_string (var : trait_db_var) : string =
   "TraitClause" ^ de_bruijn_var_to_pretty_string TraitClauseId.to_string var
 
-let type_decl_id_to_pretty_string (id : type_decl_id) : string =
-  "@Adt" ^ TypeDeclId.to_string id
-
-let variant_id_to_pretty_string (id : variant_id) : string =
-  "Variant@" ^ VariantId.to_string id
-
 let tab_incr = "    "
 
 type 'id de_bruijn_var_location = { dbid : int; varid : 'id }
@@ -215,10 +211,6 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
 let has_short_name (env : fmt_env) (id : item_id) : name option =
   Option.bind env.crate (fun crate ->
       AnyDeclIdHashMap.find_opt id crate.short_names)
-
-let find_type_decl (env : fmt_env) (id : type_decl_id) : type_decl option =
-  Option.bind env.crate (fun crate ->
-      TypeDeclId.Map.find_opt id crate.type_decls)
 
 let trait_method_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
     (id : trait_method_id) : string =
@@ -468,6 +460,34 @@ let local_id_to_string (env : fmt_env) (id : LocalId.id) : string =
   | Some (_, None) -> local_id_to_pretty_string id
   | Some (_, Some name) -> name
 
+let pp_asm_register fmt (reg : asm_register) =
+  match reg with
+  | Explicit name -> Format.fprintf fmt "%S" name
+  | Class name -> pp_string fmt name
+
+let asm_template (pieces : asm_template_piece list) : string =
+  let template = Buffer.create 64 in
+  List.iter
+    (function
+      | AsmTemplateText text ->
+          String.iter
+            (fun c ->
+              if c = '{' || c = '}' then Buffer.add_char template c;
+              Buffer.add_char template c)
+            text
+      | AsmTemplatePlaceholder (operand_id, modifier, _) ->
+          Buffer.add_char template '{';
+          Buffer.add_string template
+            (string_of_int (AsmOperandId.to_int operand_id));
+          Option.iter
+            (fun modifier ->
+              Buffer.add_char template ':';
+              Buffer.add_string template (uchar_to_utf8 modifier))
+            modifier;
+          Buffer.add_char template '}')
+    pieces;
+  Printf.sprintf "%S" (Buffer.contents template)
+
 (** The context of the pretty-printer: the printers write in the formatter that
     comes with it. *)
 type fmt_ctx = fmt_env
@@ -481,8 +501,27 @@ let join_with (c : fmt_ctx) (fmt : Format.formatter) (xs : 'a list)
     (sep : string) (f : fmt_ctx -> Format.formatter -> 'a -> unit) : unit =
   pp_sep_list sep (fun fmt x -> f c fmt x) fmt xs
 
+(** The lines of a string, without the final newline. *)
+let string_lines (s : string) : string list =
+  match List.rev (String.split_on_char '\n' s) with
+  | "" :: lines -> List.rev lines
+  | lines -> List.rev lines
+
+let lines (c : fmt_ctx) (print : fmt_ctx -> Format.formatter -> unit) :
+    string list =
+  let rec drop_breaks = function
+    | "" :: lines -> drop_breaks lines
+    | lines -> lines
+  in
+  let lines = String.split_on_char '\n' (pp_to_string (print c)) in
+  List.rev (drop_breaks (List.rev (drop_breaks lines)))
+
 let str_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
 let string_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
+
+let ref_pretty (pretty : 'a -> fmt_ctx -> Format.formatter -> unit) (x : 'a)
+    (c : fmt_ctx) fmt : unit =
+  pretty x c fmt
 
 let bool_pretty (b : bool) (_ : fmt_ctx) fmt : unit =
   pp_string fmt (Bool.to_string b)
@@ -507,6 +546,9 @@ let type_db_var_pretty (var : type_db_var) (c : fmt_ctx) fmt : unit =
 
 let local_id_pretty (id : local_id) (c : fmt_ctx) fmt : unit =
   pp_string fmt (local_id_to_string c id)
+
+let asm_register_pretty (reg : asm_register) (_ : fmt_ctx) fmt : unit =
+  pp_asm_register fmt reg
 
 let get_crate (c : fmt_ctx) : crate option = c.crate
 let no_generics (c : fmt_ctx) _ : fmt_ctx = { c with generics = [] }
@@ -558,6 +600,23 @@ let item_short_name (krate : crate) (id : item_id) : name =
   | Some name -> name
   | None -> AnyDeclIdHashMap.find id krate.item_names
 
+let newline (c : fmt_ctx) fmt : unit =
+  pp_string fmt "\n";
+  pp_string fmt
+    (String.concat "" (List.init c.indent_level (fun _ -> tab_incr)))
+
+let increase_indent (c : fmt_ctx) _ : fmt_ctx =
+  { c with indent_level = c.indent_level + 1 }
+
+let reset_indent (c : fmt_ctx) _ : fmt_ctx = { c with indent_level = 0 }
+
+(* The OCaml printer doesn't hide statements, nor print safety comments. *)
+let hide_storage_statements (_ : fmt_ctx) : bool = false
+let safety_comment (_ : fmt_ctx) _ (_ : 'a) : unit = ()
+
+let set_locals (c : fmt_ctx) _ (locals : locals) : fmt_ctx =
+  fmt_env_set_locals c locals
+
 let pretty_debug (field : v_table_field) (_ : fmt_ctx) fmt : unit =
   pp_string fmt (show_v_table_field field)
 
@@ -572,7 +631,29 @@ let trait_impl_short_name (c : fmt_ctx) (id : trait_impl_id) : name option =
   | Some (PeIdent _ :: _ as name) -> Some name
   | _ -> None
 
-let index (id : trait_impl_id) : int = TraitImplId.to_int id
+let as_if (data : switch_data) : (branch_id * branch_id) option =
+  match data.scrutinee with
+  | SwitchValue op
+    when (match op with
+         | Copy (p, _) | Read p | Move p -> p.ty
+         | Constant c -> c.ty)
+         = TScalar TBool -> (
+      let branch_for value =
+        match
+          List.find_map
+            (fun ((case : constant_expr), branch_id) ->
+              match case.kind with
+              | CBool b when b = value -> Some branch_id
+              | _ -> None)
+            data.branches
+        with
+        | Some branch_id -> Some branch_id
+        | None -> data.fallback
+      in
+      match (branch_for true, branch_for false) with
+      | Some then_branch, Some else_branch -> Some (then_branch, else_branch)
+      | _ -> None)
+  | _ -> None
 
 (** The primitives on the collections indexed by the ids of [I]. *)
 module IdxPrims (I : sig
@@ -595,8 +676,8 @@ struct
     I.mapi (fun i x -> (i, x)) xs
 
   let iter_indexed (xs : 'a I.Map.t) : (I.id * 'a) list = I.Map.bindings xs
-  let is_empty (xs : 'a I.Map.t) : bool = I.Map.is_empty xs
   let list_index (xs : 'a list) (i : I.id) : 'a = I.nth xs i
+  let is_empty (xs : 'a I.Map.t) : bool = I.Map.is_empty xs
   let index_vec_get (xs : 'a list) (i : I.id) : 'a option = I.nth_opt xs i
 
   let index_map_get (xs : 'a I.Map.t) (i : I.id) : 'a option =

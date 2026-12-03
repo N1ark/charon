@@ -18,12 +18,7 @@ impl GenerateCtx<'_> {
                 Some(BuiltinAdt::Str) => "str".to_string(),
                 Some(BuiltinAdt::Box) => self.self_ty_name(&tref.generics.types[0]),
                 None => {
-                    let base = match self.crate_data.type_decls.get(tref.id) {
-                        Some(tdecl) => self.type_to_ocaml_ident_raw(tdecl).0,
-                        None => make_ocaml_ident(
-                            self.crate_data.item_name(tref.id).short_str().unwrap(),
-                        ),
-                    };
+                    let base = self.type_decl_name(tref.id);
                     let args = tref
                         .generics
                         .types
@@ -193,7 +188,7 @@ impl<'a, 'b> Printer<'a, 'b> {
                                         ctx.ir.decls.get(&id).is_some_and(|decl| {
                                             matches!(decl.kind, ir::DeclKind::Id)
                                         });
-                                    ctx.type_to_ocaml_name(&ir::Ty::Adt(id, vec![]))
+                                    ctx.type_decl_name(id)
                                 }
                                 ir::Ty::List(_) => "list".to_string(),
                                 ir::Ty::IndexMap(..) => "index_map".to_string(),
@@ -239,14 +234,19 @@ impl<'a, 'b> Printer<'a, 'b> {
     fn fun_app(&self, id: FunDeclId, dicts: &[ir::Dict]) -> String {
         let mut f = self.names[&id].clone();
         let mut args = vec![];
+        let mut idx = None;
         for dict in dicts {
             match dict {
                 ir::Dict::Idx(ty) => {
-                    let module = self.ctx.crate_data.item_name(*ty).short_str().unwrap();
-                    f = format!("(let module I = IdxPrims ({module}) in I.{f})");
+                    assert!(idx.is_none_or(|idx| idx == ty), "two id types");
+                    idx = Some(ty);
                 }
                 dict => args.push(self.dict_to_ocaml(dict)),
             }
+        }
+        if let Some(ty) = idx {
+            let module = self.ctx.id_module(*ty);
+            f = format!("(let module I = IdxPrims ({module}) in I.{f})");
         }
         self.app(f, args)
     }
