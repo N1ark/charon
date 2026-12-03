@@ -179,9 +179,6 @@ type 'id de_bruijn_var_location = { dbid : int; varid : 'id }
 let binding_level_suffix (level : int) : string =
   if level <= 0 then "" else "_" ^ string_of_int level
 
-let current_binding_level_suffix (env : fmt_env) : string =
-  binding_level_suffix (List.length env.generics - 1)
-
 let de_bruijn_var_location (env : fmt_env) (var : 'id de_bruijn_var) :
     'id de_bruijn_var_location option =
   if List.length env.generics = 0 then None
@@ -274,10 +271,6 @@ let anonymous_region_param_to_string (env : fmt_env) (var : region_db_var)
 let trait_clause_id_to_string_with_suffix (level_suffix : string)
     (id : trait_clause_id) : string =
   trait_clause_id_to_pretty_string id ^ level_suffix
-
-let trait_clause_id_to_string_for_env (env : fmt_env) (id : trait_clause_id) :
-    string =
-  trait_clause_id_to_string_with_suffix (current_binding_level_suffix env) id
 
 let trait_clause_var_to_string (env : fmt_env) (var : trait_db_var) : string =
   trait_clause_id_to_string_with_suffix
@@ -374,48 +367,6 @@ let pp_region_binder ty_to_string
   if params <> "" then Format.fprintf fmt "for<%s> " params;
   pp_value env fmt rb.binder_value
 
-let abi_name (abi : rustc_extern_abi) : string =
-  let name, unwind =
-    match abi with
-    | RustcExternAbiC unwind -> ("C", unwind)
-    | RustcExternAbiSystem unwind -> ("system", unwind)
-    | RustcExternAbiRust -> ("Rust", false)
-    | RustcExternAbiRustCall -> ("rust-call", false)
-    | RustcExternAbiRustCold -> ("rust-cold", false)
-    | RustcExternAbiRustInvalid -> ("rust-invalid", false)
-    | RustcExternAbiRustPreserveNone -> ("rust-preserve-none", false)
-    | RustcExternAbiRustTail -> ("tail", false)
-    | RustcExternAbiLlvmIntrinsic -> ("llvm-intrinsic", false)
-    | RustcExternAbiCustom -> ("custom", false)
-    | RustcExternAbiEfiApi -> ("efiapi", false)
-    | RustcExternAbiSwift -> ("Swift", false)
-    | RustcExternAbiAapcs unwind -> ("aapcs", unwind)
-    | RustcExternAbiCmseNonSecureCall -> ("cmse-nonsecure-call", false)
-    | RustcExternAbiCmseNonSecureEntry -> ("cmse-nonsecure-entry", false)
-    | RustcExternAbiGpuKernel -> ("gpu-kernel", false)
-    | RustcExternAbiPtxKernel -> ("ptx-kernel", false)
-    | RustcExternAbiAvrInterrupt -> ("avr-interrupt", false)
-    | RustcExternAbiAvrNonBlockingInterrupt ->
-        ("avr-non-blocking-interrupt", false)
-    | RustcExternAbiMsp430Interrupt -> ("msp430-interrupt", false)
-    | RustcExternAbiRiscvInterruptM -> ("riscv-interrupt-m", false)
-    | RustcExternAbiRiscvInterruptS -> ("riscv-interrupt-s", false)
-    | RustcExternAbiX86Interrupt -> ("x86-interrupt", false)
-    | RustcExternAbiCdecl unwind -> ("cdecl", unwind)
-    | RustcExternAbiStdcall unwind -> ("stdcall", unwind)
-    | RustcExternAbiFastcall unwind -> ("fastcall", unwind)
-    | RustcExternAbiThiscall unwind -> ("thiscall", unwind)
-    | RustcExternAbiVectorcall unwind -> ("vectorcall", unwind)
-    | RustcExternAbiSysV64 unwind -> ("sysv64", unwind)
-    | RustcExternAbiWin64 unwind -> ("win64", unwind)
-  in
-  if unwind then name ^ "-unwind" else name
-
-let abi_prefix (abi : rustc_extern_abi) : string =
-  match abi with
-  | RustcExternAbiRust -> ""
-  | _ -> "extern \"" ^ abi_name abi ^ "\" "
-
 let local_id_to_pretty_string (id : local_id) : string =
   "_" ^ LocalId.to_string id
 
@@ -507,7 +458,7 @@ let string_lines (s : string) : string list =
   | "" :: lines -> List.rev lines
   | lines -> List.rev lines
 
-let lines (c : fmt_ctx) (print : fmt_ctx -> Format.formatter -> unit) :
+let fmt_ctx_lines (c : fmt_ctx) (print : fmt_ctx -> Format.formatter -> unit) :
     string list =
   let rec drop_breaks = function
     | "" :: lines -> drop_breaks lines
@@ -515,6 +466,10 @@ let lines (c : fmt_ctx) (print : fmt_ctx -> Format.formatter -> unit) :
   in
   let lines = String.split_on_char '\n' (pp_to_string (print c)) in
   List.rev (drop_breaks (List.rev (drop_breaks lines)))
+
+let quoted (c : fmt_ctx) (fmt : Format.formatter)
+    (print : fmt_ctx -> Format.formatter -> unit) : unit =
+  Format.fprintf fmt "%S" (pp_to_string (print c))
 
 let str_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
 let string_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
@@ -527,6 +482,8 @@ let bool_pretty (b : bool) (_ : fmt_ctx) fmt : unit =
   pp_string fmt (Bool.to_string b)
 
 let u8_pretty (n : int) (_ : fmt_ctx) fmt : unit = Format.pp_print_int fmt n
+let u16_pretty (n : int) (_ : fmt_ctx) fmt : unit = Format.pp_print_int fmt n
+let u64_pretty (n : int) (_ : fmt_ctx) fmt : unit = Format.pp_print_int fmt n
 let usize_pretty (n : int) (_ : fmt_ctx) fmt : unit = Format.pp_print_int fmt n
 let i128_pretty (n : big_int) (_ : fmt_ctx) fmt : unit = pp_big_int fmt n
 let u128_pretty (n : big_int) (_ : fmt_ctx) fmt : unit = pp_big_int fmt n
@@ -584,6 +541,7 @@ let hex_byte (b : int) : string = Printf.sprintf "0x%02x" b
 let escape_char : Uchar.t -> string = escape_char_debug
 let escape_str : string -> string = escape_string
 let ty_kind (ty : ty) : ty_kind = ty
+let size_expr_kind (e : size_expr) : size_expr_kind = e
 let constant_expr_kind (c : constant_expr) : constant_expr_kind = c.kind
 let ty (c : constant_expr) : ty = c.ty
 
@@ -617,6 +575,23 @@ let safety_comment (_ : fmt_ctx) _ (_ : 'a) : unit = ()
 let set_locals (c : fmt_ctx) _ (locals : locals) : fmt_ctx =
   fmt_env_set_locals c locals
 
+(* The crate keeps its short names in a hash table. *)
+let pairs_get (names : name AnyDeclIdHashMap.t) (id : item_id) : name option =
+  AnyDeclIdHashMap.find_opt id names
+
+(* The OCaml printer doesn't print layouts, so it doesn't keep track of the current type. *)
+let include_layouts (_ : fmt_ctx) : bool = false
+let unsafe_to_comments (_ : fmt_ctx) _ (_ : item_id) : unit = ()
+
+let rustc_lang_item_pretty (id : rustc_lang_item) (_ : fmt_ctx) fmt : unit =
+  let id = show_rustc_lang_item id in
+  (* The derived printer includes the generated OCaml module and variant prefix. *)
+  let prefix = "Generated_Types.RustcLangItem" in
+  assert (String.starts_with ~prefix id);
+  pp_string fmt
+    (String.sub id (String.length prefix)
+       (String.length id - String.length prefix))
+
 let pretty_debug (field : v_table_field) (_ : fmt_ctx) fmt : unit =
   pp_string fmt (show_v_table_field field)
 
@@ -629,30 +604,6 @@ let split_self (tref : trait_decl_ref) : ty option * trait_decl_ref =
 let trait_impl_short_name (c : fmt_ctx) (id : trait_impl_id) : name option =
   match has_short_name c (IdTraitImpl id) with
   | Some (PeIdent _ :: _ as name) -> Some name
-  | _ -> None
-
-let as_if (data : switch_data) : (branch_id * branch_id) option =
-  match data.scrutinee with
-  | SwitchValue op
-    when (match op with
-         | Copy (p, _) | Read p | Move p -> p.ty
-         | Constant c -> c.ty)
-         = TScalar TBool -> (
-      let branch_for value =
-        match
-          List.find_map
-            (fun ((case : constant_expr), branch_id) ->
-              match case.kind with
-              | CBool b when b = value -> Some branch_id
-              | _ -> None)
-            data.branches
-        with
-        | Some branch_id -> Some branch_id
-        | None -> data.fallback
-      in
-      match (branch_for true, branch_for false) with
-      | Some then_branch, Some else_branch -> Some (then_branch, else_branch)
-      | _ -> None)
   | _ -> None
 
 (** The primitives on the collections indexed by the ids of [I]. *)
@@ -676,8 +627,8 @@ struct
     I.mapi (fun i x -> (i, x)) xs
 
   let iter_indexed (xs : 'a I.Map.t) : (I.id * 'a) list = I.Map.bindings xs
-  let list_index (xs : 'a list) (i : I.id) : 'a = I.nth xs i
   let is_empty (xs : 'a I.Map.t) : bool = I.Map.is_empty xs
+  let list_index (xs : 'a list) (i : I.id) : 'a = I.nth xs i
   let index_vec_get (xs : 'a list) (i : I.id) : 'a option = I.nth_opt xs i
 
   let index_map_get (xs : 'a I.Map.t) (i : I.id) : 'a option =

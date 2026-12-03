@@ -3055,15 +3055,6 @@ and inhabited_predicate_kind_of_json (ctx : of_json_ctx) (js : json) :
         Ok (InhabitedPredicateOr _0)
     | _ -> Error "")
 
-and inline_attr_of_json (ctx : of_json_ctx) (js : json) :
-    (inline_attr, string) result =
-  combine_error_msgs js __FUNCTION__
-    (match js with
-    | `String "Hint" -> Ok Hint
-    | `String "Never" -> Ok Never
-    | `String "Always" -> Ok Always
-    | _ -> Error "")
-
 and rustc_inline_attr_of_json (ctx : of_json_ctx) (js : json) :
     (rustc_inline_attr, string) result =
   combine_error_msgs js __FUNCTION__
@@ -3078,6 +3069,15 @@ and rustc_inline_attr_of_json (ctx : of_json_ctx) (js : json) :
         let* attr_span = span_of_json ctx attr_span in
         let* reason = option_of_json string_of_json ctx reason in
         Ok (RustcInlineAttrForce (attr_span, reason))
+    | _ -> Error "")
+
+and inline_attr_of_json (ctx : of_json_ctx) (js : json) :
+    (inline_attr, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Hint" -> Ok Hint
+    | `String "Never" -> Ok Never
+    | `String "Always" -> Ok Always
     | _ -> Error "")
 
 and item_id_of_json (ctx : of_json_ctx) (js : json) : (item_id, string) result =

@@ -16,6 +16,13 @@ open GAstUtils
 open PrintUtils
 open PrintFmt
 
+let abi_prefix abi : string =
+  if rustc_extern_abi_is_rust abi then ""
+  else
+    "extern \""
+    ^ pp_to_string (rustc_extern_abi_pretty abi PrintUtils.empty_fmt_env)
+    ^ "\" "
+
 let pp_g_region_group (pp_rid : Format.formatter -> 'rid -> unit)
     (pp_id : Format.formatter -> 'id -> unit) (fmt : Format.formatter)
     (gr : ('rid, 'id) g_region_group) : unit =
@@ -66,6 +73,9 @@ let variant_id_to_pretty_string (id : variant_id) : string =
 let field_id_to_pretty_string (id : field_id) : string =
   "Field@" ^ FieldId.to_string id
 
+let current_binding_level_suffix (env : fmt_env) : string =
+  binding_level_suffix (List.length env.generics - 1)
+
 let find_type_decl (env : fmt_env) (id : type_decl_id) : type_decl option =
   Option.bind env.crate (fun crate ->
       TypeDeclId.Map.find_opt id crate.type_decls)
@@ -77,6 +87,10 @@ let item_id_to_pretty_string (id : item_id) : string =
   | IdGlobal id -> global_decl_id_to_pretty_string id
   | IdTraitDecl id -> trait_decl_id_to_pretty_string id
   | IdTraitImpl id -> trait_impl_id_to_pretty_string id
+
+let trait_clause_id_to_string_for_env (env : fmt_env) (id : trait_clause_id) :
+    string =
+  trait_clause_id_to_string_with_suffix (current_binding_level_suffix env) id
 
 let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) (field_id : FieldId.id) :
@@ -238,7 +252,7 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
         )
     | IdGlobal id -> (
         match GlobalDeclId.Map.find_opt id m.global_decls with
-        | Some d -> emit (fun fmt -> pp_global_decl env "" tab_incr fmt d)
+        | Some d -> emit (fun fmt -> pp_global_decl env fmt d)
         | None ->
             emit_string
               ("Missing decl: " ^ item_id_to_pretty_string (IdGlobal id)))
@@ -256,7 +270,7 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
               ("Missing decl: " ^ item_id_to_pretty_string (IdTraitImpl id)))
     | IdFun id -> (
         match FunDeclId.Map.find_opt id m.fun_decls with
-        | Some d -> emit (fun fmt -> pp_fun_decl env "" tab_incr fmt d)
+        | Some d -> emit (fun fmt -> pp_fun_decl env fmt d)
         | None ->
             emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdFun id))
         )
@@ -277,7 +291,7 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
         (fun d -> emit (fun fmt -> pp_type_decl env fmt d))
         (TypeDeclId.Map.values m.type_decls);
       List.iter
-        (fun d -> emit (fun fmt -> pp_global_decl env "" tab_incr fmt d))
+        (fun d -> emit (fun fmt -> pp_global_decl env fmt d))
         (GlobalDeclId.Map.values m.global_decls);
       List.iter
         (fun d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d))
@@ -286,7 +300,7 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
         (fun d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d))
         (TraitImplId.Map.values m.trait_impls);
       List.iter
-        (fun d -> emit (fun fmt -> pp_fun_decl env "" tab_incr fmt d))
+        (fun d -> emit (fun fmt -> pp_fun_decl env fmt d))
         (FunDeclId.Map.values m.fun_decls)
   | Some declarations ->
       declarations
@@ -380,9 +394,6 @@ let anonymous_region_param_to_string env var r =
 let trait_clause_id_to_string_with_suffix level_suffix id =
   PrintFmt.trait_clause_id_to_string_with_suffix level_suffix id
 
-let trait_clause_id_to_string_for_env env id =
-  PrintFmt.trait_clause_id_to_string_for_env env id
-
 let trait_clause_id_to_string _ id =
   PrintFmt.trait_clause_id_to_pretty_string id
 
@@ -475,7 +486,8 @@ let name_to_string env name =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_name env fmt name)
 
 let raw_attribute_to_string attr =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_raw_attribute fmt attr)
+  PrintFmt.pp_to_string
+    (PrintFmt.raw_attribute_pretty attr PrintUtils.empty_fmt_env)
 
 let trait_param_to_string env clause =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_trait_param env fmt clause)
@@ -589,13 +601,13 @@ let trait_impl_to_string env indent indent_incr def =
   PrintFmt.pp_to_string (fun fmt ->
       PrintFmt.pp_trait_impl env indent indent_incr fmt def)
 
-let global_decl_to_string env indent indent_incr def =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_global_decl env indent indent_incr fmt def)
+(* The declarations are indented by [env.indent_level]: [indent] and [indent_incr]
+   are ignored. *)
+let global_decl_to_string env _indent _indent_incr def =
+  PrintFmt.pp_to_string (PrintFmt.global_decl_pretty def env)
 
-let fun_decl_to_string env indent indent_incr def =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_fun_decl env indent indent_incr fmt def)
+let fun_decl_to_string env _indent _indent_incr def =
+  PrintFmt.pp_to_string (PrintFmt.fun_decl_pretty def env)
 
 let crate_to_string m = PrintFmt.pp_to_string (fun fmt -> pp_crate fmt m)
 

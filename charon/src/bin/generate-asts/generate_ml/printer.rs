@@ -137,6 +137,8 @@ struct Printer<'a, 'b> {
     names: HashMap<FunDeclId, String>,
     /// The names of these functions.
     fun_names: HashSet<String>,
+    /// The field names that several record types have.
+    ambiguous_labels: HashSet<String>,
 }
 
 impl<'a, 'b> Printer<'a, 'b> {
@@ -192,6 +194,7 @@ impl<'a, 'b> Printer<'a, 'b> {
                                 }
                                 ir::Ty::List(_) => "list".to_string(),
                                 ir::Ty::IndexMap(..) => "index_map".to_string(),
+                                ir::Ty::Pairs(..) => "pairs".to_string(),
                                 ty => ctx.type_to_ocaml_name(&ty),
                             });
                     (id, name)
@@ -212,10 +215,23 @@ impl<'a, 'b> Printer<'a, 'b> {
             }
         }
         let fun_names = names.values().cloned().collect();
+        let labels = ctx
+            .ir
+            .decls
+            .values()
+            .filter_map(|decl| match &decl.kind {
+                ir::DeclKind::Struct(fields) => Some(fields),
+                _ => None,
+            })
+            .flatten()
+            .filter(|f| !f.field.is_positional)
+            .map(|f| f.field.renamed_name().to_string());
+        let ambiguous_labels = labels.duplicates().collect();
         Printer {
             ctx,
             names,
             fun_names,
+            ambiguous_labels,
         }
     }
 
@@ -371,6 +387,15 @@ impl<'a, 'b> Printer<'a, 'b> {
                 if f.is_positional {
                     // Structs with positional fields are tuples.
                     self.tuple_field(e, fields.len(), field.index())
+                } else if self.ambiguous_labels.contains(f.renamed_name()) {
+                    // Say which record type has this label.
+                    let tdecl = self.ctx.ir.decls[id].tdecl;
+                    let ty = match tdecl.generics.types.len() {
+                        0 => String::new(),
+                        1 => "_ ".to_string(),
+                        n => format!("({}) ", vec!["_"; n].join(", ")),
+                    } + &self.ctx.type_to_ocaml_ident(tdecl);
+                    format!("({} : {ty}).{}", self.expr_to_ocaml(e), f.renamed_name())
                 } else {
                     format!("{}.{}", self.expr_to_ocaml(e), f.renamed_name())
                 }

@@ -42,6 +42,12 @@ impl FmtCtx<'_> {
             .collect()
     }
 
+    /// Writes what `print` writes, as a Rust string literal.
+    pub fn quoted(&mut self, print: impl FnOnce(&mut FmtCtx<'_>)) {
+        let text = self.render(print);
+        write!(self, "{text:?}")
+    }
+
     /// The context inside the binder of `params`.
     pub fn push_params<'a>(&'a mut self, params: &'a GenericParams) -> FmtCtx<'a> {
         self.push_binder(Cow::Borrowed(params))
@@ -125,7 +131,13 @@ macro_rules! pretty_via_display {
         })*
     };
 }
-pretty_via_display!(u8, u64, u128, usize, i128);
+pretty_via_display!(u8, u16, u64, u128, usize, i128);
+
+impl Pretty for from_rustc::LangItem {
+    fn pretty(&self, c: &mut FmtCtx) {
+        write!(c, "{self:?}")
+    }
+}
 
 impl VTableField {
     /// Writes the field as `Debug` does.
