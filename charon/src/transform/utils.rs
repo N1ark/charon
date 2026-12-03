@@ -1,6 +1,6 @@
 use crate::ast::*;
 use crate::formatter::FmtCtx;
-use crate::pretty::FmtWithCtx;
+use crate::pretty::Pretty;
 use derive_generic_visitor::*;
 use enum_as_inner::EnumAsInner;
 use std::fmt::Debug;

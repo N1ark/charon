@@ -3,7 +3,7 @@ use anyhow::{Context, Result, bail};
 use charon_lib::ast::*;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::llbc_ast::{Block, Statement, StatementKind};
-use charon_lib::pretty::FmtWithCtx;
+use charon_lib::pretty::Pretty;
 use itertools::Itertools;
 use std::collections::{HashMap, HashSet};
 

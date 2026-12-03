@@ -15,48 +15,11 @@ use crate::{
 use itertools::Itertools;
 use std::fmt::{self, Debug, Display};
 
-pub struct WithCtx<'a, C, T: ?Sized> {
-    val: &'a T,
-    ctx: &'a C,
-}
-
-impl<'a, C, T: ?Sized> Display for WithCtx<'a, C, T>
-where
-    T: FmtWithCtx<C>,
-{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.val.fmt_with_ctx(self.ctx, f)
-    }
-}
-
-/// Format the AST type as a string.
-pub trait FmtWithCtx<C> {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result;
-
-    /// Returns a struct that implements `Display`. This allows the following:
-    /// ```text
-    ///     println!("{}", self.with_ctx(ctx));
-    /// ```
-    fn with_ctx<'a>(&'a self, ctx: &'a C) -> WithCtx<'a, C, Self> {
-        WithCtx { val: self, ctx }
-    }
-
-    fn to_string_with_ctx(&self, ctx: &C) -> String {
-        self.with_ctx(ctx).to_string()
-    }
-}
-
-impl<C: AstFormatter, T: Pretty + ?Sized> FmtWithCtx<C> for T {
-    fn fmt_with_ctx(&self, ctx: &C, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        ctx.fmt_ctx().write_into(f, |c| self.pretty(c))
-    }
-}
-
 macro_rules! impl_display_via_ctx {
     ($ty:ty) => {
         impl Display for $ty {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                self.fmt_with_ctx(&FmtCtx::new(), f)
+                FmtCtx::new().write_into(f, |c| self.pretty(c))
             }
         }
     };
