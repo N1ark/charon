@@ -30,10 +30,13 @@ pub const PRINTER_PRIMS: &[&str] = &[
     "charon_lib::ast::items::type_decl::_::new",
     "charon_lib::ast::krate::_::item_short_name",
     "charon_lib::ast::type_level::types::_::as_tuple_fields",
+    "charon_lib::ast::type_level::types::_::into_ty",
     "charon_lib::ast::type_level::types::_::is_unit",
     "charon_lib::ast::type_level::types::_::kind",
     "charon_lib::ids::index_map::_::get",
     "charon_lib::ids::index_map::_::is_empty",
+    "charon_lib::ids::index_map::_::iter_enumerated",
+    "charon_lib::ids::index_map::_::iter",
     "charon_lib::ids::index_map::_::iter_indexed",
     "charon_lib::ids::index_vec::_::index",
 ];
@@ -776,7 +779,7 @@ impl<'a> BodyCtx<'a> {
         }
         let callee = self.callee(fn_ptr)?;
         if let ir::Callee::Fun(id, _) = &callee {
-            if self.is_deref(*id) {
+            if self.is_identity(*id) {
                 return Ok(args.into_iter().next().unwrap());
             }
             // The printers used as arguments of `pretty!` have already written.
@@ -887,13 +890,17 @@ impl<'a> BodyCtx<'a> {
             .0
     }
 
-    /// Whether this is the `deref` method of an implementation of `Deref`, which is the identity
-    /// on the IR.
-    fn is_deref(&self, id: FunDeclId) -> bool {
-        let FunSource::TraitImpl { trait_ref, .. } = &self.krate.fun_decls[id].src else {
-            return false;
-        };
-        self.krate.item_name(trait_ref.id).debug_repr(self.krate) == "core::ops::deref::Deref"
+    /// Whether this is `Box::new` or the method of an implementation of `Deref` or `Clone`, which
+    /// are the identity on the IR.
+    fn is_identity(&self, id: FunDeclId) -> bool {
+        let decl = &self.krate.fun_decls[id];
+        match &decl.src {
+            FunSource::TraitImpl { trait_ref, .. } => {
+                let name = self.krate.item_name(trait_ref.id).debug_repr(self.krate);
+                name == "core::ops::deref::Deref" || name == "core::clone::Clone"
+            }
+            _ => decl.item_meta.name.short_str() == Some("new") && decl.signature.output.is_box(),
+        }
     }
 
     fn callee(&mut self, fn_ptr: &FnPtr) -> Result<ir::Callee> {

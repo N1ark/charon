@@ -162,10 +162,6 @@ let const_generic_db_var_to_pretty_string (var : const_generic_db_var) : string
   "@ConstGeneric"
   ^ de_bruijn_var_to_pretty_string ConstGenericVarId.to_string var
 
-let const_generic_param_to_string (ty_to_string : ty -> string)
-    (v : const_generic_param) : string =
-  "const " ^ v.name ^ " : " ^ ty_to_string v.ty
-
 let trait_clause_id_to_pretty_string (id : trait_clause_id) : string =
   "TraitClause" ^ TraitClauseId.to_string id
 
@@ -208,24 +204,6 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
 let has_short_name (env : fmt_env) (id : item_id) : name option =
   Option.bind env.crate (fun crate ->
       AnyDeclIdHashMap.find_opt id crate.short_names)
-
-let trait_method_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
-    (id : trait_method_id) : string =
-  match env.crate with
-  | Some crate -> GAstUtils.get_method_name crate trait_id id
-  | None -> "@TraitMethod" ^ TraitMethodId.to_string id
-
-let assoc_type_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
-    (id : assoc_type_id) : string =
-  match env.crate with
-  | Some crate -> GAstUtils.get_assoc_type_name crate trait_id id
-  | None -> "@AssocType" ^ AssocTypeId.to_string id
-
-let assoc_const_id_to_string (env : fmt_env) (trait_id : trait_decl_id)
-    (id : assoc_const_id) : string =
-  match env.crate with
-  | Some crate -> GAstUtils.get_assoc_const_name crate trait_id id
-  | None -> "@AssocConst" ^ AssocConstId.to_string id
 
 let lookup_var_in_env (env : fmt_env)
     (find_in : generic_params -> 'id -> 'b option) (var : 'id de_bruijn_var) :
@@ -473,6 +451,7 @@ let quoted (c : fmt_ctx) (fmt : Format.formatter)
 
 let str_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
 let string_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
+let ustr_pretty : string -> fmt_ctx -> Format.formatter -> unit = str_pretty
 
 let ref_pretty (pretty : 'a -> fmt_ctx -> Format.formatter -> unit) (x : 'a)
     (c : fmt_ctx) fmt : unit =
@@ -541,7 +520,13 @@ let hex_byte (b : int) : string = Printf.sprintf "0x%02x" b
 let escape_char : Uchar.t -> string = escape_char_debug
 let escape_str : string -> string = escape_string
 let ty_kind (ty : ty) : ty_kind = ty
+let into_ty (kind : ty_kind) : ty = kind
 let size_expr_kind (e : size_expr) : size_expr_kind = e
+
+let inhabited_predicate_kind (p : inhabited_predicate) :
+    inhabited_predicate_kind =
+  p
+
 let constant_expr_kind (c : constant_expr) : constant_expr_kind = c.kind
 let ty (c : constant_expr) : ty = c.ty
 
@@ -581,6 +566,15 @@ let pairs_get (names : name AnyDeclIdHashMap.t) (id : item_id) : name option =
 
 (* The OCaml printer doesn't print layouts, so it doesn't keep track of the current type. *)
 let include_layouts (_ : fmt_ctx) : bool = false
+let set_current_type (c : fmt_ctx) _ (_ : type_decl_id) : fmt_ctx = c
+
+let current_variant_name (_ : fmt_ctx) fmt (id : variant_id) : unit =
+  pp_string fmt (VariantId.to_string id)
+
+let current_field_name (_ : fmt_ctx) fmt (_ : variant_id) (id : field_id) : unit
+    =
+  pp_string fmt (FieldId.to_string id)
+
 let unsafe_to_comments (_ : fmt_ctx) _ (_ : item_id) : unit = ()
 
 let rustc_lang_item_pretty (id : rustc_lang_item) (_ : fmt_ctx) fmt : unit =
@@ -623,12 +617,16 @@ module IdxPrims (I : sig
   end
 end) =
 struct
-  let iter_enumerated (xs : 'a list) : (I.id * 'a) list =
+  let list_iter_enumerated (xs : 'a list) : (I.id * 'a) list =
     I.mapi (fun i x -> (i, x)) xs
+
+  let index_map_iter_enumerated (xs : 'a I.Map.t) : (I.id * 'a) list =
+    I.Map.bindings xs
 
   let iter_indexed (xs : 'a I.Map.t) : (I.id * 'a) list = I.Map.bindings xs
   let is_empty (xs : 'a I.Map.t) : bool = I.Map.is_empty xs
   let list_index (xs : 'a list) (i : I.id) : 'a = I.nth xs i
+  let iter (xs : 'a I.Map.t) : 'a list = List.map snd (I.Map.bindings xs)
   let index_vec_get (xs : 'a list) (i : I.id) : 'a option = I.nth_opt xs i
 
   let index_map_get (xs : 'a I.Map.t) (i : I.id) : 'a option =

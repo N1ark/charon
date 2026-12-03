@@ -538,6 +538,43 @@ and pp_const_generic_param (env : fmt_ctx) (fmt : Format.formatter)
     (x : const_generic_param) : unit =
   const_generic_param_pretty x env fmt
 
+and discriminator_pretty : discriminator -> fmt_ctx -> Format.formatter -> unit
+    =
+ fun self c fmt ->
+  match self with
+  | Known x -> current_variant_name c fmt x
+  | Invalid -> str_pretty "invalid" c fmt
+  | Branch (offset, _, children, fallback) ->
+      str_pretty "read at offset " c fmt;
+      offset_expr_pretty offset c fmt;
+      str_pretty " { " c fmt;
+      join_with c fmt children "" (fun c_1 fmt x_2 ->
+          let range =
+            match x_2 with
+            | x0, x1 -> x0
+          in
+          let _ =
+            if fst range = snd range then
+              integer_value_pretty (fst range) c_1 fmt
+            else (
+              integer_value_pretty (fst range) c_1 fmt;
+              str_pretty "..=" c_1 fmt;
+              integer_value_pretty (snd range) c_1 fmt)
+          in
+          str_pretty " => " c_1 fmt;
+          discriminator_pretty
+            (match x_2 with
+            | x0, x1 -> x1)
+            c_1 fmt;
+          str_pretty ", " c_1 fmt);
+      str_pretty "_ => " c fmt;
+      discriminator_pretty fallback c fmt;
+      str_pretty " }" c fmt
+
+and pp_discriminator (env : fmt_ctx) (fmt : Format.formatter)
+    (x : discriminator) : unit =
+  discriminator_pretty x env fmt
+
 and dyn_predicate_pretty : dyn_predicate -> fmt_ctx -> Format.formatter -> unit
     =
  fun self c fmt ->
@@ -626,6 +663,15 @@ and dyn_predicate_pretty : dyn_predicate -> fmt_ctx -> Format.formatter -> unit
 and pp_dyn_predicate (env : fmt_ctx) (fmt : Format.formatter)
     (x : dyn_predicate) : unit =
   dyn_predicate_pretty x env fmt
+
+and field_pretty : field -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  string_pretty self.field_name c fmt;
+  str_pretty ": " c fmt;
+  ty_pretty self.field_ty c fmt
+
+and pp_field (env : fmt_ctx) (fmt : Format.formatter) (x : field) : unit =
+  field_pretty x env fmt
 
 and float_type_pretty : float_type -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -993,7 +1039,7 @@ and gexpr_body_index_vec_ullbc_block_id_ullbc_block_pretty :
   gexpr_body_pretty_with self c fmt (fun c_1 fmt body ->
       join_with c_1 fmt
         ((let module I = IdxPrims (Generated_UllbcAst.BlockId) in
-         I.iter_enumerated)
+         I.list_iter_enumerated)
            body)
         ""
         (fun c_2 fmt x_2 ->
@@ -1179,6 +1225,113 @@ and pp_integer_type (env : fmt_ctx) (fmt : Format.formatter) (x : integer_type)
     : unit =
   integer_type_pretty x env fmt
 
+and inhabited_predicate_pretty :
+    inhabited_predicate -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x = inhabited_predicate_kind self in
+  match x with
+  | InhabitedPredicateTrue -> str_pretty "true" c fmt
+  | InhabitedPredicateFalse -> str_pretty "false" c fmt
+  | InhabitedPredicateConstIsZero value ->
+      constant_expr_pretty value c fmt;
+      str_pretty " == 0" c fmt
+  | InhabitedPredicateGenericType ty' ->
+      str_pretty "if_inhabited(" c fmt;
+      ty_pretty ty' c fmt;
+      str_pretty ")" c fmt
+  | InhabitedPredicateAnd predicates ->
+      str_pretty "(" c fmt;
+      (list inhabited_predicate_pretty) c fmt " && " predicates;
+      str_pretty ")" c fmt
+  | InhabitedPredicateOr predicates_1 ->
+      str_pretty "(" c fmt;
+      (list inhabited_predicate_pretty) c fmt " || " predicates_1;
+      str_pretty ")" c fmt
+
+and pp_inhabited_predicate (env : fmt_ctx) (fmt : Format.formatter)
+    (x : inhabited_predicate) : unit =
+  inhabited_predicate_pretty x env fmt
+
+and layout_pretty : layout -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  newline c fmt;
+  str_pretty "size: " c fmt;
+  size_pretty (self : layout).size c fmt;
+  str_pretty "," c fmt;
+  newline c fmt;
+  str_pretty "align: " c fmt;
+  size_pretty (self : layout).align c fmt;
+  str_pretty "," c fmt;
+  newline c fmt;
+  str_pretty "discriminator: " c fmt;
+  let x = self.discriminator in
+  let x_1 =
+    match x with
+    | None -> str_pretty "none" c fmt
+    | Some discriminator -> discriminator_pretty discriminator c fmt
+  in
+  str_pretty "," c fmt;
+  newline c fmt;
+  str_pretty "inhabited: " c fmt;
+  inhabited_predicate_pretty (self : layout).inhabited c fmt;
+  str_pretty "," c fmt;
+  newline c fmt;
+  str_pretty "variants: [" c fmt;
+  join_with (increase_indent c fmt) fmt
+    ((let module I = IdxPrims (VariantId) in
+     I.list_iter_enumerated)
+       self.variant_layouts)
+    ""
+    (fun c_1 fmt x_3 ->
+      let variant_id =
+        match x_3 with
+        | x0, x1 -> x0
+      in
+      let layout =
+        match x_3 with
+        | x0, x1 -> x1
+      in
+      newline c_1 fmt;
+      current_variant_name c_1 fmt variant_id;
+      str_pretty ": " c_1 fmt;
+      let x_4 =
+        match layout with
+        | None -> str_pretty "none" c_1 fmt
+        | Some layout_1 ->
+            variant_layout_pretty_variant layout_1 c_1 fmt variant_id
+      in
+      str_pretty "," c_1 fmt);
+  newline c fmt;
+  str_pretty "]," c fmt;
+  let x_5 = self.union_chunks in
+  let _ =
+    match x_5 with
+    | Some chunks ->
+        newline c fmt;
+        str_pretty "union chunks: [" c fmt;
+        join_with c fmt chunks ", " (fun c_2 fmt x_7 ->
+            let offset =
+              match x_7 with
+              | x0, x1 -> x0
+            in
+            u64_pretty offset c_2 fmt;
+            str_pretty ".." c_2 fmt;
+            u64_pretty
+              (offset
+              +
+              match x_7 with
+              | x0, x1 -> x1)
+              c_2 fmt);
+        str_pretty "]," c fmt
+    | _ -> ()
+  in
+  newline c fmt;
+  repr_options_pretty self.repr c fmt;
+  str_pretty "," c fmt
+
+and pp_layout (env : fmt_ctx) (fmt : Format.formatter) (x : layout) : unit =
+  layout_pretty x env fmt
+
 and scalar_type_pretty : scalar_type -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
   match self with
@@ -1244,6 +1397,46 @@ and operand_pretty : operand -> fmt_ctx -> Format.formatter -> unit =
 and pp_operand (env : fmt_ctx) (fmt : Format.formatter) (x : operand) : unit =
   operand_pretty x env fmt
 
+and offset_expr_pretty : offset_expr -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x =
+    match (self : offset_expr).chosen with
+    | None -> str_pretty "?" c fmt
+    | Some chosen -> u64_pretty chosen c fmt
+  in
+  let x_1 = (self : offset_expr).guarantee in
+  match x_1 with
+  | Some x_2 ->
+      str_pretty " (guaranteed: " c fmt;
+      offset_guarantee_pretty x_2 c fmt;
+      str_pretty ")" c fmt
+  | _ -> ()
+
+and pp_offset_expr (env : fmt_ctx) (fmt : Format.formatter) (x : offset_expr) :
+    unit =
+  offset_expr_pretty x env fmt
+
+and offset_guarantee_pretty :
+    offset_guarantee -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | AtOffset x -> size_expr_pretty x c fmt
+  | GuaranteedAlignment align ->
+      str_pretty "aligned(" c fmt;
+      size_expr_pretty align c fmt;
+      str_pretty ")" c fmt
+  | ReprCField x_1 -> (
+      match x_1 with
+      | PredecessorField x_2 ->
+          str_pretty "repr_c_after(" c fmt;
+          field_id_pretty x_2 c fmt;
+          str_pretty ")" c fmt
+      | PredecessorTag -> str_pretty "repr_c_after_tag" c fmt)
+
+and pp_offset_guarantee (env : fmt_ctx) (fmt : Format.formatter)
+    (x : offset_guarantee) : unit =
+  offset_guarantee_pretty x env fmt
+
 and outlives_pred_pretty : outlives_pred -> fmt_ctx -> Format.formatter -> unit
     =
  fun self c fmt ->
@@ -1270,7 +1463,7 @@ and path_elem_pretty : path_elem -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
   match self with
   | PeIdent (x, x_1) ->
-      str_pretty x c fmt;
+      ustr_pretty x c fmt;
       let x_4 =
         if disambiguator_is_zero x_1 then ()
         else (
@@ -1516,7 +1709,7 @@ and rustc_attribute_kind_pretty :
                 u16_pretty x_22 c fmt
             | RustcDeprecatedSinceFuture -> str_pretty "future" c fmt
             | RustcDeprecatedSinceNonStandard since_1 ->
-                str_pretty since_1 c fmt
+                ustr_pretty since_1 c fmt
             | RustcDeprecatedSinceUnspecified -> ()
             | RustcDeprecatedSinceErr -> ()
           in
@@ -1531,7 +1724,7 @@ and rustc_attribute_kind_pretty :
             | Some note_1 ->
                 str_pretty "note = \"" c fmt;
                 let x_24 = (note_1 : rustc_ident).name in
-                str_pretty x_24 c fmt;
+                ustr_pretty x_24 c fmt;
                 str_pretty "\"" c fmt
             | _ -> ()
           in
@@ -1552,7 +1745,7 @@ and rustc_attribute_kind_pretty :
                 let x_15 = v.patch in
                 u16_pretty x_15 c fmt
             | RustcDeprecatedSinceFuture -> str_pretty "future" c fmt
-            | RustcDeprecatedSinceNonStandard since -> str_pretty since c fmt
+            | RustcDeprecatedSinceNonStandard since -> ustr_pretty since c fmt
             | RustcDeprecatedSinceUnspecified -> ()
             | RustcDeprecatedSinceErr -> ()
           in
@@ -1567,7 +1760,7 @@ and rustc_attribute_kind_pretty :
             | Some note ->
                 str_pretty "note = \"" c fmt;
                 let x_17 = (note : rustc_ident).name in
-                str_pretty x_17 c fmt;
+                ustr_pretty x_17 c fmt;
                 str_pretty "\"" c fmt
             | _ -> ()
           in
@@ -1577,7 +1770,7 @@ and rustc_attribute_kind_pretty :
       x_9
   | RustcAttributeKindExportName (name, _) ->
       str_pretty "export_name = \"" c fmt;
-      str_pretty name c fmt;
+      ustr_pretty name c fmt;
       str_pretty "\"" c fmt
   | RustcAttributeKindFundamental -> str_pretty "fundamental" c fmt
   | RustcAttributeKindIgnore (_, reason) ->
@@ -1586,7 +1779,7 @@ and rustc_attribute_kind_pretty :
         match reason with
         | Some reason_2 ->
             str_pretty " = \"" c fmt;
-            str_pretty reason_2 c fmt;
+            ustr_pretty reason_2 c fmt;
             str_pretty "\"" c fmt
         | _ -> ()
       in
@@ -1603,7 +1796,7 @@ and rustc_attribute_kind_pretty :
       str_pretty x_26 c fmt
   | RustcAttributeKindLinkSection name_1 ->
       str_pretty "link_section = \"" c fmt;
-      str_pretty name_1 c fmt;
+      ustr_pretty name_1 c fmt;
       str_pretty "\"" c fmt
   | RustcAttributeKindLinkage (linkage, _) ->
       let linkage_1 =
@@ -1643,7 +1836,7 @@ and rustc_attribute_kind_pretty :
       str_pretty "rustc_allocator_zeroed" c fmt
   | RustcAttributeKindRustcAllocatorZeroedVariant name_2 ->
       str_pretty "rustc_allocator_zeroed_variant = \"" c fmt;
-      str_pretty name_2 c fmt;
+      ustr_pretty name_2 c fmt;
       str_pretty "\"" c fmt
   | RustcAttributeKindRustcDeallocator -> str_pretty "rustc_deallocator" c fmt
   | RustcAttributeKindRustcIntrinsic llvm ->
@@ -1652,7 +1845,7 @@ and rustc_attribute_kind_pretty :
         match llvm with
         | Some llvm_1 ->
             str_pretty "(llvm = \"" c fmt;
-            str_pretty llvm_1 c fmt;
+            ustr_pretty llvm_1 c fmt;
             str_pretty "\")" c fmt
         | _ -> ()
       in
@@ -1668,7 +1861,7 @@ and rustc_attribute_kind_pretty :
         match reason_1 with
         | Some reason_4 ->
             str_pretty "(expected = \"" c fmt;
-            str_pretty reason_4 c fmt;
+            ustr_pretty reason_4 c fmt;
             str_pretty "\")" c fmt
         | _ -> ()
       in
@@ -1679,7 +1872,7 @@ and rustc_attribute_kind_pretty :
       str_pretty key c fmt;
       str_pretty " = \"" c fmt;
       join_with c fmt features "," (fun c_1 fmt x_31 ->
-          str_pretty
+          ustr_pretty
             (match x_31 with
             | x0, x1 -> x0)
             c_1 fmt);
@@ -1774,7 +1967,7 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> Format.formatter -> unit
           str_pretty " { " c fmt;
           join_with c fmt
             ((let module I = IdxPrims (FieldId) in
-             I.iter_enumerated)
+             I.list_iter_enumerated)
                values)
             ", "
             (fun c_1 fmt x_5 ->
@@ -1915,6 +2108,48 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> Format.formatter -> unit
 and pp_constant_expr (env : fmt_ctx) (fmt : Format.formatter)
     (x : constant_expr) : unit =
   constant_expr_pretty x env fmt
+
+and repr_options_pretty : repr_options -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let algorithm =
+    match self.repr_algo with
+    | Rust -> "Rust"
+    | C -> "C"
+    | Simd -> "simd"
+  in
+  str_pretty "repr(" c fmt;
+  str_pretty algorithm c fmt;
+  let x = self.align_modif in
+  let _ =
+    match x with
+    | Some modifier ->
+        let x_1 =
+          match modifier with
+          | Align align ->
+              str_pretty ", align(" c fmt;
+              u64_pretty align c fmt;
+              str_pretty ")" c fmt
+          | Pack pack ->
+              str_pretty ", packed(" c fmt;
+              u64_pretty pack c fmt;
+              str_pretty ")" c fmt
+        in
+        ()
+    | _ -> ()
+  in
+  let _ = if self.transparent then str_pretty ", transparent" c fmt else () in
+  let _ =
+    match self.explicit_discr_type with
+    | Some int_ty ->
+        str_pretty ", discriminant " c fmt;
+        integer_type_pretty int_ty c fmt
+    | _ -> ()
+  in
+  str_pretty ")" c fmt
+
+and pp_repr_options (env : fmt_ctx) (fmt : Format.formatter) (x : repr_options)
+    : unit =
+  repr_options_pretty x env fmt
 
 and size_pretty : size -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -2372,7 +2607,7 @@ and llbc_statement_pretty :
                   in
                   let x_15 =
                     (let module I = IdxPrims (BranchId) in
-                    I.iter_enumerated)
+                    I.list_iter_enumerated)
                       labels
                   in
                   let x_18 =
@@ -2412,7 +2647,7 @@ and llbc_statement_pretty :
                   in
                   let x_9 =
                     (let module I = IdxPrims (BranchId) in
-                    I.iter_enumerated)
+                    I.list_iter_enumerated)
                       labels
                   in
                   let x_12 =
@@ -2669,7 +2904,7 @@ and terminator_pretty : terminator -> fmt_ctx -> Format.formatter -> unit =
         in
         join_with c_1 fmt
           ((let module I = IdxPrims (BranchId) in
-           I.iter_enumerated)
+           I.list_iter_enumerated)
              labels)
           ""
           (fun c_3 fmt x_12 ->
@@ -2730,6 +2965,230 @@ and pp_trait_param (env : fmt_ctx) (fmt : Format.formatter) (x : trait_param) :
     unit =
   trait_param_pretty x env fmt
 
+and trait_decl_pretty : trait_decl -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let c_1 = set_generics c fmt (self : trait_decl).generics in
+  item_meta_item_intro (self : trait_decl).item_meta c_1 fmt
+    (fun c_2 fmt ->
+      let x_1 = self.impl_restriction in
+      let x_2 =
+        match x_1 with
+        | Unrestricted -> ()
+        | Restricted name ->
+            str_pretty "impl(in " c_2 fmt;
+            name_pretty name c_2 fmt;
+            str_pretty ") " c_2 fmt
+      in
+      let _ =
+        if (self : trait_decl).is_unsafe then str_pretty "unsafe " c_2 fmt
+        else ()
+      in
+      let _ = if self.is_auto then str_pretty "auto " c_2 fmt else () in
+      str_pretty "trait" c_2 fmt)
+    (IdTraitDecl (self : trait_decl).def_id);
+  let any_item =
+    if List.is_empty (self : trait_decl).implied_clauses then
+      if
+        (let module I = IdxPrims (AssocConstId) in
+        I.is_empty)
+          (self : trait_decl).consts
+      then
+        if
+          (let module I = IdxPrims (AssocTypeId) in
+          I.is_empty)
+            (self : trait_decl).types
+        then
+          not
+            ((let module I = IdxPrims (TraitMethodId) in
+             I.is_empty)
+               (self : trait_decl).methods)
+        else true
+      else true
+    else true
+  in
+  generic_params_pretty_bracketed (self : trait_decl).generics c_1 fmt;
+  generic_params_pretty_where (self : trait_decl).generics c_1 fmt;
+  let x_3 =
+    if any_item then (
+      newline c_1 fmt;
+      str_pretty "{" c_1 fmt;
+      let c_3 = increase_indent c_1 fmt in
+      join_with c_3 fmt (Fun.id (self : trait_decl).implied_clauses) ""
+        (fun c_4 fmt clause ->
+          newline c_4 fmt;
+          str_pretty "proof " c_4 fmt;
+          trait_clause_id_format_as_implied clause.clause_id c_4 fmt;
+          str_pretty ": " c_4 fmt;
+          region_binder_trait_decl_ref_format_as_pred clause.trait c_4 fmt);
+      join_with c_3 fmt
+        ((let module I = IdxPrims (AssocConstId) in
+         I.iter)
+           (self : trait_decl).consts)
+        ""
+        (fun c_5 fmt assoc_const ->
+          newline c_5 fmt;
+          str_pretty "const " c_5 fmt;
+          trait_item_name_pretty (assoc_const : trait_assoc_const).name c_5 fmt;
+          str_pretty " : " c_5 fmt;
+          ty_pretty (assoc_const : trait_assoc_const).ty c_5 fmt);
+      join_with c_3 fmt
+        ((let module I = IdxPrims (AssocTypeId) in
+         I.iter)
+           (self : trait_decl).types)
+        ""
+        (fun c_6 fmt assoc_ty ->
+          let c_7 = push_params c_6 fmt assoc_ty.binder_params in
+          let implied_clauses =
+            ((assoc_ty : _ binder).binder_value : trait_assoc_ty)
+              .implied_clauses
+          in
+          let has_clauses =
+            generic_params_has_predicates assoc_ty.binder_params
+          in
+          newline c_7 fmt;
+          str_pretty "type " c_7 fmt;
+          trait_item_name_pretty (binder_trait_assoc_ty_name assoc_ty) c_7 fmt;
+          let _ =
+            if generic_params_has_explicits assoc_ty.binder_params then (
+              str_pretty "<" c_7 fmt;
+              generic_params_pretty_params assoc_ty.binder_params c_7 fmt;
+              str_pretty ">" c_7 fmt)
+            else ()
+          in
+          let x_7 =
+            ((assoc_ty : _ binder).binder_value : trait_assoc_ty).default
+          in
+          let _ =
+            match x_7 with
+            | Some default ->
+                str_pretty " = " c_7 fmt;
+                ty_pretty (default : trait_assoc_ty_impl).value c_7 fmt
+            | _ -> ()
+          in
+          let x_8 =
+            if has_clauses then (
+              newline c_7 fmt;
+              str_pretty "where" c_7 fmt;
+              let x_18 = assoc_ty.binder_params in
+              let x_20 =
+               fun c_10 fmt ->
+                newline c_10 fmt;
+                str_pretty "    " c_10 fmt
+              in
+              generic_params_pretty_clauses x_18 c_7 fmt true "," x_20;
+              let x_21 = Fun.id implied_clauses in
+              let x_22 = (List.mapi (fun i x -> (i, x))) x_21 in
+              let x_25 =
+               fun c_11 fmt x_24 ->
+                let clause_2 =
+                  match x_24 with
+                  | x0, x1 -> x1
+                in
+                let _ =
+                  if has_clauses then str_pretty "," c_11 fmt
+                  else if
+                    (match x_24 with
+                    | x0, x1 -> x0)
+                    > 0
+                  then str_pretty "," c_11 fmt
+                  else ()
+                in
+                newline c_11 fmt;
+                str_pretty "    " c_11 fmt;
+                str_pretty "proof " c_11 fmt;
+                trait_clause_id_format_as_implied clause_2.clause_id c_11 fmt;
+                str_pretty ": " c_11 fmt;
+                region_binder_trait_decl_ref_format_as_pred clause_2.trait c_11
+                  fmt
+              in
+              join_with c_7 fmt x_22 "" x_25;
+              str_pretty ";" c_7 fmt)
+            else if List.is_empty implied_clauses then ()
+            else (
+              newline c_7 fmt;
+              str_pretty "where" c_7 fmt;
+              let x_10 = assoc_ty.binder_params in
+              let x_12 =
+               fun c_8 fmt ->
+                newline c_8 fmt;
+                str_pretty "    " c_8 fmt
+              in
+              generic_params_pretty_clauses x_10 c_7 fmt true "," x_12;
+              let x_13 = Fun.id implied_clauses in
+              let x_14 = (List.mapi (fun i x -> (i, x))) x_13 in
+              let x_17 =
+               fun c_9 fmt x_16 ->
+                let clause_1 =
+                  match x_16 with
+                  | x0, x1 -> x1
+                in
+                let _ =
+                  if has_clauses then str_pretty "," c_9 fmt
+                  else if
+                    (match x_16 with
+                    | x0, x1 -> x0)
+                    > 0
+                  then str_pretty "," c_9 fmt
+                  else ()
+                in
+                newline c_9 fmt;
+                str_pretty "    " c_9 fmt;
+                str_pretty "proof " c_9 fmt;
+                trait_clause_id_format_as_implied clause_1.clause_id c_9 fmt;
+                str_pretty ": " c_9 fmt;
+                region_binder_trait_decl_ref_format_as_pred clause_1.trait c_9
+                  fmt
+              in
+              join_with c_7 fmt x_14 "" x_17;
+              str_pretty ";" c_7 fmt)
+          in
+          x_8);
+      join_with c_3 fmt
+        ((let module I = IdxPrims (TraitMethodId) in
+         I.iter)
+           (self : trait_decl).methods)
+        ""
+        (fun c_12 fmt method_ ->
+          join_with c_12 fmt
+            (((method_ : _ binder).binder_value : trait_method).item_meta
+              : item_meta)
+              .attr_info
+              .attributes "" (fun c_13 fmt attr ->
+              if attribute_is_doc_comment attr then ()
+              else (
+                newline c_13 fmt;
+                attribute_pretty attr c_13 fmt));
+          newline c_12 fmt;
+          str_pretty "fn " c_12 fmt;
+          trait_item_name_pretty (binder_trait_method_name method_) c_12 fmt;
+          binder_pretty_with method_ c_12 fmt (fun c_14 fmt method_1 ->
+              let x_29 = (method_1 : trait_method).default in
+              match x_29 with
+              | None -> str_pretty ";" c_14 fmt
+              | Some fn_ref ->
+                  str_pretty " = " c_14 fmt;
+                  fun_decl_ref_pretty fn_ref c_14 fmt));
+      let x_30 = (self : trait_decl).vtable in
+      let x_31 =
+        match x_30 with
+        | None ->
+            newline c_3 fmt;
+            str_pretty "non-dyn-compatible" c_3 fmt
+        | Some vtb_ref ->
+            newline c_3 fmt;
+            str_pretty "vtable: " c_3 fmt;
+            type_decl_ref_pretty vtb_ref c_3 fmt
+      in
+      newline c_1 fmt;
+      str_pretty "}" c_1 fmt)
+    else ()
+  in
+  x_3
+
+and pp_trait_decl (env : fmt_ctx) (fmt : Format.formatter) (x : trait_decl) :
+    unit =
+  trait_decl_pretty x env fmt
+
 and trait_decl_id_pretty : trait_decl_id -> fmt_ctx -> Format.formatter -> unit
     =
  fun self c fmt -> item_id_pretty (IdTraitDecl self) c fmt
@@ -2747,6 +3206,261 @@ and trait_decl_ref_pretty :
 and pp_trait_decl_ref (env : fmt_ctx) (fmt : Format.formatter)
     (x : trait_decl_ref) : unit =
   trait_decl_ref_pretty x env fmt
+
+and trait_impl_pretty : trait_impl -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let trait_id = (self.impl_trait : trait_decl_ref).id in
+  str_pretty "// Full name: " c fmt;
+  name_full_name ((self : trait_impl).item_meta : item_meta).name c fmt;
+  newline c fmt;
+  unsafe_to_comments c fmt (IdTraitImpl (self : trait_impl).def_id);
+  let c_1 = set_generics c fmt (self : trait_impl).generics in
+  let any_item =
+    if List.is_empty (self : trait_impl).implied_trait_refs then
+      if
+        (let module I = IdxPrims (AssocConstId) in
+        I.is_empty)
+          (self : trait_impl).consts
+      then
+        if
+          (let module I = IdxPrims (AssocTypeId) in
+          I.is_empty)
+            (self : trait_impl).types
+        then
+          not
+            ((let module I = IdxPrims (TraitMethodId) in
+             I.is_empty)
+               (self : trait_impl).methods)
+        else true
+      else true
+    else true
+  in
+  let _ =
+    if (self : trait_impl).is_unsafe then str_pretty "unsafe " c_1 fmt else ()
+  in
+  str_pretty "impl" c_1 fmt;
+  generic_params_pretty_bracketed (self : trait_impl).generics c_1 fmt;
+  let x = trait_impl_short_name c_1 (self : trait_impl).def_id in
+  let _ =
+    match x with
+    | Some short_name ->
+        str_pretty " \"" c_1 fmt;
+        name_pretty short_name c_1 fmt;
+        str_pretty "\"" c_1 fmt
+    | _ -> ()
+  in
+  str_pretty " " c_1 fmt;
+  let _ = if self.is_negative then str_pretty "!" c_1 fmt else () in
+  trait_decl_ref_format_as_impl self.impl_trait c_1 fmt;
+  generic_params_pretty_where (self : trait_impl).generics c_1 fmt;
+  let _ =
+    if generic_params_has_predicates (self : trait_impl).generics then
+      newline c_1 fmt
+    else str_pretty " " c_1 fmt
+  in
+  str_pretty "{" c_1 fmt;
+  let c_2 = increase_indent c_1 fmt in
+  let _ =
+    if any_item then (
+      join_with c_2 fmt
+        ((let module I = IdxPrims (TraitClauseId) in
+         I.list_iter_enumerated)
+           (self : trait_impl).implied_trait_refs)
+        ""
+        (fun c_3 fmt x_2 ->
+          newline c_3 fmt;
+          poly_trait_ref_trait_proof
+            (match x_2 with
+            | x0, x1 -> x1)
+            (match x_2 with
+            | x0, x1 -> x0)
+            c_3 fmt);
+      join_with c_2 fmt
+        ((let module I = IdxPrims (AssocConstId) in
+         I.index_map_iter_enumerated)
+           (self : trait_impl).consts)
+        ""
+        (fun c_4 fmt x_4 ->
+          newline c_4 fmt;
+          str_pretty "const " c_4 fmt;
+          fmt_ctx_assoc_const_name c_4 fmt trait_id
+            (match x_4 with
+            | x0, x1 -> x0);
+          str_pretty " = " c_4 fmt;
+          global_decl_ref_pretty
+            (match x_4 with
+            | x0, x1 -> x1)
+            c_4 fmt);
+      join_with c_2 fmt
+        ((let module I = IdxPrims (AssocTypeId) in
+         I.index_map_iter_enumerated)
+           (self : trait_impl).types)
+        ""
+        (fun c_5 fmt x_6 ->
+          let assoc_ty =
+            match x_6 with
+            | x0, x1 -> x1
+          in
+          let c_6 = push_params c_5 fmt assoc_ty.binder_params in
+          let implied_trait_refs =
+            ((assoc_ty : _ binder).binder_value : trait_assoc_ty_impl)
+              .implied_trait_refs
+          in
+          let has_clauses =
+            generic_params_has_predicates assoc_ty.binder_params
+          in
+          newline c_6 fmt;
+          str_pretty "type " c_6 fmt;
+          fmt_ctx_assoc_type_name c_6 fmt trait_id
+            (match x_6 with
+            | x0, x1 -> x0);
+          let _ =
+            if generic_params_has_explicits assoc_ty.binder_params then (
+              str_pretty "<" c_6 fmt;
+              generic_params_pretty_params assoc_ty.binder_params c_6 fmt;
+              str_pretty ">" c_6 fmt)
+            else ()
+          in
+          str_pretty " = " c_6 fmt;
+          ty_pretty
+            ((assoc_ty : _ binder).binder_value : trait_assoc_ty_impl).value c_6
+            fmt;
+          let x_7 =
+            if has_clauses then (
+              newline c_6 fmt;
+              str_pretty "where" c_6 fmt;
+              let x_17 = assoc_ty.binder_params in
+              let x_19 =
+               fun c_9 fmt ->
+                newline c_9 fmt;
+                str_pretty "    " c_9 fmt
+              in
+              generic_params_pretty_clauses x_17 c_6 fmt true "," x_19;
+              let x_20 =
+                (let module I = IdxPrims (TraitClauseId) in
+                I.list_iter_enumerated)
+                  implied_trait_refs
+              in
+              let x_21 = (List.mapi (fun i x -> (i, x))) x_20 in
+              let x_24 =
+               fun c_10 fmt x_23 ->
+                let _ =
+                  if has_clauses then str_pretty "," c_10 fmt
+                  else if
+                    (match x_23 with
+                    | x0, x1 -> x0)
+                    > 0
+                  then str_pretty "," c_10 fmt
+                  else ()
+                in
+                newline c_10 fmt;
+                str_pretty "    " c_10 fmt;
+                poly_trait_ref_trait_proof
+                  (match
+                     match x_23 with
+                     | x0, x1 -> x1
+                   with
+                  | x0, x1 -> x1)
+                  (match
+                     match x_23 with
+                     | x0, x1 -> x1
+                   with
+                  | x0, x1 -> x0)
+                  c_10 fmt
+              in
+              join_with c_6 fmt x_21 "" x_24;
+              str_pretty ";" c_6 fmt)
+            else if List.is_empty implied_trait_refs then ()
+            else (
+              newline c_6 fmt;
+              str_pretty "where" c_6 fmt;
+              let x_9 = assoc_ty.binder_params in
+              let x_11 =
+               fun c_7 fmt ->
+                newline c_7 fmt;
+                str_pretty "    " c_7 fmt
+              in
+              generic_params_pretty_clauses x_9 c_6 fmt true "," x_11;
+              let x_12 =
+                (let module I = IdxPrims (TraitClauseId) in
+                I.list_iter_enumerated)
+                  implied_trait_refs
+              in
+              let x_13 = (List.mapi (fun i x -> (i, x))) x_12 in
+              let x_16 =
+               fun c_8 fmt x_15 ->
+                let _ =
+                  if has_clauses then str_pretty "," c_8 fmt
+                  else if
+                    (match x_15 with
+                    | x0, x1 -> x0)
+                    > 0
+                  then str_pretty "," c_8 fmt
+                  else ()
+                in
+                newline c_8 fmt;
+                str_pretty "    " c_8 fmt;
+                poly_trait_ref_trait_proof
+                  (match
+                     match x_15 with
+                     | x0, x1 -> x1
+                   with
+                  | x0, x1 -> x1)
+                  (match
+                     match x_15 with
+                     | x0, x1 -> x1
+                   with
+                  | x0, x1 -> x0)
+                  c_8 fmt
+              in
+              join_with c_6 fmt x_13 "" x_16;
+              str_pretty ";" c_6 fmt)
+          in
+          x_7);
+      join_with c_2 fmt
+        ((let module I = IdxPrims (TraitMethodId) in
+         I.index_map_iter_enumerated)
+           (self : trait_impl).methods)
+        ""
+        (fun c_11 fmt x_26 ->
+          newline c_11 fmt;
+          str_pretty "fn " c_11 fmt;
+          fmt_ctx_method_name c_11 fmt trait_id
+            (match x_26 with
+            | x0, x1 -> x0);
+          binder_pretty_with
+            (match x_26 with
+            | x0, x1 -> x1)
+            c_11 fmt
+            (fun c_12 fmt fn_ref ->
+              str_pretty " = " c_12 fmt;
+              fun_decl_ref_pretty fn_ref c_12 fmt)))
+    else ()
+  in
+  let x_28 = (self : trait_impl).vtable in
+  let x_29 =
+    match x_28 with
+    | NotDynCompatible ->
+        newline c_2 fmt;
+        str_pretty "non-dyn-compatible" c_2 fmt
+    | Lazy ->
+        newline c_2 fmt;
+        str_pretty "vtable: lazy" c_2 fmt
+    | VTableInstance vtb_ref ->
+        newline c_2 fmt;
+        str_pretty "vtable: " c_2 fmt;
+        global_decl_ref_pretty vtb_ref c_2 fmt
+    | UnknownVTable msg ->
+        newline c_2 fmt;
+        str_pretty "vtable: unknown // " c_2 fmt;
+        string_pretty msg c_2 fmt
+  in
+  newline c_1 fmt;
+  str_pretty "}" c_1 fmt
+
+and pp_trait_impl (env : fmt_ctx) (fmt : Format.formatter) (x : trait_impl) :
+    unit =
+  trait_impl_pretty x env fmt
 
 and trait_impl_id_pretty : trait_impl_id -> fmt_ctx -> Format.formatter -> unit
     =
@@ -2768,7 +3482,7 @@ and pp_trait_impl_ref (env : fmt_ctx) (fmt : Format.formatter)
 
 and trait_item_name_pretty :
     trait_item_name -> fmt_ctx -> Format.formatter -> unit =
- fun self c fmt -> str_pretty self c fmt
+ fun self c fmt -> ustr_pretty self c fmt
 
 and pp_trait_item_name (env : fmt_ctx) (fmt : Format.formatter)
     (x : trait_item_name) : unit =
@@ -2948,6 +3662,179 @@ and pp_type_pattern (env : fmt_ctx) (fmt : Format.formatter) (x : type_pattern)
     : unit =
   type_pattern_pretty x env fmt
 
+and type_decl_pretty : type_decl -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let keyword =
+    match (self : type_decl).kind with
+    | Struct _ -> "struct"
+    | Enum _ -> "enum"
+    | Union _ -> "union"
+    | Opaque -> "opaque type"
+    | Alias _ -> "type"
+    | TDeclError _ -> "opaque type"
+  in
+  item_meta_item_intro (self : type_decl).item_meta c fmt
+    (fun c_1 fmt -> str_pretty keyword c_1 fmt)
+    (IdType (self : type_decl).def_id);
+  let c_2 =
+    set_current_type
+      (set_generics c fmt (self : type_decl).generics)
+      fmt (self : type_decl).def_id
+  in
+  let nl_or_space =
+    if generic_params_has_predicates (self : type_decl).generics then "\n"
+    else " "
+  in
+  generic_params_pretty_bracketed (self : type_decl).generics c_2 fmt;
+  generic_params_pretty_where (self : type_decl).generics c_2 fmt;
+  let x_19 = (self : type_decl).kind in
+  let x_20 =
+    match x_19 with
+    | Struct fields ->
+        str_pretty nl_or_space c_2 fmt;
+        str_pretty "{" c_2 fmt;
+        let _ =
+          if List.is_empty fields then ()
+          else (
+            str_pretty "\n" c_2 fmt;
+            join_with c_2 fmt fields "" (fun c_11 fmt field ->
+                str_pretty "  " c_11 fmt;
+                field_pretty field c_11 fmt;
+                str_pretty ",\n" c_11 fmt))
+        in
+        str_pretty "}" c_2 fmt
+    | Enum variants ->
+        str_pretty nl_or_space c_2 fmt;
+        str_pretty "{\n" c_2 fmt;
+        join_with c_2 fmt variants "" (fun c_12 fmt variant ->
+            str_pretty "  " c_12 fmt;
+            variant_pretty variant c_12 fmt;
+            str_pretty ",\n" c_12 fmt);
+        str_pretty "}" c_2 fmt
+    | Union fields_1 ->
+        str_pretty nl_or_space c_2 fmt;
+        str_pretty "{\n" c_2 fmt;
+        join_with c_2 fmt fields_1 "" (fun c_13 fmt field_1 ->
+            str_pretty "  " c_13 fmt;
+            field_pretty field_1 c_13 fmt;
+            str_pretty ",\n" c_13 fmt);
+        str_pretty "}" c_2 fmt
+    | Opaque -> ()
+    | Alias ty_1 ->
+        str_pretty " = " c_2 fmt;
+        ty_pretty ty_1 c_2 fmt
+    | TDeclError msg ->
+        str_pretty " = ERROR(" c_2 fmt;
+        string_pretty msg c_2 fmt;
+        str_pretty ")" c_2 fmt
+  in
+  let x_24 =
+    if include_layouts c_2 then
+      let f =
+       fun c_3 fmt ->
+        let x_7 = (self : type_decl).kind in
+        let layout_type_id =
+          match x_7 with
+          | Alias ty' ->
+              option_unwrap_or
+                (option_map (ty_as_adt ty') (fun tref ->
+                     (tref : type_decl_ref).id))
+                (self : type_decl).def_id
+          | _ -> (self : type_decl).def_id
+        in
+        let c_4 = set_current_type c_3 fmt layout_type_id in
+        let pretty_layout =
+         fun c_5 fmt layout ->
+          str_pretty ":" c_5 fmt;
+          join_with c_5 fmt
+            (fmt_ctx_lines c_5 (fun c_6 fmt ->
+                 layout_pretty layout (increase_indent c_6 fmt) fmt;
+                 newline c_6 fmt))
+            ""
+            (fun c_7 fmt line ->
+              str_pretty "\n// " c_7 fmt;
+              string_pretty line c_7 fmt)
+        in
+        let x_12 =
+          match List.length self.layout with
+          | 0 -> str_pretty "\n// layout: none" c_4 fmt
+          | 1 ->
+              str_pretty "\n// layout" c_4 fmt;
+              pretty_layout c_4 fmt
+                (option_unwrap
+                   ((function
+                      | x :: _ -> Some x
+                      | [] -> None)
+                      ((List.map snd) self.layout)))
+          | _ ->
+              join_with c_4 fmt
+                ((List.mapi (fun i x -> (i, x))) (Fun.id self.layout))
+                ""
+                (fun c_8 fmt x_14 ->
+                  let _ =
+                    if
+                      (match x_14 with
+                      | x0, x1 -> x0)
+                      = 0
+                    then str_pretty "\n" c_8 fmt
+                    else str_pretty "\n\n" c_8 fmt
+                  in
+                  str_pretty "// layout for target `" c_8 fmt;
+                  string_pretty
+                    (match
+                       match x_14 with
+                       | x0, x1 -> x1
+                     with
+                    | x0, x1 -> x0)
+                    c_8 fmt;
+                  str_pretty "`" c_8 fmt;
+                  pretty_layout c_8 fmt
+                    (match
+                       match x_14 with
+                       | x0, x1 -> x1
+                     with
+                    | x0, x1 -> x1))
+        in
+        join_with c_4 fmt self.monomorphic_layouts "" (fun c_9 fmt x_16 ->
+            let layouts =
+              match x_16 with
+              | x0, x1 -> x1
+            in
+            join_with c_9 fmt (Fun.id layouts) "" (fun c_10 fmt x_18 ->
+                str_pretty "\n// layout of `" c_10 fmt;
+                ty_pretty
+                  (into_ty
+                     (TAdt
+                        (type_decl_ref_new (self : type_decl).def_id
+                           (match x_16 with
+                           | x0, x1 -> x0)
+                           (option_ref_copied
+                              (type_source_as_builtin (self : type_decl).src)))))
+                  c_10 fmt;
+                str_pretty "`" c_10 fmt;
+                let _ =
+                  if List.length layouts <> 1 then (
+                    str_pretty " for target `" c_10 fmt;
+                    string_pretty
+                      (match x_18 with
+                      | x0, x1 -> x0)
+                      c_10 fmt;
+                    str_pretty "`" c_10 fmt)
+                  else ()
+                in
+                pretty_layout c_10 fmt
+                  (match x_18 with
+                  | x0, x1 -> x1)))
+      in
+      f c_2 fmt
+    else ()
+  in
+  x_24
+
+and pp_type_decl (env : fmt_ctx) (fmt : Format.formatter) (x : type_decl) : unit
+    =
+  type_decl_pretty x env fmt
+
 and type_decl_id_pretty : type_decl_id -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt -> item_id_pretty (IdType self) c fmt
 
@@ -2992,6 +3879,18 @@ and unop_pretty : unop -> fmt_ctx -> Format.formatter -> unit =
 
 and pp_unop (env : fmt_ctx) (fmt : Format.formatter) (x : unop) : unit =
   unop_pretty x env fmt
+
+and variant_pretty : variant -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  string_pretty self.variant_name c fmt;
+  if List.is_empty self.fields then ()
+  else (
+    str_pretty " { " c fmt;
+    (list field_pretty) c fmt ", " self.fields;
+    str_pretty " }" c fmt)
+
+and pp_variant (env : fmt_ctx) (fmt : Format.formatter) (x : variant) : unit =
+  variant_pretty x env fmt
 
 and rustc_extern_abi_rust_name : rustc_extern_abi -> string =
  fun self ->
@@ -3631,7 +4530,7 @@ and switch_data_as_if : switch_data -> (branch_id * branch_id) option =
       if x_4 then
         let branch_for =
          fun value ->
-          option_or_
+          option_or
             ((fun xs f -> List.find_map f xs) (Fun.id self.branches) (fun x_9 ->
                  let x_10 =
                    constant_expr_kind
@@ -3671,7 +4570,7 @@ and switch_arms :
  fun c fmt data branches pretty_case ->
   join_with c fmt
     ((let module I = IdxPrims (BranchId) in
-     I.iter_enumerated)
+     I.list_iter_enumerated)
        branches)
     ""
     (fun c_1 fmt x_1 ->
@@ -3724,6 +4623,38 @@ and region_binder_trait_decl_ref_format_as_pred :
       trait_decl_ref_format_as_pred pred c_1 fmt;
       str_pretty ")" c_1 fmt)
 
+and name_full_name : name -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  join_with (no_generics c fmt) fmt self "::" (fun c_1 fmt elem ->
+      let x_1 =
+        match elem with
+        | PeImpl impl_elem -> impl_elem_pretty impl_elem c_1 fmt
+        | _ -> path_elem_pretty elem c_1 fmt
+      in
+      ())
+
+and trait_decl_ref_format_as_impl :
+    trait_decl_ref -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x = split_self self in
+  let self_ty =
+    match x with
+    | x0, x1 -> x0
+  in
+  let pred =
+    match x with
+    | x0, x1 -> x1
+  in
+  let x_1 =
+    match self_ty with
+    | None -> trait_decl_ref_pretty pred c fmt
+    | Some self_ty_1 ->
+        trait_decl_ref_pretty pred c fmt;
+        str_pretty " for " c fmt;
+        ty_pretty self_ty_1 c fmt
+  in
+  x_1
+
 and trait_clause_id_format_as_implied :
     trait_clause_id -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -3759,28 +4690,6 @@ and fmt_ctx_assoc_type_name :
           | _ -> k_1 ())
       | _ -> k_1 ())
   | _ -> k ()
-
-and trait_decl_ref_format_as_impl :
-    trait_decl_ref -> fmt_ctx -> Format.formatter -> unit =
- fun self c fmt ->
-  let x = split_self self in
-  let self_ty =
-    match x with
-    | x0, x1 -> x0
-  in
-  let pred =
-    match x with
-    | x0, x1 -> x1
-  in
-  let x_1 =
-    match self_ty with
-    | None -> trait_decl_ref_pretty pred c fmt
-    | Some self_ty_1 ->
-        trait_decl_ref_pretty pred c fmt;
-        str_pretty " for " c fmt;
-        ty_pretty self_ty_1 c fmt
-  in
-  x_1
 
 and type_decl_ref_is_str : type_decl_ref -> bool =
  fun self ->
@@ -3818,7 +4727,7 @@ and vtable_field_name :
                   let x_10 =
                     (fun xs f -> List.find_opt f xs)
                       ((let module I = IdxPrims (FieldId) in
-                       I.iter_enumerated)
+                       I.list_iter_enumerated)
                          field_map)
                       (fun x_9 ->
                         (match x_9 with
@@ -3858,16 +4767,6 @@ and option_is_none : 'a0. 'a0 option -> bool =
      | None -> 0
      | Some _ -> 1)
     = 1)
-
-and name_full_name : name -> fmt_ctx -> Format.formatter -> unit =
- fun self c fmt ->
-  join_with (no_generics c fmt) fmt self "::" (fun c_1 fmt elem ->
-      let x_1 =
-        match elem with
-        | PeImpl impl_elem -> impl_elem_pretty impl_elem c_1 fmt
-        | _ -> path_elem_pretty elem c_1 fmt
-      in
-      ())
 
 and option_unwrap_or : 'a0. 'a0 option -> 'a0 -> 'a0 =
  fun self default ->
@@ -4023,6 +4922,48 @@ and region_binder_pretty_for :
     str_pretty "> " c fmt)
   else ()
 
+and variant_layout_pretty_variant :
+    variant_layout -> fmt_ctx -> Format.formatter -> variant_id -> unit =
+ fun self c fmt variant_id ->
+  str_pretty "{" c fmt;
+  let c_1 = increase_indent c fmt in
+  join_with c_1 fmt
+    ((let module I = IdxPrims (FieldId) in
+     I.list_iter_enumerated)
+       self.field_offsets)
+    ""
+    (fun c_2 fmt x_1 ->
+      newline c_2 fmt;
+      str_pretty "offset of " c_2 fmt;
+      current_field_name c_2 fmt variant_id
+        (match x_1 with
+        | x0, x1 -> x0);
+      str_pretty ": " c_2 fmt;
+      offset_expr_pretty
+        (match x_1 with
+        | x0, x1 -> x1)
+        c_2 fmt;
+      str_pretty "," c_2 fmt);
+  newline c_1 fmt;
+  str_pretty "inhabited: " c_1 fmt;
+  inhabited_predicate_pretty (self : variant_layout).inhabited c_1 fmt;
+  str_pretty "," c_1 fmt;
+  newline c_1 fmt;
+  str_pretty "tagger: [" c_1 fmt;
+  join_with c_1 fmt self.tagger ", " (fun c_3 fmt x_3 ->
+      u64_pretty
+        (match x_3 with
+        | x0, x1 -> x0)
+        c_3 fmt;
+      str_pretty " := " c_3 fmt;
+      integer_value_pretty
+        (match x_3 with
+        | x0, x1 -> x1)
+        c_3 fmt);
+  str_pretty "]," c_1 fmt;
+  newline c fmt;
+  str_pretty "}" c fmt
+
 and attribute_unindented : attribute -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
   match self with
@@ -4075,6 +5016,53 @@ and constant_expr_format_as_match_pattern :
       fmt_ctx_enum_variant c fmt (x_1 : type_decl_ref).id x_2
   | _ -> constant_expr_pretty self c fmt
 
+and binder_trait_assoc_ty_name : trait_assoc_ty binder -> trait_item_name =
+ fun self -> ((self : _ binder).binder_value : trait_assoc_ty).name
+
+and binder_trait_method_name : trait_method binder -> trait_item_name =
+ fun self -> ((self : _ binder).binder_value : trait_method).name
+
+and binder_pretty_with :
+    'a0.
+    'a0 binder ->
+    fmt_ctx ->
+    Format.formatter ->
+    (fmt_ctx -> Format.formatter -> 'a0 -> unit) ->
+    unit =
+ fun self c fmt pretty_inner ->
+  let c_1 = push_params c fmt self.binder_params in
+  generic_params_pretty_single_line self.binder_params c_1 fmt;
+  pretty_inner c_1 fmt (self : _ binder).binder_value
+
+and poly_trait_ref_trait_proof :
+    poly_trait_ref -> trait_clause_id -> fmt_ctx -> Format.formatter -> unit =
+ fun self id c fmt ->
+  region_binder_pretty_as_for_with self c fmt (fun c_1 fmt trait_ref ->
+      str_pretty "proof " c_1 fmt;
+      trait_clause_id_format_as_implied id c_1 fmt;
+      str_pretty ": (" c_1 fmt;
+      trait_decl_ref_format_as_pred trait_ref.trait_decl_ref c_1 fmt;
+      str_pretty ") = " c_1 fmt;
+      trait_ref_pretty trait_ref c_1 fmt)
+
+and option_map : 'a0 'a1. 'a0 option -> ('a0 -> 'a1) -> 'a1 option =
+ fun self f ->
+  match self with
+  | None -> None
+  | Some x -> Some (f x)
+
+and type_source_as_builtin : type_source -> builtin_adt option =
+ fun self ->
+  match self with
+  | BuiltinType x -> Some x
+  | _ -> None
+
+and option_ref_copied : 'a0. 'a0 option -> 'a0 option =
+ fun self ->
+  match self with
+  | None -> None
+  | Some x -> Some x
+
 and attribute_is_doc_comment : attribute -> bool =
  fun self ->
   match self with
@@ -4084,7 +5072,7 @@ and attribute_is_doc_comment : attribute -> bool =
 and locals_is_return_or_arg : locals -> local_id -> bool =
  fun self lid -> local_id_index lid <= self.arg_count
 
-and option_or_ : 'a0. 'a0 option -> 'a0 option -> 'a0 option =
+and option_or : 'a0. 'a0 option -> 'a0 option -> 'a0 option =
  fun self optb ->
   match self with
   | None -> optb
@@ -4112,6 +5100,19 @@ and trait_decl_ref_format_as_pred :
   in
   x_1
 
+and generic_params_pretty_single_line :
+    generic_params -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  if generic_params_is_empty self then ()
+  else (
+    str_pretty "<" c fmt;
+    generic_params_pretty_params self c fmt;
+    generic_params_pretty_clauses self c fmt
+      (not (generic_params_has_explicits self))
+      ", "
+      (fun x_1 fmt -> ());
+    str_pretty ">" c fmt)
+
 and trait_ref_dyn_clause_id : trait_ref -> trait_clause_id =
  fun self ->
   let x = (self : trait_ref_contents).kind in
@@ -4135,6 +5136,22 @@ and trait_ref_dyn_clause_path : trait_ref -> fmt_ctx -> Format.formatter -> unit
       str_pretty "::" c fmt;
       trait_ref_dyn_clause_path x_1 c fmt
   | _ -> ()
+
+and generic_params_is_empty : generic_params -> bool =
+ fun self -> generic_params_len self = 0
+
+and type_decl_ref_new :
+    type_decl_id -> generic_args -> builtin_adt option -> type_decl_ref =
+ fun id generics builtin -> ({ id; generics; builtin } : type_decl_ref)
+
+and generic_params_len : generic_params -> int =
+ fun self ->
+  List.length (self : generic_params).regions
+  + List.length (self : generic_params).types
+  + List.length (self : generic_params).const_generics
+  + List.length self.trait_clauses
+  + List.length (self : generic_params).outlives
+  + List.length self.trait_type_constraints
 
 and assoc_const_id_index (id : assoc_const_id) : int = AssocConstId.to_int id
 and assoc_type_id_index (id : assoc_type_id) : int = AssocTypeId.to_int id

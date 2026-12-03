@@ -504,6 +504,20 @@ impl<'c> FmtCtx<'c> {
         }
     }
 
+    pub fn current_variant_name(&mut self, variant_id: VariantId) {
+        match self.current_type {
+            Some(type_id) => self.enum_variant_name(type_id, variant_id),
+            None => write!(self, "{variant_id}"),
+        }
+    }
+
+    pub fn current_field_name(&mut self, variant_id: VariantId, field_id: FieldId) {
+        match self.current_type {
+            Some(type_id) => self.field_name(type_id, Some(variant_id), field_id),
+            None => write!(self, "{field_id}"),
+        }
+    }
+
     pub fn write_bound_var<Id: TypeLevelVar>(
         &mut self,
         var: DeBruijnVar<Id>,

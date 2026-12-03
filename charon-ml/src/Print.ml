@@ -52,6 +52,10 @@ let type_var_id_to_pretty_string (id : type_var_id) : string =
 let const_generic_var_id_to_pretty_string (id : const_generic_var_id) : string =
   "@ConstGeneric" ^ ConstGenericVarId.to_string id
 
+let const_generic_param_to_string (ty_to_string : ty -> string)
+    (v : const_generic_param) : string =
+  "const " ^ v.name ^ " : " ^ ty_to_string v.ty
+
 let type_decl_id_to_pretty_string (id : type_decl_id) : string =
   "@Adt" ^ TypeDeclId.to_string id
 
@@ -126,6 +130,32 @@ let pp_generic_args_for_fn (env : fmt_env) (fmt : Format.formatter)
     (generics : generic_args) : unit =
   pp_generic_args env fmt generics
 
+let pp_trait_decl_ref_as_impl (env : fmt_env) (fmt : Format.formatter)
+    (tr : trait_decl_ref) : unit =
+  match tr.generics.types with
+  | self_ty :: types ->
+      let generics = { tr.generics with types } in
+      Format.fprintf fmt "%a for %a" (pp_trait_decl_ref env)
+        { tr with generics } (pp_ty env) self_ty
+  | [] -> pp_trait_decl_ref env fmt tr
+
+let trait_param_to_string env clause =
+  pp_to_string (fun fmt -> pp_trait_param env fmt clause)
+
+let generic_params_to_strings (env : fmt_env) (generics : generic_params) :
+    string list * string list =
+  let ({ regions; types; const_generics; trait_clauses; _ } : generic_params) =
+    generics
+  in
+  let regions = List.map (region_param_to_string env) regions in
+  let types = List.map type_param_to_string types in
+  let cgs =
+    List.map (const_generic_param_to_string (ty_to_string env)) const_generics
+  in
+  let params = List.flatten [ regions; types; cgs ] in
+  let trait_clauses = List.map (trait_param_to_string env) trait_clauses in
+  (params, trait_clauses)
+
 let pp_adt_variant (env : fmt_env) (def_id : TypeDeclId.id)
     (fmt : Format.formatter) (variant_id : VariantId.id) : unit =
   match find_type_decl env def_id with
@@ -150,6 +180,64 @@ let adt_field_names (env : fmt_env) (def_id : TypeDeclId.id)
   | Some def ->
       let fields = type_decl_get_fields def opt_variant_id in
       Some (List.map (fun f -> f.field_name) fields)
+
+let generic_clauses_to_strings (env : fmt_env) (generics : generic_params) :
+    string list =
+  let _, trait_clauses = generic_params_to_strings env generics in
+  let outlives =
+    List.mapi
+      (fun i rb ->
+        "Outlives" ^ string_of_int i ^ ": ("
+        ^ region_binder_to_string ty_to_string
+            (outlives_to_string_with ty_to_string)
+            env rb
+        ^ ")")
+      generics.outlives
+  in
+  let trait_type_constraints =
+    List.mapi
+      (fun i rb ->
+        "TypeConstraint" ^ string_of_int i ^ ": "
+        ^ region_binder_to_string ty_to_string trait_type_constraint_to_string
+            env rb)
+      generics.trait_type_constraints
+  in
+  List.concat [ trait_clauses; outlives; trait_type_constraints ]
+
+(** Helper to format "where" clauses *)
+let pp_clauses (indent : string) (indent_incr : string) (fmt : Format.formatter)
+    (clauses : string list) : unit =
+  match clauses with
+  | [] -> ()
+  | clauses ->
+      Format.fprintf fmt "\n%swhere\n" indent;
+      pp_sep_list "\n"
+        (fun fmt clause ->
+          Format.fprintf fmt "%s%s," (indent ^ indent_incr) clause)
+        fmt clauses
+
+let clauses_to_string indent indent_incr clauses =
+  pp_to_string (fun fmt -> pp_clauses indent indent_incr fmt clauses)
+
+(** Helper to format "where" clauses *)
+let predicates_and_trait_clauses_to_string (env : fmt_env) (indent : string)
+    (indent_incr : string) (generics : generic_params) : string list * string =
+  let params, _ = generic_params_to_strings env generics in
+  let clauses = generic_clauses_to_strings env generics in
+  (* Split between the inherited clauses and the local clauses *)
+  let clauses = clauses_to_string indent indent_incr clauses in
+  (params, clauses)
+
+let pp_generic_params_single_line (env : fmt_env) (fmt : Format.formatter)
+    (generics : generic_params) : unit =
+  let params, _ = generic_params_to_strings env generics in
+  let all = params @ generic_clauses_to_strings env generics in
+  if all <> [] then Format.fprintf fmt "<%a>" (pp_sep_list ", " pp_string) all
+
+(** Print a built-in attribute the way it is written in the source. *)
+let pp_item_intro (env : fmt_env) (_indent : string) (keyword : string)
+    (id : item_id) (fmt : Format.formatter) (meta : item_meta) : unit =
+  item_meta_item_intro meta env fmt (str_pretty keyword) id
 
 (** Small helper *)
 let pp_fun_sig_with_name (env : fmt_env) (indent : string)
@@ -258,13 +346,13 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
               ("Missing decl: " ^ item_id_to_pretty_string (IdGlobal id)))
     | IdTraitDecl id -> (
         match TraitDeclId.Map.find_opt id m.trait_decls with
-        | Some d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d)
+        | Some d -> emit (fun fmt -> pp_trait_decl env fmt d)
         | None ->
             emit_string
               ("Missing decl: " ^ item_id_to_pretty_string (IdTraitDecl id)))
     | IdTraitImpl id -> (
         match TraitImplId.Map.find_opt id m.trait_impls with
-        | Some d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d)
+        | Some d -> emit (fun fmt -> pp_trait_impl env fmt d)
         | None ->
             emit_string
               ("Missing decl: " ^ item_id_to_pretty_string (IdTraitImpl id)))
@@ -294,10 +382,10 @@ let pp_crate (fmt : Format.formatter) (m : crate) : unit =
         (fun d -> emit (fun fmt -> pp_global_decl env fmt d))
         (GlobalDeclId.Map.values m.global_decls);
       List.iter
-        (fun d -> emit (fun fmt -> pp_trait_decl env "" tab_incr fmt d))
+        (fun d -> emit (fun fmt -> pp_trait_decl env fmt d))
         (TraitDeclId.Map.values m.trait_decls);
       List.iter
-        (fun d -> emit (fun fmt -> pp_trait_impl env "" tab_incr fmt d))
+        (fun d -> emit (fun fmt -> pp_trait_impl env fmt d))
         (TraitImplId.Map.values m.trait_impls);
       List.iter
         (fun d -> emit (fun fmt -> pp_fun_decl env fmt d))
@@ -373,9 +461,6 @@ let type_param_to_string tv = PrintFmt.type_param_to_string tv
 
 let const_generic_db_var_to_pretty_string var =
   PrintFmt.const_generic_db_var_to_pretty_string var
-
-let const_generic_param_to_string ty_to_string v =
-  PrintFmt.const_generic_param_to_string ty_to_string v
 
 let trait_clause_id_to_pretty_string id =
   PrintFmt.trait_clause_id_to_pretty_string id
@@ -473,8 +558,7 @@ let trait_decl_ref_to_string env tr =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_trait_decl_ref env fmt tr)
 
 let trait_decl_ref_as_impl_to_string env tr =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_trait_decl_ref_as_impl env fmt tr)
+  PrintFmt.pp_to_string (fun fmt -> pp_trait_decl_ref_as_impl env fmt tr)
 
 let impl_elem_to_string env elem =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_impl_elem env fmt elem)
@@ -489,12 +573,6 @@ let raw_attribute_to_string attr =
   PrintFmt.pp_to_string
     (PrintFmt.raw_attribute_pretty attr PrintUtils.empty_fmt_env)
 
-let trait_param_to_string env clause =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_trait_param env fmt clause)
-
-let generic_params_to_strings env generics =
-  PrintFmt.generic_params_to_strings env generics
-
 let adt_variant_to_string env def_id variant_id =
   PrintFmt.pp_to_string (fun fmt -> pp_adt_variant env def_id fmt variant_id)
 
@@ -508,21 +586,13 @@ let trait_type_constraint_to_string env ttc =
   PrintFmt.pp_to_string (fun fmt ->
       PrintFmt.pp_trait_type_constraint env fmt ttc)
 
-let clauses_to_string indent indent_incr clauses =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_clauses indent indent_incr fmt clauses)
-
-let predicates_and_trait_clauses_to_string env indent indent_incr generics =
-  PrintFmt.predicates_and_trait_clauses_to_string env indent indent_incr
-    generics
-
 let generic_params_to_string_single_line env generics =
   PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_generic_params_single_line env fmt generics)
+      pp_generic_params_single_line env fmt generics)
 
 let item_intro_to_string env indent keyword id meta =
   PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_item_intro env indent keyword id fmt meta)
+      pp_item_intro env indent keyword id fmt meta)
 
 let type_decl_to_string env def =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_type_decl env fmt def)
@@ -593,16 +663,14 @@ let fun_sig_with_name_to_string env indent indent_incr attribute name args sg =
 let fun_sig_to_string env indent indent_incr sg =
   PrintFmt.pp_to_string (fun fmt -> pp_fun_sig env indent indent_incr fmt sg)
 
-let trait_decl_to_string env indent indent_incr def =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_trait_decl env indent indent_incr fmt def)
-
-let trait_impl_to_string env indent indent_incr def =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_trait_impl env indent indent_incr fmt def)
-
 (* The declarations are indented by [env.indent_level]: [indent] and [indent_incr]
    are ignored. *)
+let trait_decl_to_string env _indent _indent_incr def =
+  PrintFmt.pp_to_string (PrintFmt.trait_decl_pretty def env)
+
+let trait_impl_to_string env _indent _indent_incr def =
+  PrintFmt.pp_to_string (PrintFmt.trait_impl_pretty def env)
+
 let global_decl_to_string env _indent _indent_incr def =
   PrintFmt.pp_to_string (PrintFmt.global_decl_pretty def env)
 

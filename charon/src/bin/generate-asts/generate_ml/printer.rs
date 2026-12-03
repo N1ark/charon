@@ -67,14 +67,14 @@ impl GenerateCtx<'_> {
         if let Some(name) = &decl.item_meta.attr_info.rename {
             return name.clone();
         }
-        let name = make_ocaml_ident(decl.item_meta.name.short_str().unwrap());
+        let name = decl.item_meta.name.short_str().unwrap();
         let prefix = match &decl.src {
             FunSource::TraitDefault { trait_ref, .. } => {
                 make_ocaml_ident(self.crate_data.item_name(trait_ref.id).short_str().unwrap())
             }
             _ => match self.self_ty(decl) {
                 Some(self_ty) => self.self_ty_name(self_ty),
-                None => return name,
+                None => return make_ocaml_ident(name),
             },
         };
         format!("{prefix}_{name}")
@@ -235,6 +235,17 @@ impl<'a, 'b> Printer<'a, 'b> {
         }
     }
 
+    /// The type of the records of a struct, with unknown arguments.
+    fn record_type(&self, id: TypeDeclId) -> String {
+        let tdecl = self.ctx.ir.decls[&id].tdecl;
+        let args = match tdecl.generics.types.len() {
+            0 => String::new(),
+            1 => "_ ".to_string(),
+            n => format!("({}) ", vec!["_"; n].join(", ")),
+        };
+        args + &self.ctx.type_to_ocaml_ident(tdecl)
+    }
+
     /// The name of a local variable, primed if it would shadow a function.
     fn local(&self, name: &str) -> String {
         let ident = make_ocaml_ident(name);
@@ -372,7 +383,28 @@ impl<'a, 'b> Printer<'a, 'b> {
                     format!("({name} ({fields}))")
                 }
             }
-            ir::Expr::Adt(id, None, _) => panic!("unsupported struct value of type {id}"),
+            ir::Expr::Adt(id, None, fields) => match &self.ctx.ir.decls[id].kind {
+                ir::DeclKind::Struct(decl_fields)
+                    if decl_fields.iter().all(|f| !f.field.is_positional) =>
+                {
+                    let fields = decl_fields
+                        .iter()
+                        .zip(fields)
+                        .map(|(f, e)| {
+                            format!("{} = {}", f.field.renamed_name(), self.expr_to_ocaml(e))
+                        })
+                        .join("; ");
+                    format!("({{ {fields} }} : {})", self.record_type(*id))
+                }
+                // Structs with positional fields are tuples.
+                ir::DeclKind::Struct(_) => {
+                    format!(
+                        "({})",
+                        fields.iter().map(|e| self.expr_to_ocaml(e)).join(", ")
+                    )
+                }
+                _ => panic!("unsupported struct value of type {id}"),
+            },
             ir::Expr::Tuple(es) => {
                 format!("({})", es.iter().map(|e| self.expr_to_ocaml(e)).join(", "))
             }
@@ -389,13 +421,12 @@ impl<'a, 'b> Printer<'a, 'b> {
                     self.tuple_field(e, fields.len(), field.index())
                 } else if self.ambiguous_labels.contains(f.renamed_name()) {
                     // Say which record type has this label.
-                    let tdecl = self.ctx.ir.decls[id].tdecl;
-                    let ty = match tdecl.generics.types.len() {
-                        0 => String::new(),
-                        1 => "_ ".to_string(),
-                        n => format!("({}) ", vec!["_"; n].join(", ")),
-                    } + &self.ctx.type_to_ocaml_ident(tdecl);
-                    format!("({} : {ty}).{}", self.expr_to_ocaml(e), f.renamed_name())
+                    format!(
+                        "({} : {}).{}",
+                        self.expr_to_ocaml(e),
+                        self.record_type(*id),
+                        f.renamed_name()
+                    )
                 } else {
                     format!("{}.{}", self.expr_to_ocaml(e), f.renamed_name())
                 }

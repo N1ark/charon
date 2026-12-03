@@ -133,6 +133,12 @@ macro_rules! pretty_via_display {
 }
 pretty_via_display!(u8, u16, u64, u128, usize, i128);
 
+impl Pretty for ustr::Ustr {
+    fn pretty(&self, c: &mut FmtCtx) {
+        c.write_str(self.as_str())
+    }
+}
+
 impl Pretty for from_rustc::LangItem {
     fn pretty(&self, c: &mut FmtCtx) {
         write!(c, "{self:?}")
