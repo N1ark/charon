@@ -380,6 +380,11 @@ pub(crate) fn generate(
             ]),
         },
         GenerateCodeFor {
+            template: template_dir.join("PrintFmt.ml"),
+            target: output_dir.join("Generated_PrintFmt.ml"),
+            markers: vec![],
+        },
+        GenerateCodeFor {
             template: template_dir.join("OfJson.ml"),
             target: output_dir.join("Generated_OfJson.ml"),
             markers: vec![
