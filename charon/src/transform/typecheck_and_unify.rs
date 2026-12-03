@@ -8,7 +8,7 @@ use std::{borrow::Cow, fmt::Display};
 use crate::{
     ast::*,
     errors::Level,
-    formatter::{AstFormatter, FmtCtx, IntoFormatter},
+    formatter::{FmtCtx, IntoFormatter},
     ids::IndexVec,
     pretty::Pretty,
     transform::utils::GenericsSource,
@@ -459,7 +459,7 @@ impl TypeCheckVisitor<'_> {
             return;
         };
         let params = item.generic_params();
-        let fmt1 = self.ctx.into_fmt();
+        let mut fmt1 = self.ctx.into_fmt();
         let fmt = fmt1.push_binder(Cow::Borrowed(params));
         let _ = self.assert_matches(&fmt, params, args, &GenericsSource::item(id));
     }
@@ -479,8 +479,8 @@ impl TypeCheckVisitor<'_> {
             return;
         };
         if let Ok(bound_fn) = Substituted::new_for_trait_ref(bound_fn, trait_ref).try_substitute() {
-            let fmt1 = self.ctx.into_fmt();
-            let fmt2 = fmt1.push_binder(Cow::Borrowed(&trait_decl.generics));
+            let mut fmt1 = self.ctx.into_fmt();
+            let mut fmt2 = fmt1.push_binder(Cow::Borrowed(&trait_decl.generics));
             let fmt = fmt2.push_binder(Cow::Borrowed(&bound_fn.params));
             let _ = self.assert_matches(&fmt, &bound_fn.params, args, target);
         }
@@ -501,8 +501,8 @@ impl TypeCheckVisitor<'_> {
             return;
         };
         if let Ok(bound_ty) = Substituted::new_for_trait_ref(bound_ty, trait_ref).try_substitute() {
-            let fmt1 = self.ctx.into_fmt();
-            let fmt2 = fmt1.push_binder(Cow::Borrowed(&trait_decl.generics));
+            let mut fmt1 = self.ctx.into_fmt();
+            let mut fmt2 = fmt1.push_binder(Cow::Borrowed(&trait_decl.generics));
             let fmt = fmt2.push_binder(Cow::Borrowed(&bound_ty.params));
             let _ = self.assert_matches(&fmt, &bound_ty.params, args, target);
         }
@@ -701,8 +701,8 @@ impl VisitAst for TypeCheckVisitor<'_> {
             return;
         };
 
-        let fmt1 = &self.ctx.into_fmt();
-        let tdecl_fmt = fmt1.push_binder(Cow::Borrowed(&tdecl.generics));
+        let mut fmt1 = self.ctx.into_fmt();
+        let mut tdecl_fmt = fmt1.push_binder(Cow::Borrowed(&tdecl.generics));
         let impl_tref_kind = TraitRefKind::TraitImpl(TraitImplRef {
             id: timpl.def_id,
             generics: Box::new(timpl.generics.identity_args()),
