@@ -538,6 +538,33 @@ and pp_const_generic_param (env : fmt_ctx) (fmt : Format.formatter)
     (x : const_generic_param) : unit =
   const_generic_param_pretty x env fmt
 
+and declaration_group_pretty :
+    declaration_group -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | TypeGroup x ->
+      str_pretty "Type decls group: " c fmt;
+      (g_declaration_group_pretty type_decl_id_pretty) x c fmt
+  | FunGroup g ->
+      str_pretty "Fun decls group: " c fmt;
+      (g_declaration_group_pretty fun_decl_id_pretty) g c fmt
+  | GlobalGroup g_1 ->
+      str_pretty "Global decls group: " c fmt;
+      (g_declaration_group_pretty global_decl_id_pretty) g_1 c fmt
+  | TraitDeclGroup g_2 ->
+      str_pretty "Trait decls group: " c fmt;
+      (g_declaration_group_pretty trait_decl_id_pretty) g_2 c fmt
+  | TraitImplGroup g_3 ->
+      str_pretty "Trait impls group: " c fmt;
+      (g_declaration_group_pretty trait_impl_id_pretty) g_3 c fmt
+  | MixedGroup g_4 ->
+      str_pretty "Mixed group: " c fmt;
+      (g_declaration_group_pretty item_id_pretty) g_4 c fmt
+
+and pp_declaration_group (env : fmt_ctx) (fmt : Format.formatter)
+    (x : declaration_group) : unit =
+  declaration_group_pretty x env fmt
+
 and discriminator_pretty : discriminator -> fmt_ctx -> Format.formatter -> unit
     =
  fun self c fmt ->
@@ -987,6 +1014,22 @@ and region_binder_trait_decl_ref_pretty :
 and pp_region_binder_trait_decl_ref (env : fmt_ctx) (fmt : Format.formatter)
     (x : trait_decl_ref region_binder) : unit =
   region_binder_trait_decl_ref_pretty x env fmt
+
+and g_declaration_group_pretty :
+    'a0.
+    ('a0 -> fmt_ctx -> Format.formatter -> unit) ->
+    'a0 g_declaration_group ->
+    fmt_ctx ->
+    Format.formatter ->
+    unit =
+ fun dict self c fmt ->
+  match self with
+  | NonRecGroup x ->
+      str_pretty "Non rec: " c fmt;
+      dict x c fmt
+  | RecGroup ids ->
+      str_pretty "Rec: " c fmt;
+      (list dict) c fmt ", " ids
 
 and generic_args_pretty : generic_args -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -4212,6 +4255,28 @@ and builtin_path_elem_is_rust_name : builtin_path_elem -> bool =
   | PeDropGlue -> true
   | _ -> false
 
+and trait_impl_short_name : fmt_ctx -> trait_impl_id -> name option =
+ fun c impl_id ->
+  let x = fmt_ctx_short_name c (IdTraitImpl impl_id) in
+  match x with
+  | Some x_1 ->
+      let x_2 =
+        (function
+          | x :: _ -> Some x
+          | [] -> None)
+          x_1
+      in
+      let x_4 =
+        match x_2 with
+        | Some x_3 -> (
+            match x_3 with
+            | PeIdent _ -> true
+            | _ -> false)
+        | _ -> false
+      in
+      bool_then_some x_4 x_1
+  | None -> None
+
 and builtin_path_elem_ident : builtin_path_elem -> string =
  fun self ->
   match self with
@@ -4895,6 +4960,9 @@ and region_binder_pretty_as_for_with :
   let c_1 = push_bound_regions c fmt self.binder_regions in
   region_binder_pretty_for self c_1 fmt;
   pretty_inner c_1 fmt (self : _ region_binder).binder_value
+
+and bool_then_some : 'a0. bool -> 'a0 -> 'a0 option =
+ fun self t -> if self then Some t else None
 
 and ty_kind_as_adt : ty_kind -> type_decl_ref option =
  fun self ->

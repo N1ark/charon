@@ -145,6 +145,13 @@ impl Pretty for from_rustc::LangItem {
     }
 }
 
+impl ItemId {
+    /// Writes the id as `Debug` does.
+    pub fn pretty_debug(&self, c: &mut FmtCtx) {
+        write!(c, "{self:?}")
+    }
+}
+
 impl VTableField {
     /// Writes the field as `Debug` does.
     pub fn pretty_debug(&self, c: &mut FmtCtx) {

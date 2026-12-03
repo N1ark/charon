@@ -201,10 +201,6 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
       let index = List.length env.generics - dbid in
       if dbid > 0 && index >= 0 then List.nth_opt env.generics index else None
 
-let has_short_name (env : fmt_env) (id : item_id) : name option =
-  Option.bind env.crate (fun crate ->
-      AnyDeclIdHashMap.find_opt id crate.short_names)
-
 let lookup_var_in_env (env : fmt_env)
     (find_in : generic_params -> 'id -> 'b option) (var : 'id de_bruijn_var) :
     'b option =
@@ -217,22 +213,6 @@ let lookup_var_in_env (env : fmt_env)
           match find_in generics varid with
           | None -> None
           | Some r -> Some r))
-
-let region_param_to_string_at_depth (binder_depth : int) (rv : region_param) :
-    string =
-  let mutability =
-    match rv.mutability with
-    | LtMutable -> "mut "
-    | LtShared | LtUnknown -> ""
-  in
-  match rv.name with
-  | Some name -> mutability ^ name
-  | None ->
-      let depth = binding_level_suffix (binder_depth - 1) in
-      mutability ^ "'_" ^ RegionId.to_string rv.index ^ depth
-
-let region_param_to_string (env : fmt_env) (rv : region_param) : string =
-  region_param_to_string_at_depth (List.length env.generics) rv
 
 let lookup_region_param (env : fmt_env) (var : region_db_var) :
     region_param option =
@@ -288,62 +268,6 @@ let trait_db_var_to_string (env : fmt_env) (var : trait_db_var) : string =
   match de_bruijn_var_location env var with
   | None -> trait_db_var_to_pretty_string var
   | Some _ -> trait_clause_var_to_string env var
-
-let region_to_string_with ty_to_string (env : fmt_env) (r : region) : string =
-  match r with
-  | RLub ty -> "'lub<" ^ ty_to_string env ty ^ ">"
-  | RStatic -> "'static"
-  | RErased -> "'_"
-  | RBody id -> "'" ^ RegionId.to_string id
-  | RVar var -> region_db_var_to_string env var
-
-let outlives_to_string_with ty_to_string env (longer, shorter) =
-  let longer =
-    match longer with
-    | RLub ty -> ty_to_string env ty
-    | region -> region_to_string_with ty_to_string env region
-  in
-  longer ^ ": " ^ region_to_string_with ty_to_string env shorter
-
-let rec region_binder_params_to_string :
-    'a. (fmt_env -> ty -> string) -> fmt_env -> 'a region_binder -> string =
- fun ty_to_string env rb ->
-  let regions = List.map (region_param_to_string env) rb.binder_regions in
-  let predicates =
-    List.map
-      (region_binder_to_string ty_to_string
-         (outlives_to_string_with ty_to_string)
-         env)
-      rb.outlives
-  in
-  String.concat ", " regions
-  ^
-  if predicates = [] then ""
-  else
-    (if regions = [] then "" else " ")
-    ^ "where "
-    ^ String.concat ", " predicates
-
-and region_binder_to_string :
-    'a.
-    (fmt_env -> ty -> string) ->
-    (fmt_env -> 'a -> string) ->
-    fmt_env ->
-    'a region_binder ->
-    string =
- fun ty_to_string value_to_string env rb ->
-  let env = fmt_env_push_regions env rb.binder_regions in
-  let params = region_binder_params_to_string ty_to_string env rb in
-  (if params = "" then "" else "for<" ^ params ^ "> ")
-  ^ value_to_string env rb.binder_value
-
-let pp_region_binder ty_to_string
-    (pp_value : fmt_env -> Format.formatter -> 'c -> unit) (env : fmt_env)
-    (fmt : Format.formatter) (rb : 'c region_binder) : unit =
-  let env = fmt_env_push_regions env rb.binder_regions in
-  let params = region_binder_params_to_string ty_to_string env rb in
-  if params <> "" then Format.fprintf fmt "for<%s> " params;
-  pp_value env fmt rb.binder_value
 
 let local_id_to_pretty_string (id : local_id) : string =
   "_" ^ LocalId.to_string id
@@ -594,11 +518,6 @@ let split_self (tref : trait_decl_ref) : ty option * trait_decl_ref =
   | self_ty :: types ->
       (Some self_ty, { tref with generics = { tref.generics with types } })
   | [] -> (None, tref)
-
-let trait_impl_short_name (c : fmt_ctx) (id : trait_impl_id) : name option =
-  match has_short_name c (IdTraitImpl id) with
-  | Some (PeIdent _ :: _ as name) -> Some name
-  | _ -> None
 
 (** The primitives on the collections indexed by the ids of [I]. *)
 module IdxPrims (I : sig
