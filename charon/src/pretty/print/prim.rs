@@ -116,4 +116,11 @@ macro_rules! pretty_via_display {
         })*
     };
 }
-pretty_via_display!(u8, u128, usize, i128);
+pretty_via_display!(u8, u64, u128, usize, i128);
+
+impl VTableField {
+    /// Writes the field as `Debug` does.
+    pub fn pretty_debug(&self, c: &mut FmtCtx) {
+        write!(c, "{self:?}")
+    }
+}

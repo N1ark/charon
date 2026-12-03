@@ -4,6 +4,7 @@ use charon_lib::ast::*;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::llbc_ast::{Block, Statement, StatementKind};
 use charon_lib::pretty::FmtWithCtx;
+use itertools::Itertools;
 use std::collections::{HashMap, HashSet};
 
 use crate::ir;
@@ -21,6 +22,9 @@ pub const PRINTER_PRIMS: &[&str] = &[
     "charon_lib::ast::bodies::values::_::to_bits",
     "charon_lib::ast::bodies::values::_::ty",
     "charon_lib::ast::items::item_ids::_::index",
+    "charon_lib::ast::items::layout::_::kind",
+    "charon_lib::ast::items::layout_guarantees::_::kind",
+    "charon_lib::ast::items::type_decl::_::new",
     "charon_lib::ast::krate::_::item_short_name",
     "charon_lib::ast::type_level::types::_::as_tuple_fields",
     "charon_lib::ast::type_level::types::_::is_unit",
@@ -400,37 +404,35 @@ impl<'a> BodyCtx<'a> {
                         TypeDeclKind::Enum(variants) => &variants[*variant],
                         _ => bail!("discriminant of a non-enum"),
                     };
-                    let fields = variant_decl
-                        .fields
-                        .iter_enumerated()
-                        .map(|(field, f)| {
-                            let block = &branches[*branch];
-                            let reads = |stmts: &[Statement]| {
-                                reads_variant_field(stmts, place, *variant, field)
+                    let mut fields = vec![];
+                    for (field, f) in variant_decl.fields.iter_enumerated() {
+                        let block = &branches[*branch];
+                        let reads = |stmts: &[Statement]| {
+                            reads_variant_field(stmts, place, *variant, field)
+                        };
+                        let read = reads(&block.statements)
+                            || (falls_through(block) && cont_any(k, &reads));
+                        let name =
+                            self.variant_field_name(&block.statements, place, *variant, field, f);
+                        // A boxed tuple is represented by its components.
+                        let names = match ir::boxed_tuple(&f.ty) {
+                            Some(tys) => tys.iter().map(|_| self.fresh(&name)).collect(),
+                            None => vec![self.fresh(&name)],
+                        };
+                        fields.extend(names.iter().map(|name| match read {
+                            true => ir::Pat::Var(name.clone()),
+                            false => ir::Pat::Wildcard,
+                        }));
+                        if read {
+                            let mut vars = names.into_iter().map(ir::Expr::Var).collect_vec();
+                            let value = match ir::boxed_tuple(&f.ty) {
+                                Some(_) => ir::Expr::Tuple(vars),
+                                None => vars.pop().unwrap(),
                             };
-                            if reads(&block.statements)
-                                || (falls_through(block) && cont_any(k, &reads))
-                            {
-                                let name = self.variant_field_name(
-                                    &block.statements,
-                                    place,
-                                    *variant,
-                                    field,
-                                    f,
-                                );
-                                let name = self.fresh(&name);
-                                self.variant_fields.push((
-                                    place.clone(),
-                                    *variant,
-                                    field,
-                                    ir::Expr::Var(name.clone()),
-                                ));
-                                ir::Pat::Var(name)
-                            } else {
-                                ir::Pat::Wildcard
-                            }
-                        })
-                        .collect();
+                            self.variant_fields
+                                .push((place.clone(), *variant, field, value));
+                        }
+                    }
                     let option = place
                         .as_local()
                         .and_then(|local| self.try_branches.get(&local).copied());

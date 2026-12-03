@@ -497,6 +497,13 @@ impl<'c> FmtCtx<'c> {
         text
     }
 
+    pub fn write_local_id(&mut self, id: LocalId) {
+        match &self.local_names {
+            Some(local_names) => self.out.write_str(&local_names[id]),
+            None => self.out.write_fmt(format_args!("_{id}")),
+        }
+    }
+
     pub fn write_bound_var<Id: TypeLevelVar>(
         &mut self,
         var: DeBruijnVar<Id>,

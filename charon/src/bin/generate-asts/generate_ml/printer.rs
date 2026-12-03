@@ -210,7 +210,7 @@ impl<'a, 'b> Printer<'a, 'b> {
             for (id, self_ty_name) in self_ty_names {
                 let name = match self_ty_name {
                     _ if !qualify => ident.clone(),
-                    Some(self_ty_name) => format!("{self_ty_name}_{ident}"),
+                    Some(self_ty_name) => format!("{self_ty_name}_{name}"),
                     None => ctx.qualified_fun_name(id),
                 };
                 names.insert(id, name);

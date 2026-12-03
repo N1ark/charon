@@ -68,6 +68,19 @@ let item_id_to_pretty_string (id : item_id) : string =
   | IdTraitDecl id -> trait_decl_id_to_pretty_string id
   | IdTraitImpl id -> trait_impl_id_to_pretty_string id
 
+let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
+    (opt_variant_id : VariantId.id option) (field_id : FieldId.id) :
+    string option =
+  match find_type_decl env def_id with
+  | None -> None
+  | Some { kind = Opaque; _ } -> None
+  | Some def ->
+      let fields = type_decl_get_fields def opt_variant_id in
+      let field = FieldId.nth fields field_id in
+      Some field.field_name
+
+let local_to_string (v : local) : string = local_to_string_with_id v
+
 let poly_trait_ref_to_string env (tr : poly_trait_ref) =
   pp_to_string (fun fmt -> pp_poly_trait_ref env fmt tr)
 
@@ -88,7 +101,14 @@ let pp_generic_args_for_fn (env : fmt_env) (fmt : Format.formatter)
     (generics : generic_args) : unit =
   pp_generic_args env fmt generics
 
-let local_to_string (v : local) : string = local_to_string_with_id v
+let adt_field_names (env : fmt_env) (def_id : TypeDeclId.id)
+    (opt_variant_id : VariantId.id option) : string list option =
+  match find_type_decl env def_id with
+  | None -> None
+  | Some { kind = Opaque; _ } -> None
+  | Some def ->
+      let fields = type_decl_get_fields def opt_variant_id in
+      Some (List.map (fun f -> f.field_name) fields)
 
 (** Small helper *)
 let pp_fun_sig_with_name (env : fmt_env) (indent : string)
@@ -444,9 +464,6 @@ let adt_variant_to_string env def_id variant_id =
   PrintFmt.pp_to_string (fun fmt ->
       PrintFmt.pp_adt_variant env def_id fmt variant_id)
 
-let adt_field_names env def_id opt_variant_id =
-  PrintFmt.adt_field_names env def_id opt_variant_id
-
 let field_to_string env f =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_field env fmt f)
 
@@ -476,9 +493,6 @@ let item_intro_to_string env indent keyword id meta =
 let type_decl_to_string env def =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_type_decl env fmt def)
 
-let adt_field_to_string env def_id opt_variant_id field_id =
-  PrintFmt.adt_field_to_string env def_id opt_variant_id field_id
-
 let local_id_to_pretty_string id = PrintFmt.local_id_to_pretty_string id
 let local_id_to_string env id = PrintFmt.local_id_to_string env id
 
@@ -493,10 +507,6 @@ let (var_id_to_string
 let (var_to_string [@ocaml.alert deprecated "use [local_to_string] instead"]) =
   local_to_string
 
-let projection_elem_to_string env subplace pe =
-  PrintFmt.pp_to_string (fun fmt ->
-      PrintFmt.pp_projection_elem env subplace fmt pe)
-
 let place_to_string env p =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_place env fmt p)
 
@@ -510,16 +520,14 @@ let unop_to_string env unop =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_unop env fmt unop)
 
 let overflow_mode_to_string mode =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_overflow_mode fmt mode)
+  PrintFmt.pp_to_string
+    (PrintFmt.overflow_mode_pretty mode PrintUtils.empty_fmt_env)
 
 let binop_to_string binop =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_binop fmt binop)
+  PrintFmt.pp_to_string (PrintFmt.binop_pretty binop PrintUtils.empty_fmt_env)
 
 let operand_to_string env op =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_operand env fmt op)
-
-let aggregate_to_string env agg fields =
-  PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_aggregate env agg fmt fields)
 
 let rvalue_to_string env rv =
   PrintFmt.pp_to_string (fun fmt -> PrintFmt.pp_rvalue env fmt rv)

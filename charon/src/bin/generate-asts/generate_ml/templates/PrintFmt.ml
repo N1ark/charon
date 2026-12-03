@@ -10,6 +10,7 @@
 
 open Values
 open Types
+open Expressions
 open GAst
 include PrintUtils
 

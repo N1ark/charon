@@ -142,10 +142,6 @@ let escape_char_debug (c : Uchar.t) : string =
     -> Printf.sprintf "\\u{%x}" i
   | _ -> uchar_to_utf8 c
 
-(** The name of the pointer method that corresponds to an offset projection. *)
-let offset_method (in_bounds : bool) : string =
-  if in_bounds then "offset" else "wrapping_offset"
-
 let de_bruijn_var_to_pretty_string show_varid var : string =
   match var with
   | Bound (dbid, varid) -> show_de_bruijn_id dbid ^ "_" ^ show_varid varid
@@ -428,16 +424,49 @@ let abi_prefix (abi : rustc_extern_abi) : string =
   | RustcExternAbiRust -> ""
   | _ -> "extern \"" ^ abi_name abi ^ "\" "
 
-let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
-    (opt_variant_id : VariantId.id option) (field_id : FieldId.id) :
-    string option =
-  match find_type_decl env def_id with
-  | None -> None
-  | Some { kind = Opaque; _ } -> None
-  | Some def ->
-      let fields = type_decl_get_fields def opt_variant_id in
-      let field = FieldId.nth fields field_id in
-      Some field.field_name
+let local_id_to_pretty_string (id : local_id) : string =
+  "_" ^ LocalId.to_string id
+
+let local_to_string_with_id (v : local) : string =
+  match v.name with
+  | None -> "_" ^ LocalId.to_string v.index
+  | Some name -> name ^ "_" ^ LocalId.to_string v.index
+
+let compute_local_names (locals : locals) : (local_id * string option) list =
+  let name_counts = Hashtbl.create (List.length locals.locals * 2) in
+  let add_count name =
+    let count =
+      match Hashtbl.find_opt name_counts name with
+      | None -> 0
+      | Some count -> count
+    in
+    Hashtbl.replace name_counts name (count + 1)
+  in
+  List.iter
+    (fun (local : local) ->
+      add_count (local_to_string_with_id local);
+      match local.name with
+      | None -> ()
+      | Some name -> add_count name)
+    locals.locals;
+  List.map
+    (fun (local : local) ->
+      let name =
+        match local.name with
+        | Some name when name <> "" && Hashtbl.find name_counts name = 1 -> name
+        | _ -> local_to_string_with_id local
+      in
+      (local.index, Some name))
+    locals.locals
+
+let fmt_env_set_locals (env : fmt_env) (locals : locals) : fmt_env =
+  { env with locals = compute_local_names locals }
+
+let local_id_to_string (env : fmt_env) (id : LocalId.id) : string =
+  match List.find_opt (fun (i, _) -> i = id) env.locals with
+  | None -> local_id_to_pretty_string id
+  | Some (_, None) -> local_id_to_pretty_string id
+  | Some (_, Some name) -> name
 
 (** The context of the pretty-printer: the printers write in the formatter that
     comes with it. *)
@@ -475,6 +504,9 @@ let region_db_var_pretty (var : region_db_var) (c : fmt_ctx) fmt : unit =
 
 let type_db_var_pretty (var : type_db_var) (c : fmt_ctx) fmt : unit =
   pp_string fmt (type_db_var_to_string c var)
+
+let local_id_pretty (id : local_id) (c : fmt_ctx) fmt : unit =
+  pp_string fmt (local_id_to_string c id)
 
 let get_crate (c : fmt_ctx) : crate option = c.crate
 let no_generics (c : fmt_ctx) _ : fmt_ctx = { c with generics = [] }
@@ -525,6 +557,9 @@ let item_short_name (krate : crate) (id : item_id) : name =
   match AnyDeclIdHashMap.find_opt id krate.short_names with
   | Some name -> name
   | None -> AnyDeclIdHashMap.find id krate.item_names
+
+let pretty_debug (field : v_table_field) (_ : fmt_ctx) fmt : unit =
+  pp_string fmt (show_v_table_field field)
 
 let split_self (tref : trait_decl_ref) : ty option * trait_decl_ref =
   match tref.generics.types with
