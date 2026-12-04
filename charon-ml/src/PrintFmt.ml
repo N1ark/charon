@@ -1670,7 +1670,16 @@ and vtable_field_to_string (env : fmt_env) (vtable : type_decl_ref)
         List.find_index (( = ) field) field_map
     | _ -> None
   in
-  Option.fold field_id ~none:(show_v_table_field field) ~some:(fun field_id ->
+  (* Matches the names the Rust printer uses when it can't see the vtable struct. *)
+  let fallback =
+    match field with
+    | VTableSize -> "size"
+    | VTableAlign -> "align"
+    | VTableDrop -> "drop"
+    | VTableMethod (id, _) -> "method_" ^ TraitMethodId.to_string id
+    | VTableSuperTrait id -> "super_trait_" ^ TraitClauseId.to_string id
+  in
+  Option.fold field_id ~none:fallback ~some:(fun field_id ->
       Option.value
         (adt_field_to_string env vtable.id None (FieldId.of_int field_id))
         ~default:(string_of_int field_id))

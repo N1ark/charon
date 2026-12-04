@@ -57,6 +57,38 @@ struct test_crate::Parser::{vtable}<I> {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
+// Full name: {impl Parser<A, Clause1_Span> for (dyn exists<Clause0_Clause2_Span> Parser<A, Clause0_Clause2_Span> + 'dyn0)}::parse
+fn parse<'dyn0, '_1, A, Clause1_Span>(_1: &'_1 (dyn exists<Clause0_Clause2_Span> Parser<A, Clause0_Clause2_Span> + 'dyn0), _2: A)
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Input<Clause1_Span>),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn exists<Clause0_Clause2_Span> Parser<A, Clause0_Clause2_Span> + 'dyn0); // arg #1
+    let mut _2: A; // arg #2
+    let mut _3: &'0 (dyn exists<Clause0_Clause2_Span> Parser<A, Clause0_Clause2_Span> + '1); // anonymous local
+    let mut _4: fn<'_0_1 where A: '_0_1>(&'_0_1 (dyn exists<Clause0_Clause2_Span> Parser<A, Clause0_Clause2_Span> + '2), A); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 (dyn exists<Clause0_Clause2_Span> Parser<A, Clause0_Clause2_Span> + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_parse>(read _3.metadata)
+    _0 = (read _4)<'11>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::use_dyn
 pub fn use_dyn<'_0, I, Clause1_Span>(p: &'_0 (dyn exists<Clause0_Clause2_Span> Parser<I, Clause0_Clause2_Span> + '_0), input: I)
 where
@@ -69,40 +101,32 @@ where
     let input: I; // arg #2
     let mut _3: &'5 (dyn exists<Clause0_Clause2_Span> Parser<I, Clause0_Clause2_Span> + '6); // anonymous local
     let mut _4: I; // anonymous local
-    let mut _5: fn<'_0_1>(&'_0_1 (dyn exists<Clause0_Clause2_Span> Parser<I, Clause0_Clause2_Span>), I); // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     _3 = &(*p) with_metadata(read p.metadata)
     storage_live(_4)
     _4 = move input
-    storage_live(_5)
-    _5 = vtable_lookup<method_parse>(read _3.metadata)
-    _0 = (read _5)<'16>(move _3, move _4)
-    ↳⚡ conditional_drop[{built_in impl Destruct for I}::drop_glue<'17>] _4
+    _0 = parse<'10, '14, I, Clause1_Span>[TraitClause0, TraitClause1](move _3, move _4)
+    ↳⚡ conditional_drop[{built_in impl Destruct for I}::drop_glue<'15>] _4
         ↳⚡ storage_dead(input)
             storage_dead(p)
-            storage_dead(_5)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for I}::drop_glue<'19>] input
+        conditional_drop[{built_in impl Destruct for I}::drop_glue<'17>] input
         ↳⚡ storage_dead(input)
             storage_dead(p)
-            storage_dead(_5)
             unwind_terminate(in_cleanup)
         storage_dead(input)
         storage_dead(p)
-        storage_dead(_5)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    conditional_drop[{built_in impl Destruct for I}::drop_glue<'18>] input
+    conditional_drop[{built_in impl Destruct for I}::drop_glue<'16>] input
     ↳⚡ storage_dead(input)
         storage_dead(p)
-        storage_dead(_5)
         unwind_continue
     storage_dead(input)
     storage_dead(p)
-    storage_dead(_5)
     return
 }
 

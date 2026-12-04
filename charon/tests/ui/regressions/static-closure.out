@@ -115,6 +115,10 @@ impl Fn<(i32,)> for fn(i32) {
     vtable: {impl Fn<(i32,)> for fn(i32)}::{vtable}::<i32, ()>
 }
 
+// Full name: {impl Fn<(i32,)> for (dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()>)}::call::<'_, (i32,), ()>
+extern "rust-call" fn {impl Fn<(i32,)> for (dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()>)}::call::<'_, (i32,), ()><'_0>(_1: &'_0 (dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()>), _2: (i32,))
+= <opaque>
+
 struct (_, _)::<&'_ i32, &'_ i32> {
     _0: &'_ i32,
     _1: &'_ i32,
@@ -511,7 +515,7 @@ fn main()
     _6 = &(*boo) with_metadata(read boo.metadata)
     storage_live(_7)
     _7 = (const 42i32,)
-    _5 = Fn<(dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '22), (i32,)>::call<'27>(move _6, move _7)
+    _5 = {impl Fn<(i32,)> for (dyn Fn<(i32,), ImpliedClause1::ImpliedClause1::Output = ()>)}::call::<'_, (i32,), ()><'22>(move _6, move _7)
     ↳⚡ unwind_continue
     storage_dead(_7)
     storage_dead(_6)

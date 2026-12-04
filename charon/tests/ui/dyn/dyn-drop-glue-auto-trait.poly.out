@@ -87,6 +87,38 @@ struct test_crate::Super::{vtable} {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)),
 }
 
+// Full name: {impl Destruct for (dyn Super + Send + 'dyn0)}::drop_glue
+unsafe fn {impl Destruct for (dyn Super + Send + 'dyn0)}::drop_glue<'dyn0, '_1>(_1: &'_1 mut (dyn Super + Send + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 mut (dyn Super + Send + 'dyn0); // arg #1
+    let mut _2: &'0 mut (dyn Super + '1); // anonymous local
+    let mut _3: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 mut (dyn Super + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<drop>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Destruct for (dyn Super + Send + 'dyn0)}
+impl<'dyn0> Destruct for (dyn Super + Send + 'dyn0) {
+    fn drop_glue<'_0_1> = {impl Destruct for (dyn Super + Send + 'dyn0)}::drop_glue<'dyn0, '_0_1>
+    non-dyn-compatible
+}
+
 // Full name: test_crate::Sub
 trait Sub<Self>
 {
@@ -102,6 +134,32 @@ struct test_crate::Sub::{vtable} {
     super_trait_0: &'static test_crate::Super::{vtable},
 }
 
+// Full name: {impl Destruct for (dyn Sub + Send + 'dyn0)}::drop_glue
+unsafe fn {impl Destruct for (dyn Sub + Send + 'dyn0)}::drop_glue<'dyn0, '_1>(_1: &'_1 mut (dyn Sub + Send + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 mut (dyn Sub + Send + 'dyn0); // arg #1
+    let mut _2: &'0 mut (dyn Sub + '1); // anonymous local
+    let mut _3: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 mut (dyn Sub + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<drop>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::A
 struct A {
     _0: (dyn Super + Send + 'static),
@@ -112,25 +170,20 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
     let _1: &'1 mut A; // arg #1
-    let mut drop_arg: &'_ mut (dyn Super + Send + '6); // local
+    let mut drop_arg: &'_ mut (dyn Super + Send + '7); // local
     let mut drop_ret: (); // local
-    let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super)); // anonymous local
 
     storage_live(_0)
     storage_live(drop_arg)
     drop_arg = &mut (*_1)._0 with_metadata(read _1.metadata)
     storage_live(drop_ret)
-    storage_live(_4)
-    _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
+    drop_ret = {impl Destruct for (dyn Super + Send + 'dyn0)}::drop_glue<'4, '5>(move drop_arg)
     ↳⚡ storage_dead(_1)
-        storage_dead(_4)
         storage_dead(drop_ret)
         storage_dead(drop_arg)
         unwind_continue
     _0 = ()
     storage_dead(_1)
-    storage_dead(_4)
     storage_dead(drop_ret)
     storage_dead(drop_arg)
     return
@@ -152,25 +205,20 @@ unsafe fn impl_Destruct_for_B::drop_glue<'_0>(_1: &'_0 mut B)
 {
     let mut _0: (); // return
     let _1: &'1 mut B; // arg #1
-    let mut drop_arg: &'_ mut (dyn Sub + Send + '6); // local
+    let mut drop_arg: &'_ mut (dyn Sub + Send + '7); // local
     let mut drop_ret: (); // local
-    let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)); // anonymous local
 
     storage_live(_0)
     storage_live(drop_arg)
     drop_arg = &mut (*_1)._0 with_metadata(read _1.metadata)
     storage_live(drop_ret)
-    storage_live(_4)
-    _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
+    drop_ret = {impl Destruct for (dyn Sub + Send + 'dyn0)}::drop_glue<'4, '5>(move drop_arg)
     ↳⚡ storage_dead(_1)
-        storage_dead(_4)
         storage_dead(drop_ret)
         storage_dead(drop_arg)
         unwind_continue
     _0 = ()
     storage_dead(_1)
-    storage_dead(_4)
     storage_dead(drop_ret)
     storage_dead(drop_arg)
     return
@@ -221,7 +269,7 @@ unsafe fn f(a: *mut A, b: *mut B, c: *mut (dyn Super + Send + 'static))
     storage_live(_9)
     // The generic body of `drop_in_place` drops the `dyn` once instantiated.
     _9 = copy c
-    _8 = drop_in_place<(dyn Super + Send + '15)>[Super<(dyn Super + Send + '16)>::ImpliedClause0, Super<(dyn Super + Send + '18)>::ImpliedClause0](move _9)
+    _8 = drop_in_place<(dyn Super + Send + '18)>[{impl Destruct for (dyn Super + Send + 'dyn0)}<'19>, {impl Destruct for (dyn Super + Send + 'dyn0)}<'21>](move _9)
     ↳⚡ storage_dead(c)
         storage_dead(b)
         storage_dead(a)

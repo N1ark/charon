@@ -124,6 +124,26 @@ struct test_crate::T::{vtable} {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
+// Full name: {impl Destruct for (dyn T + 'dyn0)}::drop_glue
+unsafe fn {impl Destruct for (dyn T + 'dyn0)}::drop_glue<'dyn0, '_1>(_1: &'_1 mut (dyn T + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 mut (dyn T + 'dyn0); // arg #1
+    let mut _2: &'0 mut (dyn T + '1); // anonymous local
+    let mut _3: unsafe fn<'_0_1>(&'_0_1 mut (dyn T + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 mut (dyn T + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<drop>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ unwind_continue
+    return
+}
+
 // Full name: test_crate::A
 struct A {
     _0: (dyn T + 'static),
@@ -134,17 +154,14 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
     let _1: &'1 mut A; // arg #1
-    let mut drop_arg: &'_ mut (dyn T + '6); // local
+    let mut drop_arg: &'_ mut (dyn T + '7); // local
     let mut drop_ret: (); // local
-    let mut _4: unsafe fn<'_0_1>(&'_0_1 mut (dyn T)); // anonymous local
 
     storage_live(_0)
     storage_live(drop_arg)
     drop_arg = &mut (*_1)._0 with_metadata(read _1.metadata)
     storage_live(drop_ret)
-    storage_live(_4)
-    _4 = vtable_lookup<drop>(read drop_arg.metadata)
-    drop_ret = (read _4)<'4>(move drop_arg)
+    drop_ret = {impl Destruct for (dyn T + 'dyn0)}::drop_glue<'4, '5>(move drop_arg)
     ↳⚡ unwind_continue
     _0 = ()
     return

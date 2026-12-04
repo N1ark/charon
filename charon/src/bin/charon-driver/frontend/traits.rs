@@ -172,6 +172,42 @@ impl<'tcx> BuiltinTraitData<'tcx> {
     }
 }
 
+/// The generated impl we provide for a `dyn Trait: OtherTrait` proof, if any. A `dyn` type
+/// implements its principal trait, the supertraits of that trait, and `Destruct` with impls derived
+/// from the synthetic item of the `dyn` type. Auto traits don't get a generated impl.
+fn dyn_generated_impl<'tcx, S: UnderOwnerState<'tcx>>(
+    s: &S,
+    pred: ty::PolyTraitRef<'tcx>,
+) -> Option<ItemRef<'tcx>> {
+    let tcx = s.base().tcx;
+    let typing_env = s.typing_env();
+    // Normalizing reveals `dyn` types hidden behind projections, like `<() as Deref>::Target`.
+    let trait_ref = normalize(
+        tcx,
+        typing_env,
+        ty::Unnormalized::new_wip(elaboration::erase_binder(tcx, pred)),
+    );
+    let ty::Dynamic(preds, region) = trait_ref.self_ty().kind() else {
+        return None;
+    };
+    if tcx.trait_is_auto(trait_ref.def_id) {
+        return None;
+    }
+    let dyn_item = ItemRef::translate_dyn(s, preds, *region);
+    let kind = if tcx.lang_items().destruct_trait() == Some(trait_ref.def_id) {
+        DerivedItemKind::DestructImpl
+    } else {
+        // Find which supertrait of the principal trait this is.
+        let erase = |tref| erase_and_norm(tcx, typing_env, ty::Unnormalized::new_wip(tref));
+        let target = erase(trait_ref);
+        let late_bound_scope = dyn_item.def_id.as_synthetic(s)?.late_bound_scope(s);
+        let index = dyn_supertraits(tcx, typing_env, trait_ref.self_ty(), late_bound_scope)
+            .position(|tref| erase(tref) == target)?;
+        DerivedItemKind::DynImpl(index)
+    };
+    Some(dyn_item.make_derived(s, kind))
+}
+
 sinto_reexport!(rustc_middle::ty::lang_items::SolverTraitLangItem);
 
 #[derive(AdtInto)]
@@ -252,6 +288,11 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TraitProof<'tcx>>
                         types: types.sinto(s),
                     }
                 }
+            }
+            elaboration::TraitProofKind::Dyn(_)
+                if let Some(item) = dyn_generated_impl(s, self.pred) =>
+            {
+                TraitProofKind::Concrete(item)
             }
             kind => kind.sinto(s),
         };

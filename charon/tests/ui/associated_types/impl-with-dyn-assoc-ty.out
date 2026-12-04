@@ -33,6 +33,16 @@ struct test_crate::DynableTrait::{vtable}<Ty0> {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
+// Full name: {impl DynableTrait<A> for (dyn DynableTrait<A> + 'dyn0)}
+impl<'dyn0, A> DynableTrait<A> for (dyn DynableTrait<A> + 'dyn0)
+where
+    TraitClause0: (A: Sized),
+{
+    proof ImpliedClause0: ((dyn DynableTrait<A> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn DynableTrait<A> + 'dyn0)}
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    vtable: lazy
+}
+
 // Full name: test_crate::Trait
 trait Trait<Self, Self_TraitType, Self_Clause2_DynableTraitType>
 {
@@ -46,7 +56,7 @@ trait Trait<Self, Self_TraitType, Self_Clause2_DynableTraitType>
 impl "impl_Trait_unit_for_unit" Trait<(dyn DynableTrait<()> + 'static), ()> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: ((dyn DynableTrait<()> + 'static): MetaSized) = {built_in impl MetaSized for (dyn DynableTrait<()> + 'static)}
-    proof ImpliedClause2: ((dyn DynableTrait<()> + 'static): DynableTrait<()>) = DynableTrait<(dyn DynableTrait<()> + 'static), ()>
+    proof ImpliedClause2: ((dyn DynableTrait<()> + 'static): DynableTrait<()>) = {impl DynableTrait<A> for (dyn DynableTrait<A> + 'dyn0)}<'static, ()>[{built_in impl Sized for ()}]
     vtable: lazy
 }
 
