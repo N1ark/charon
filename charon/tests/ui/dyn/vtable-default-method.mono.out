@@ -28,6 +28,30 @@ pub trait Trait<Self>
     vtable: test_crate::Trait::{vtable}
 }
 
+// Full name: {impl Trait for (dyn Trait)}::dflt::<'_>
+fn {impl Trait for (dyn Trait)}::dflt::<'_><'_0>(_1: &'_0 (dyn Trait)) -> i32
+{
+    let mut _0: i32; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: *const (); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Trait + '1)) -> i32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = vtable_lookup<method_dflt>(read _1.metadata)
+    storage_live(_3)
+    _3 = cast<fn<'_0_1>(&'_0_1 (dyn Trait + '4)) -> i32>(move _2)
+    _0 = (read _3)<'6>(move _1)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::Struct
 pub struct Struct {}
 
@@ -43,8 +67,7 @@ pub fn base<'_0>(self: &'_0 Struct) -> i32
     return
 }
 
-// Full name: test_crate::Trait::dflt::<Struct>
-pub fn dflt::<Struct><'_0>(self: &'_0 Struct) -> i32
+pub fn test_crate::Trait::dflt::<Struct><'_0>(self: &'_0 Struct) -> i32
 {
     let mut _0: i32; // return
     let self: &'1 Struct; // arg #1
@@ -79,7 +102,7 @@ fn test_crate::Trait::dflt::{vtable_method}::<Struct><'_0>(_1: &'_0 (dyn Trait))
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 Struct>(move _1)
-    _0 = dflt::<Struct><'_0>(move _2)
+    _0 = test_crate::Trait::dflt::<Struct><'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -144,18 +167,16 @@ pub fn main()
     let mut _4: i32; // anonymous local
     let mut _5: &'12 (dyn Trait + '13); // anonymous local
     let mut _6: &'14 Struct; // anonymous local
-    let mut _7: *const (); // anonymous local
-    let mut _8: fn(&'12 (dyn Trait + '13)) -> i32; // anonymous local
-    let mut _9: &'15 Struct; // anonymous local
-    let mut _10: &'28 Struct; // anonymous local
-    let mut _11: Struct; // anonymous local
+    let mut _7: &'15 Struct; // anonymous local
+    let mut _8: &'23 Struct; // anonymous local
+    let mut _9: Struct; // anonymous local
 
+    storage_live(_7)
+    storage_live(_8)
     storage_live(_9)
-    storage_live(_10)
-    storage_live(_11)
-    _11 = Struct {  }
-    _10 = &_11
-    _9 = move _10
+    _9 = Struct {  }
+    _8 = &_9
+    _7 = move _8
     storage_live(_0)
     storage_live(_6)
     set '1: '0
@@ -163,7 +184,7 @@ pub fn main()
     storage_live(b)
     storage_live(_2)
     storage_live(_3)
-    _6 = move _9
+    _6 = move _7
     _3 = &(*_6)
     _2 = &(*_3)
     b = unsize_cast<&'16 (dyn Trait + '17), &impl_Trait_for_Struct::{vtable}>(move _2)
@@ -173,14 +194,8 @@ pub fn main()
     storage_live(_4)
     storage_live(_5)
     _5 = &(*b) with_metadata(read b.metadata)
-    storage_live(_7)
-    _7 = vtable_lookup<method_dflt>(read _5.metadata)
-    storage_live(_8)
-    _8 = cast<fn(&'12 (dyn Trait + '13)) -> i32>(move _7)
-    _4 = (read _8)(move _5)
+    _4 = {impl Trait for (dyn Trait)}::dflt::<'_><'22>(move _5)
     ↳⚡ storage_dead(_6)
-        storage_dead(_11)
-        storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
         storage_dead(_7)
@@ -190,8 +205,6 @@ pub fn main()
     _0 = ()
     storage_dead(b)
     storage_dead(_6)
-    storage_dead(_11)
-    storage_dead(_10)
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(_7)

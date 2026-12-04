@@ -52,6 +52,30 @@ struct test_crate::Trait::{vtable} {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
+// Full name: {impl Trait for (dyn Trait)}::method::<'_>
+fn {impl Trait for (dyn Trait)}::method::<'_>(_1: Box::<(dyn Trait)>)
+{
+    let mut _0: (); // return
+    let mut _1: Box::<(dyn Trait)>; // arg #1
+    let mut _2: *const (); // anonymous local
+    let mut _3: fn(Box::<(dyn Trait)>); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = vtable_lookup<method_method>(read _1.metadata)
+    storage_live(_3)
+    _3 = cast<fn(Box::<(dyn Trait)>)>(move _2)
+    _0 = (read _3)(move _1)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::Trait
 trait Trait<Self>
 {
@@ -129,8 +153,6 @@ fn main()
     let mut _3: S; // anonymous local
     let _4: (); // anonymous local
     let mut _5: Box::<(dyn Trait)>; // anonymous local
-    let mut _6: *const (); // anonymous local
-    let mut _7: fn(Box::<(dyn Trait)>); // anonymous local
 
     storage_live(_0)
     storage_live(b)
@@ -138,46 +160,28 @@ fn main()
     storage_live(_3)
     _3 = S {  }
     _2 = new::<S>(move _3)
-    ↳⚡ storage_dead(_7)
-        storage_dead(_6)
-        unwind_continue
+    ↳⚡ unwind_continue
     b = unsize_cast<Box::<(dyn Trait)>, &impl_Trait_for_S::{vtable}>(move _2)
     conditional_drop[{impl Destruct for Box::<S>}::drop_glue::<S, Global><'2>] _2
-    ↳⚡ storage_dead(_7)
-        storage_dead(_6)
-        unwind_continue
+    ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
     fake_read(b)
     storage_live(_4)
     storage_live(_5)
     _5 = move b
-    storage_live(_6)
-    _6 = vtable_lookup<method_method>(read _5.metadata)
-    storage_live(_7)
-    _7 = cast<fn(Box::<(dyn Trait)>)>(move _6)
-    _4 = (read _7)(move _5)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'8>] _5
-        ↳⚡ storage_dead(_7)
-            storage_dead(_6)
-            unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'10>] b
-        ↳⚡ storage_dead(_7)
-            storage_dead(_6)
-            unwind_terminate(in_cleanup)
-        storage_dead(_7)
-        storage_dead(_6)
+    _4 = {impl Trait for (dyn Trait)}::method::<'_>(move _5)
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'3>] _5
+        ↳⚡ unwind_terminate(in_cleanup)
+        conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'5>] b
+        ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_5)
     storage_dead(_4)
     _0 = ()
-    conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'9>] b
-    ↳⚡ storage_dead(_7)
-        storage_dead(_6)
-        unwind_continue
+    conditional_drop[{impl Destruct for Box::<(dyn Trait)>}::drop_glue::<(dyn Trait), Global><'4>] b
+    ↳⚡ unwind_continue
     storage_dead(b)
-    storage_dead(_7)
-    storage_dead(_6)
     return
 }
 

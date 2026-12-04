@@ -624,10 +624,20 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else if def.def_id().as_derived() == Some(&DerivedItemKind::VTableDropShim) {
             self.translate_vtable_drop_shim_body(span, def, &signature)?
         } else if let Some(DerivedItemKind::BuiltinAssocItemImpl(_)) = def.def_id().as_derived() {
-            match def.def_id().peel_derived().as_derived() {
+            let impl_id = def.def_id().peel_derived();
+            let impl_is_for_dyn = matches!(
+                impl_id.peel_derived().as_synthetic(self.frontend_state()),
+                Some(front::SyntheticItem::Dyn(_))
+            );
+            match impl_id.as_derived() {
                 Some(DerivedItemKind::FnImpl(kind)) => {
                     let kind = super::translate_closures::translate_closure_kind(kind);
                     self.translate_callable_method_body(span, def, kind, &signature)?
+                }
+                Some(DerivedItemKind::DynImpl(_) | DerivedItemKind::DestructImpl)
+                    if impl_is_for_dyn =>
+                {
+                    self.translate_dyn_method_body(span, def, &signature)?
                 }
                 Some(DerivedItemKind::DestructImpl) => {
                     self.translate_drop_glue_method_body(span, def)?

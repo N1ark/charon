@@ -87,6 +87,17 @@ where
     Some { _0: T },
 }
 
+// Full name: core::result::Result
+#[diagnostic_item("Result")]
+pub enum Result<T, E>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (E: Sized),
+{
+    Ok { _0: T },
+    Err { _0: E },
+}
+
 // Full name: alloc::alloc::Global
 #[lang_item(GlobalAlloc)]
 pub struct Global {}
@@ -113,6 +124,42 @@ where
 
 struct () {}
 
+// Full name: {impl Display for (dyn Display + 'dyn0)}::fmt
+fn fmt<'dyn0, '_1, '_2, '_3>(_1: &'_1 (dyn Display + 'dyn0), _2: &'_2 mut Formatter<'_3>) -> Result<(), Error>[{built_in impl Sized for ()}, {built_in impl Sized for Error}]
+where
+    Outlives0: ('dyn0: '_1),
+    Outlives1: ('_3: '_2),
+{
+    let mut _0: Result<(), Error>[{built_in impl Sized for ()}, {built_in impl Sized for Error}]; // return
+    let mut _1: &'_1 (dyn Display + 'dyn0); // arg #1
+    let mut _2: &'_2 mut Formatter<'_3>; // arg #2
+    let mut _3: &'0 (dyn Display + '1); // anonymous local
+    let mut _4: fn<'_0_1, '_1_1, '_2_1 where '_2_1: '_1_1>(&'_0_1 (dyn Display + '2), &'_1_1 mut Formatter<'_2_1>) -> Result<(), Error>[{built_in impl Sized for ()}, {built_in impl Sized for Error}]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 (dyn Display + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_0>(read _3.metadata)
+    _0 = (read _4)<'11, '12, '13>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Display for (dyn Display + 'dyn0)}
+impl<'dyn0> Display for (dyn Display + 'dyn0) {
+    fn fmt<'_0_1, '_1_1, '_2_1> = fmt<'dyn0, '_0_1, '_1_1, '_2_1>
+    vtable: unknown // the vtable struct of the trait is excluded
+}
+
 struct (_,)<A> {
     _0: A,
 }
@@ -136,7 +183,7 @@ fn destruct<'_0>(x: &'_0 (dyn Display + '_0)) -> String
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = to_string<'29, (dyn Display + '16)>[{built_in impl MetaSized for (dyn Display + '18)}, Display<(dyn Display + '19)>](move _2)
+    _0 = to_string<'32, (dyn Display + '17)>[{built_in impl MetaSized for (dyn Display + '19)}, {impl Display for (dyn Display + 'dyn0)}<'20>](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

@@ -59,6 +59,38 @@ struct test_crate::Modifiable::{vtable}<T> {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
+// Full name: {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify
+fn {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify<'dyn0, '_1, '_2, A>(_1: &'_1 mut (dyn Modifiable<A> + 'dyn0), _2: &'_2 A) -> A
+where
+    TraitClause0: (A: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (A: '_2),
+{
+    let mut _0: A; // return
+    let mut _1: &'_1 mut (dyn Modifiable<A> + 'dyn0); // arg #1
+    let mut _2: &'_2 A; // arg #2
+    let mut _3: &'0 mut (dyn Modifiable<A> + '1); // anonymous local
+    let mut _4: fn<'_0_1, '_1_1 where A: '_0_1, A: '_1_1>(&'_0_1 mut (dyn Modifiable<A> + '2), &'_1_1 A) -> A; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 mut (dyn Modifiable<A> + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_modify>(read _3.metadata)
+    _0 = (read _4)<'11, '12>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl Modifiable<T> for i32}::modify
 fn impl_Modifiable_for_i32::modify<'_0, '_1, T>(self: &'_0 mut i32, arg: &'_1 T) -> T
 where
@@ -173,7 +205,6 @@ where
     let mut _5: i32; // anonymous local
     let mut _6: &'14 mut (dyn Modifiable<T> + '15); // anonymous local
     let mut _7: &'16 T; // anonymous local
-    let mut _8: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<T>), &'_1_1 T) -> T; // anonymous local
 
     storage_live(_0)
     set T: '0
@@ -195,18 +226,14 @@ where
     _6 = &two-phase-mut (*x) with_metadata(read x.metadata)
     storage_live(_7)
     _7 = &(*arg)
-    storage_live(_8)
-    _8 = vtable_lookup<method_modify>(read _6.metadata)
-    _0 = (read _8)<'31, '32>(move _6, move _7)
+    _0 = {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify<'23, '29, '30, T>[TraitClause0](move _6, move _7)
     ↳⚡ storage_dead(arg)
-        storage_dead(_8)
         unwind_continue
     storage_dead(_7)
     storage_dead(_6)
     storage_dead(_5)
     storage_dead(x)
     storage_dead(arg)
-    storage_dead(_8)
     return
 }
 

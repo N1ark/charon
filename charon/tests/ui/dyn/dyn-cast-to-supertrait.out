@@ -12,22 +12,6 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
 vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
-// Full name: test_crate::Feline
-trait Feline<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    fn hunt<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Feline::{vtable}
-}
-
-struct test_crate::Feline::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Feline)),
-    method_hunt: fn<'_0_1>(&'_0_1 (dyn Feline)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-}
-
 // Full name: test_crate::Pettable
 trait Pettable<Self>
 {
@@ -41,6 +25,22 @@ struct test_crate::Pettable::{vtable} {
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Pettable)),
     method_pet: fn<'_0_1>(&'_0_1 (dyn Pettable)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+// Full name: test_crate::Feline
+trait Feline<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn hunt<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Feline::{vtable}
+}
+
+struct test_crate::Feline::{vtable} {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Feline)),
+    method_hunt: fn<'_0_1>(&'_0_1 (dyn Feline)),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
@@ -62,6 +62,39 @@ struct test_crate::Cat::{vtable} {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     super_trait_1: &'static test_crate::Feline::{vtable},
     super_trait_2: &'static test_crate::Pettable::{vtable},
+}
+
+// Full name: {impl Pettable for (dyn Cat + 'dyn0)}::pet
+fn {impl Pettable for (dyn Cat + 'dyn0)}::pet<'dyn0, '_1>(_1: &'_1 (dyn Cat + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Cat + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Pettable + '1); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Pettable + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Pettable + '6),  at [6]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_pet>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Pettable for (dyn Cat + 'dyn0)}
+impl<'dyn0> Pettable for (dyn Cat + 'dyn0) {
+    proof ImpliedClause0: ((dyn Cat + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Cat + 'dyn0)}
+    fn pet<'_0_1> = {impl Pettable for (dyn Cat + 'dyn0)}::pet<'dyn0, '_0_1>
+    vtable: lazy
 }
 
 // Full name: test_crate::HouseCat
@@ -125,7 +158,7 @@ impl "impl_Feline_for_HouseCat" Feline for HouseCat {
 }
 
 // Full name: test_crate::{impl Pettable for HouseCat}::pet
-fn pet<'_0>(self: &'_0 HouseCat)
+fn impl_Pettable_for_HouseCat::pet<'_0>(self: &'_0 HouseCat)
 {
     let mut _0: (); // return
     let self: &'1 HouseCat; // arg #1
@@ -146,7 +179,7 @@ fn impl_Pettable_for_HouseCat::pet::{vtable_method}<'_0>(_1: &'_0 (dyn Pettable)
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 HouseCat>(move _1)
-    _0 = pet<'_0>(move _2)
+    _0 = impl_Pettable_for_HouseCat::pet<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -177,7 +210,7 @@ vtable impl_Pettable_for_HouseCat::{vtable}: test_crate::Pettable::{vtable} = te
 // Full name: test_crate::{impl Pettable for HouseCat}
 impl "impl_Pettable_for_HouseCat" Pettable for HouseCat {
     proof ImpliedClause0: (HouseCat: MetaSized) = {built_in impl MetaSized for HouseCat}
-    fn pet<'_0_1> = pet<'_0_1>
+    fn pet<'_0_1> = impl_Pettable_for_HouseCat::pet<'_0_1>
     vtable: impl_Pettable_for_HouseCat::{vtable}
 }
 
@@ -311,7 +344,7 @@ fn main()
     storage_live(_9)
     storage_live(_10)
     _10 = &(*dyn_cat) with_metadata(read dyn_cat.metadata)
-    _9 = takes_pettable<'67, (dyn Cat + '53)>[{built_in impl MetaSized for (dyn Cat + '55)}, Cat<(dyn Cat + '56)>::ImpliedClause2](move _10)
+    _9 = takes_pettable<'69, (dyn Cat + '54)>[{built_in impl MetaSized for (dyn Cat + '56)}, {impl Pettable for (dyn Cat + 'dyn0)}<'57>](move _10)
     ↳⚡ unwind_continue
     storage_dead(_10)
     storage_dead(_9)

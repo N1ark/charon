@@ -477,7 +477,7 @@ impl<'tcx> TranslateCtx<'tcx> {
 
             Some(
                 kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_)
-                | CoroutineImpl),
+                | CoroutineImpl | DynImpl(_)),
             ) => {
                 if let FnImpl(_) | CoroutineImpl = kind {
                     let _ = name.pop(); // Pop the `{closure}`/`{async}`/etc
