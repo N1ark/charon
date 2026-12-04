@@ -184,6 +184,7 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TyKind<'tcx>> for ty::TyKind<'tcx>
             Self::Dynamic(preds, region) => TyKind::DynTrait(DynTraitTy {
                 binder: resolve_for_dyn(s, preds, |_, _| ()),
                 region: region.sinto(s),
+                item: ItemRef::translate_dyn(s, preds, *region),
             }),
             Self::Coroutine(def_id, generics) => TyKind::Coroutine(CoroutineTy {
                 item: translate_item_ref(s, *def_id, *generics),
@@ -323,6 +324,8 @@ pub struct RefTy<'tcx> {
 pub struct DynTraitTy<'tcx> {
     pub binder: DynBinder<'tcx, ()>,
     pub region: Region<'tcx>,
+    /// The synthetic item for the shape of this type, see [`SyntheticItem::Dyn`].
+    pub item: ItemRef<'tcx>,
 }
 
 impl<'tcx> DynTraitTy<'tcx> {
