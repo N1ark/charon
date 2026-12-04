@@ -354,13 +354,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         let TypeSource::VTable { supertrait_map, .. } = &vtable_decl.src else {
                             unreachable!()
                         };
-                        field_path.push(supertrait_map[clause_id].unwrap());
+                        // The vtable of an opaque trait has no fields.
+                        let Some(field) = supertrait_map[clause_id] else {
+                            break;
+                        };
+                        field_path.push(field);
                     } else {
                         break;
                     }
                 }
 
-                assert_eq!(field_path.len(), clause_path.len());
+                // We stopped early if we couldn't see inside one of the vtables.
+                let field_path = (field_path.len() == clause_path.len()).then_some(field_path);
                 UnsizingMetadata::VTableUpcast(field_path)
             }
             front::UnsizingMetadata::UnsizeClause(trait_proof) => UnsizingMetadata::UnsizeClause(
