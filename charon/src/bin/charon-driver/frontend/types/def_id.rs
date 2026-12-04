@@ -95,6 +95,9 @@ pub enum TyDefKind {
     /// Fictitious type representing a particular function pointer shape: stands for e.g. `type
     /// Fn2To1<A, B, C> = fn(A, B) -> C`.
     FnPtr,
+    /// Fictitious type representing a particular `dyn Trait` shape: stands for e.g. `type
+    /// DynIter<A> = dyn Iterator<Item = A>`.
+    Dyn,
 }
 
 /// Reflects [`rustc_hir::def::DefKind`]
@@ -759,6 +762,7 @@ impl DefId {
     pub fn make_synthetic<'tcx, S: BaseState<'tcx>>(s: &S, synthetic: SyntheticItem) -> Self {
         let kind = match synthetic {
             SyntheticItem::FnPtr(_) => DefKind::Ty(TyDefKind::FnPtr),
+            SyntheticItem::Dyn(_) => DefKind::Ty(TyDefKind::Dyn),
             SyntheticItem::Array => DefKind::Adt(AdtKind::Array),
             SyntheticItem::Slice => DefKind::Adt(AdtKind::Slice),
             SyntheticItem::Tuple(_) => DefKind::Adt(AdtKind::Tuple),
@@ -1245,7 +1249,7 @@ impl DefId {
             // These kinds don't have visibility modifiers (which would cause `visibility` to panic).
             Const(ConstKind::AnonConst | ConstKind::PromotedConst | ConstKind::Ctor(_))
             | Fn(FnKind::Ctor(_))
-            | Ty(TyDefKind::Assoc | TyDefKind::Opaque | TyDefKind::FnPtr)
+            | Ty(TyDefKind::Assoc | TyDefKind::Opaque | TyDefKind::FnPtr | TyDefKind::Dyn)
             | Closure
             | Param(_)
             | ExternCrate

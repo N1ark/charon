@@ -6,7 +6,8 @@ use itertools::Itertools;
 use {
     rustc_attr_ir::LangItem,
     rustc_middle::ty::{
-        self, TypeFoldable, TypeSuperFoldable, TypeSuperVisitable, TypeVisitable, Upcast,
+        self, TypeFoldable, TypeSuperFoldable, TypeSuperVisitable, TypeVisitable, TypeVisitableExt,
+        Upcast,
     },
     rustc_span::{DUMMY_SP, Symbol},
 };
@@ -30,6 +31,10 @@ pub enum SyntheticItem {
     /// have trait clauses if some Adt does.
     /// Every free region, type and constant in the shape is a distinct generic parameter.
     FnPtr(FnPtrShape),
+    /// Fake item representing a particular shape of `dyn Trait` types, in the same way as `FnPtr`.
+    /// E.g. `dyn Iterator<Item = u32> + Send + 'a` is considered to be an instantiation of the fake
+    /// item `dyn Iterator<Item = A> + Send + 'a` with `A=u32`.
+    Dyn(DynShape),
 }
 
 #[derive(Copy, Clone)]
@@ -95,6 +100,12 @@ fn lifetime_param_name(index: usize) -> String {
     }
 }
 
+/// We use `'dyn` rather than `'a` to avoid possible clashes.
+// TODO: find a cleaner way of doing this
+fn dyn_lifetime_param_name(index: usize) -> String {
+    format!("'dyn{index}")
+}
+
 fn type_param_name(index: usize) -> String {
     if index < 26 {
         format!("{}", (b'A' + index as u8) as char)
@@ -111,6 +122,7 @@ impl SyntheticItem {
             SyntheticItem::Tuple(n) => format!("<tuple_{n}>"),
             SyntheticItem::Str => "<str>".to_string(),
             SyntheticItem::FnPtr(_) => "<fn_ptr>".to_string(),
+            SyntheticItem::Dyn(_) => "<dyn>".to_string(),
         }
     }
 
@@ -147,7 +159,7 @@ impl SyntheticItem {
         s: &impl BaseState<'tcx>,
         index: u32,
     ) -> Option<ty::Ty<'tcx>> {
-        if let SyntheticItem::FnPtr(_) = self {
+        if let SyntheticItem::FnPtr(_) | SyntheticItem::Dyn(_) = self {
             self.data(s).clauses.iter().find_map(|clause| {
                 if let ty::ClauseKind::ConstArgHasType(ct, ty) = clause.kind().skip_binder()
                     && let ty::ConstKind::Param(p) = ct.kind()
@@ -200,6 +212,7 @@ impl SyntheticItem {
             }
             SyntheticItem::Str => tcx.types.str_,
             SyntheticItem::FnPtr(shape) => shape.ty(s),
+            SyntheticItem::Dyn(shape) => shape.ty(s),
         };
         ty::EarlyBinder::bind(tcx, type_of)
     }
@@ -321,7 +334,7 @@ impl<'tcx> GlobalCache<'tcx> {
                 }
             }
             SyntheticItem::Str => {}
-            SyntheticItem::FnPtr(shape) => {
+            SyntheticItem::FnPtr(_) | SyntheticItem::Dyn(_) => {
                 use rustc_trait_selection::infer::TyCtxtInferExt;
                 struct Params {
                     params: Vec<Option<(Symbol, ty::GenericParamDefKind)>>,
@@ -376,21 +389,28 @@ impl<'tcx> GlobalCache<'tcx> {
                     }
                 }
 
-                let sig = shape.sig(s);
+                let shape_ty = match item {
+                    SyntheticItem::FnPtr(shape) => shape.ty(s),
+                    SyntheticItem::Dyn(shape) => shape.ty(s),
+                    _ => unreachable!(),
+                };
                 let mut params = Params { params: vec![] };
-                sig.visit_with(&mut params);
+                shape_ty.visit_with(&mut params);
                 for param in params.params {
                     let (name, kind) =
-                        param.expect("missing generic parameter in fn pointer shape");
+                        param.expect("missing generic parameter in synthetic item shape");
                     mk_param(name.as_str(), kind);
                 }
 
-                clauses.extend(sig.skip_binder().inputs_and_output.iter().map(
-                    |ty| -> ty::Clause<'tcx> {
-                        sig.rebind(ty::TraitRef::new(tcx, sized_trait, [ty]))
-                            .upcast(tcx)
-                    },
-                ));
+                if let SyntheticItem::FnPtr(shape) = item {
+                    let sig = shape.sig(s);
+                    clauses.extend(sig.skip_binder().inputs_and_output.iter().map(
+                        |ty| -> ty::Clause<'tcx> {
+                            sig.rebind(ty::TraitRef::new(tcx, sized_trait, [ty]))
+                                .upcast(tcx)
+                        },
+                    ));
+                }
 
                 let infcx = tcx
                     .infer_ctxt()
@@ -401,7 +421,7 @@ impl<'tcx> GlobalCache<'tcx> {
                     ty::ParamEnv::empty(),
                     rustc_hir::def_id::CRATE_DEF_ID,
                     0,
-                    shape.ty(s).into(),
+                    shape_ty.into(),
                     DUMMY_SP,
                 )
                 .into_iter()
@@ -409,8 +429,12 @@ impl<'tcx> GlobalCache<'tcx> {
                 .filter_map(|obligation| obligation.predicate.as_clause())
                 .collect_vec();
 
+                if let SyntheticItem::Dyn(shape) = item {
+                    wf_clauses.extend(shape.trait_requirements(s));
+                }
+
                 // Remove redundant clauses. This can avoid a silly recursive case where wf for the
-                // fn ptr type may use a clause that references that same type.
+                // type may use a clause that references that same type.
                 // See the `RecursiveProof` case in the fn-ptr-fn-traits.rs test.
                 let mut index = 0;
                 while index < wf_clauses.len() {
@@ -441,7 +465,7 @@ impl<'tcx> GlobalCache<'tcx> {
                 tcx,
                 ty::elaborate::elaborate(tcx, clauses.iter().copied()),
             ),
-            late_bound_scope: matches!(item, SyntheticItem::FnPtr(_))
+            late_bound_scope: matches!(item, SyntheticItem::FnPtr(_) | SyntheticItem::Dyn(_))
                 .then(|| tcx.parent(borrowed_param_def_ids.lt)),
         };
         self.synthetic_item_data.insert(item, data);
@@ -457,6 +481,16 @@ impl<'tcx> ItemRef<'tcx> {
     ) -> ItemRef<'tcx> {
         let frontend_def_id = DefId::make_synthetic(s, synthetic);
         ItemRef::translate_from_frontend_def_id(s, frontend_def_id, generics)
+    }
+
+    /// Take a `dyn Trait` type and construct a reference to the corresponding synthetic item.
+    pub fn translate_dyn<S: UnderOwnerState<'tcx>>(
+        s: &S,
+        preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
+        region: ty::Region<'tcx>,
+    ) -> ItemRef<'tcx> {
+        let (shape, args) = DynShape::extract_shape(s.base().tcx, preds, region);
+        Self::translate_synthetic(s, SyntheticItem::Dyn(shape), args)
     }
 
     /// Take a fn pointer and construct a reference to the corresponding synthetic item.
@@ -506,6 +540,164 @@ impl FnPtrShape {
         (Self::erase(shape), args)
     }
 }
+
+/// Represents the "shape" of a `dyn Trait` type, like `FnPtrShape` does for fn pointers. This is
+/// the `dyn` type with the shape's generic parameters, with erased `'tcx`.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub struct DynShape(ty::Ty<'static>);
+
+impl DynShape {
+    fn extract_shape<'tcx>(
+        tcx: ty::TyCtxt<'tcx>,
+        preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
+        region: ty::Region<'tcx>,
+    ) -> (Self, ty::GenericArgs<'tcx>) {
+        // The args of the projections are determined by the principal trait, since they are the
+        // args of one of its supertraits. So we only freshen the principal trait, the projection
+        // terms and the region, then recompute the projection args from the freshened principal.
+        let principal = preds.principal();
+        let terms: Vec<_> = preds
+            .projection_bounds()
+            .map(|proj| proj.map_bound(|proj| proj.term))
+            .collect();
+        let ((principal, terms, region), args) =
+            extract_shape(tcx, (principal, terms, region), dyn_lifetime_param_name);
+        let supertraits = match principal {
+            Some(principal) => {
+                let principal = principal.with_self_ty(tcx, tcx.types.trait_object_dummy_self);
+                ty::elaborate::supertraits(tcx, principal)
+                    .map(|tref| tref.skip_normalization())
+                    .collect_vec()
+            }
+            None => vec![],
+        };
+        let mut terms = terms.into_iter();
+        let preds = tcx.mk_poly_existential_predicates_from_iter(preds.iter().map(|pred| {
+            match pred.skip_binder() {
+                ty::ExistentialPredicate::Trait(_) => principal
+                    .unwrap()
+                    .map_bound(ty::ExistentialPredicate::Trait),
+                ty::ExistentialPredicate::Projection(proj) => {
+                    let term = terms.next().unwrap();
+                    let trait_id = tcx.parent(proj.def_id);
+                    let supertrait = supertraits
+                        .iter()
+                        .find(|tref| tref.def_id() == trait_id)
+                        .unwrap();
+                    supertrait.map_bound(|tref| {
+                        let alias_kind = ty::AliasTyKind::Projection {
+                            def_id: proj.def_id,
+                        };
+                        let proj = ty::ProjectionClause {
+                            projection_term: ty::AliasTy::new(tcx, alias_kind, tref.args).into(),
+                            term: term.skip_binder(),
+                        };
+                        let proj = ty::ExistentialProjection::erase_self_ty(tcx, proj);
+                        ty::ExistentialPredicate::Projection(proj)
+                    })
+                }
+                ty::ExistentialPredicate::AutoTrait(_) => pred,
+            }
+        }));
+        let ty = ty::Ty::new_dynamic(tcx, preds, region);
+        // SAFETY: the extended lifetime never escapes the compiler session.
+        let ty = unsafe { std::mem::transmute::<ty::Ty<'tcx>, ty::Ty<'static>>(ty) };
+        (Self(ty), args)
+    }
+
+    fn ty<'tcx>(self, _s: &impl BaseState<'tcx>) -> ty::Ty<'tcx> {
+        // SAFETY: we only use a single compiler session, so this is the same `'tcx`.
+        unsafe { std::mem::transmute::<ty::Ty<'static>, ty::Ty<'tcx>>(self.0) }
+    }
+
+    /// Proving that `dyn Trait` implements `Trait` and its supertraits requires their where
+    /// clauses and the bounds of their associated types to hold for the `dyn` type. This returns
+    /// those that are about the generic parameters of the shape.
+    fn trait_requirements<'tcx>(self, s: &impl BaseState<'tcx>) -> Vec<ty::Clause<'tcx>> {
+        let tcx = s.base().tcx;
+        let dyn_ty = self.ty(s);
+        let ty::Dynamic(preds, _) = dyn_ty.kind() else {
+            unreachable!()
+        };
+        let Some(principal) = preds.principal() else {
+            return vec![];
+        };
+
+        // We can't normalize the projections on the `dyn` type yet as that requires the clauses
+        // we're computing; instead we replace them with their value.
+        let projections = preds
+            .projection_bounds()
+            .map(|proj| {
+                tcx.instantiate_bound_regions_with_erased(proj)
+                    .with_self_ty(tcx, dyn_ty)
+            })
+            .collect_vec();
+        let mut replace_projections = ty::BottomUpFolder {
+            tcx,
+            ty_op: |ty: ty::Ty<'tcx>| {
+                if let ty::Alias(_, alias) = ty.kind()
+                    && let Some(proj) = projections
+                        .iter()
+                        .find(|proj| proj.projection_term == (*alias).into())
+                    && let Some(value) = proj.term.as_type()
+                {
+                    value
+                } else {
+                    ty
+                }
+            },
+            lt_op: |r| r,
+            ct_op: |ct| ct,
+        };
+
+        struct MentionsTy<'tcx>(ty::Ty<'tcx>);
+        impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for MentionsTy<'tcx> {
+            type Result = std::ops::ControlFlow<()>;
+            fn visit_ty(&mut self, ty: ty::Ty<'tcx>) -> Self::Result {
+                if ty == self.0 {
+                    std::ops::ControlFlow::Break(())
+                } else {
+                    ty.super_visit_with(self)
+                }
+            }
+        }
+        let mentions_dyn =
+            |clause: &ty::Clause<'tcx>| clause.visit_with(&mut MentionsTy(dyn_ty)).is_break();
+
+        let principal = tcx
+            .instantiate_bound_regions_with_erased(principal)
+            .with_self_ty(tcx, dyn_ty);
+        let mut clauses = vec![];
+        for tref in ty::elaborate::supertraits(tcx, ty::Binder::dummy(principal)) {
+            let tref = tcx.instantiate_bound_regions_with_erased(tref.skip_normalization());
+            let where_clauses = tcx
+                .clauses_of(tref.def_id)
+                .instantiate_own(tcx, tref.args)
+                .map(|(clause, _)| clause);
+            let assoc_ty_bounds = tcx
+                .associated_items(tref.def_id)
+                .in_definition_order()
+                .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
+                .flat_map(|assoc| {
+                    tcx.item_bounds(assoc.def_id)
+                        .iter_instantiated(tcx, tref.args)
+                });
+            clauses.extend(
+                where_clauses
+                    .chain(assoc_ty_bounds)
+                    .map(|clause| {
+                        clause
+                            .skip_normalization()
+                            .fold_with(&mut replace_projections)
+                    })
+                    .filter(|clause| !clause.has_erased_regions() && !mentions_dyn(clause)),
+            );
+        }
+        clauses
+    }
+}
+impl std::panic::RefUnwindSafe for DynShape {}
+impl std::panic::UnwindSafe for DynShape {}
 
 /// Replace each maximal type, region or constant that does not mention a locally-bound variable
 /// with a distinct generic parameter. We retain only the structure needed to keep higher-order

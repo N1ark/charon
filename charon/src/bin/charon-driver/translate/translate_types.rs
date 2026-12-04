@@ -620,7 +620,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 front::SyntheticItem::Str => Some(BuiltinAdt::Str),
                 front::SyntheticItem::Array
                 | front::SyntheticItem::Slice
-                | front::SyntheticItem::FnPtr(_) => None,
+                | front::SyntheticItem::FnPtr(_)
+                | front::SyntheticItem::Dyn(_) => None,
             })
             .or_else(|| {
                 let def_id = item.def_id.as_real_def_id()?;
