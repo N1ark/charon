@@ -1,4 +1,6 @@
+//@ revisions=poly,mono
 //@ charon-args=--hide-marker-traits --hide-allocator
+//@[mono] charon-args=--monomorphize
 #![feature(unsized_fn_params)]
 trait Super {
     fn method(&self);
@@ -17,4 +19,10 @@ fn call_super_by_value(x: Box<dyn Sub>) {
 }
 fn upcast_nested(x: &dyn SubSub) -> &dyn Super {
     x
+}
+fn call_generic<T: Sub + ?Sized>(x: &T) {
+    x.method() // make sure we properly handle a potential VTable in a polymorphic context
+}
+fn call_generic_with_dyn(x: &dyn Sub) {
+    call_generic(x)
 }
