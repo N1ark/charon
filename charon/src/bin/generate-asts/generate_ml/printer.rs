@@ -441,23 +441,28 @@ impl<'a, 'b> Printer<'a, 'b> {
                     .join(" ");
                 format!("(match {} with {arms})", self.expr_to_ocaml(e))
             }
+            ir::Expr::If(c, a, b) if matches!(**b, ir::Expr::Literal(ir::Literal::Unit)) => {
+                format!(
+                    "(if {} then {})",
+                    self.expr_to_ocaml(c),
+                    self.expr_to_ocaml(a)
+                )
+            }
             ir::Expr::If(c, a, b) => format!(
                 "(if {} then {} else {})",
                 self.expr_to_ocaml(c),
                 self.expr_to_ocaml(a),
                 self.expr_to_ocaml(b)
             ),
-            // Writes happen in sequence.
-            ir::Expr::Let(ir::Pat::Literal(ir::Literal::Unit), e, body) => match &**body {
-                ir::Expr::Literal(ir::Literal::Unit) => self.expr_to_ocaml(e),
-                body => format!("({}; {})", self.expr_to_ocaml(e), self.expr_to_ocaml(body)),
-            },
             ir::Expr::Let(p, e, body) => format!(
                 "(let {} = {} in {})",
                 self.pat_to_ocaml(p),
                 self.expr_to_ocaml(e),
                 self.expr_to_ocaml(body)
             ),
+            ir::Expr::Seq(es) => {
+                format!("({})", es.iter().map(|e| self.expr_to_ocaml(e)).join("; "))
+            }
             ir::Expr::Lambda(params, body) => {
                 let params = params.iter().map(|p| self.local(p)).join(" ");
                 format!("(fun {params} -> {})", self.expr_to_ocaml(body))
@@ -485,8 +490,13 @@ impl<'a, 'b> Printer<'a, 'b> {
     }
 
     fn tuple_field(&self, e: &ir::Expr, arity: usize, i: usize) -> String {
-        let vars = (0..arity).map(|j| format!("x{j}")).join(", ");
-        format!("(match {} with ({vars}) -> x{i})", self.expr_to_ocaml(e))
+        if arity == 2 {
+            let proj = if i == 0 { "fst" } else { "snd" };
+            format!("({proj} {})", self.expr_to_ocaml(e))
+        } else {
+            let vars = (0..arity).map(|j| format!("x{j}")).join(", ");
+            format!("(match {} with ({vars}) -> x{i})", self.expr_to_ocaml(e))
+        }
     }
 
     fn charon_ty_to_ocaml(&self, ty: &Ty) -> String {

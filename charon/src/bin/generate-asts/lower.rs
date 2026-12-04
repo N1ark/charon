@@ -3,8 +3,8 @@ use anyhow::{Context, Result, bail};
 use charon_lib::ast::*;
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::llbc_ast::{Block, Statement, StatementKind};
+use charon_lib::name_matcher::Pattern;
 use charon_lib::pretty::Pretty;
-use itertools::Itertools;
 use std::collections::{HashMap, HashSet};
 
 use crate::ir;
@@ -55,6 +55,15 @@ pub const PRINTER_LIBRARY_ITEMS: &[&str] = &[
     "core::option::_::unwrap_or",
 ];
 
+/// The library functions the pretty-printer uses that are the identity on the IR, where slices,
+/// maps and iterators are lists.
+const PRINTER_LIST_IDENTITIES: &[&str] = &[
+    "core::slice::_::iter",
+    "index_vec::idxslice::_::iter",
+    "indexmap::map::_::iter",
+    "itertools::Itertools::collect_vec",
+];
+
 /// The library functions the pretty-printer uses on lists, with their OCaml implementation.
 #[rustfmt::skip]
 pub const PRINTER_LIST_FUNS: &[(&str, &str)] = &[
@@ -73,19 +82,15 @@ pub const PRINTER_LIST_FUNS: &[(&str, &str)] = &[
     ("core::ops::range::_::start", "fst"),
     ("core::option::_::iter", "Option.to_list"),
     ("core::slice::_::first", "(function x :: _ -> Some x | [] -> None)"),
-    ("core::slice::_::iter", "Fun.id"),
     ("core::slice::_::split_first", "(function x :: xs -> Some (x, xs) | [] -> None)"),
     ("core::slice::iter::{impl core::iter::traits::iterator::Iterator for _}::any", "(fun xs f -> List.exists f xs)"),
     ("core::slice::iter::{impl core::iter::traits::iterator::Iterator for _}::find", "(fun xs f -> List.find_opt f xs)"),
     ("core::slice::iter::{impl core::iter::traits::iterator::Iterator for _}::find_map", "(fun xs f -> List.find_map f xs)"),
     ("index_vec::idxslice::_::is_empty", "List.is_empty"),
-    ("index_vec::idxslice::_::iter", "Fun.id"),
     ("index_vec::idxslice::_::len", "List.length"),
-    ("indexmap::map::_::iter", "Fun.id"),
     ("indexmap::map::_::len", "List.length"),
     ("indexmap::map::_::values", "(List.map snd)"),
     ("indexmap::map::iter::{impl core::iter::traits::iterator::Iterator for _}::next", "(function x :: _ -> Some x | [] -> None)"),
-    ("itertools::Itertools::collect_vec", "Fun.id"),
 ];
 
 /// Whether this is the trait of the types the pretty-printer can print.
@@ -319,24 +324,20 @@ impl<'a> BodyCtx<'a> {
             Cont::Stmts(stmts, k) => self.block(stmts, k),
             Cont::Join(name, vars) => {
                 let args = if vars.is_empty() {
-                    vec![ir::Expr::Literal(ir::Literal::Unit)]
+                    vec![ir::Expr::unit()]
                 } else {
                     vars.iter()
                         .map(|&var| self.local(var))
                         .collect::<Result<_>>()?
                 };
-                Ok(ir::Expr::Call(ir::Callee::Var(name.clone()), args))
+                Ok(ir::Expr::call(ir::Callee::Var(name.clone()), args))
             }
             Cont::Values(vars) => {
-                let mut values = vars
+                let values = vars
                     .iter()
                     .map(|&var| self.local(var))
                     .collect::<Result<Vec<_>>>()?;
-                Ok(match values.len() {
-                    0 => ir::Expr::Literal(ir::Literal::Unit),
-                    1 => values.pop().unwrap(),
-                    _ => ir::Expr::Tuple(values),
-                })
+                Ok(ir::Expr::tuple(values))
             }
             Cont::None => bail!("the function doesn't return"),
         }
@@ -359,23 +360,14 @@ impl<'a> BodyCtx<'a> {
         );
         if place.ty().is_unit() && !trivial {
             // The value writes, so it happens here.
-            self.values
-                .insert(local, ir::Expr::Literal(ir::Literal::Unit));
+            self.values.insert(local, ir::Expr::unit());
             let body = self.block(rest, k)?;
-            Ok(ir::Expr::Let(
-                ir::Pat::Literal(ir::Literal::Unit),
-                Box::new(value),
-                Box::new(body),
-            ))
+            Ok(ir::Expr::seq(vec![value, body]))
         } else if reads > 1 && !trivial {
             let name = self.fresh(self.locals.locals[local].name.as_deref().unwrap_or("x"));
             self.values.insert(local, ir::Expr::Var(name.clone()));
             let body = self.block(rest, k)?;
-            Ok(ir::Expr::Let(
-                ir::Pat::Var(name),
-                Box::new(value),
-                Box::new(body),
-            ))
+            Ok(ir::Expr::let_(ir::Pat::Var(name), value, body))
         } else {
             self.values.insert(local, value);
             self.block(rest, k)
@@ -430,11 +422,8 @@ impl<'a> BodyCtx<'a> {
                             false => ir::Pat::Wildcard,
                         }));
                         if read {
-                            let mut vars = names.into_iter().map(ir::Expr::Var).collect_vec();
-                            let value = match ir::boxed_tuple(&f.ty) {
-                                Some(_) => ir::Expr::Tuple(vars),
-                                None => vars.pop().unwrap(),
-                            };
+                            let value =
+                                ir::Expr::tuple(names.into_iter().map(ir::Expr::Var).collect());
                             self.variant_fields
                                 .push((place.clone(), *variant, field, value));
                         }
@@ -489,19 +478,9 @@ impl<'a> BodyCtx<'a> {
                 })
                 .collect()
         };
-        let mk_switch = |scrutinee: ir::Expr, arms: Vec<(ir::Pat, ir::Expr)>| match arms.as_slice()
-        {
-            [(ir::Pat::Literal(ir::Literal::Bool(true)), then), (_, els)]
-            | [(ir::Pat::Literal(ir::Literal::Bool(false)), els), (_, then)] => ir::Expr::If(
-                Box::new(scrutinee),
-                Box::new(then.clone()),
-                Box::new(els.clone()),
-            ),
-            _ => ir::Expr::Match(Box::new(scrutinee), arms),
-        };
         if falling.len() <= 1 {
             let arms = lower_arms(self, k)?;
-            return Ok(mk_switch(scrutinee, arms));
+            return Ok(ir::Expr::match_(scrutinee, arms));
         }
         // The locals the continuation needs from the branches.
         let mut assigned = HashSet::new();
@@ -523,20 +502,9 @@ impl<'a> BodyCtx<'a> {
             for (var, name) in vars.iter().zip(&names) {
                 self.values.insert(*var, ir::Expr::Var(name.clone()));
             }
-            let pat = match names.as_slice() {
-                [] => ir::Pat::Wildcard,
-                [name] => ir::Pat::Var(name.clone()),
-                _ => ir::Pat::Tuple(names.iter().cloned().map(ir::Pat::Var).collect()),
-            };
-            let switch = mk_switch(scrutinee, arms);
-            // The continuation may only return the values.
-            if let Cont::Stmts([], Cont::Values(values)) = k
-                && *values == vars
-            {
-                return Ok(switch);
-            }
+            let pat = ir::Pat::tuple(names.into_iter().map(ir::Pat::Var).collect());
             let rest = self.cont(k)?;
-            Ok(ir::Expr::Let(pat, Box::new(switch), Box::new(rest)))
+            Ok(ir::Expr::let_(pat, ir::Expr::match_(scrutinee, arms), rest))
         } else {
             // Some branches return: the others call a join point.
             let join = self.fresh("k");
@@ -551,10 +519,10 @@ impl<'a> BodyCtx<'a> {
             } else {
                 names
             };
-            Ok(ir::Expr::Let(
+            Ok(ir::Expr::let_(
                 ir::Pat::Var(join),
-                Box::new(ir::Expr::Lambda(params, Box::new(rest))),
-                Box::new(mk_switch(scrutinee, arms)),
+                ir::Expr::lambda(params, rest),
+                ir::Expr::match_(scrutinee, arms),
             ))
         }
     }
@@ -592,10 +560,8 @@ impl<'a> BodyCtx<'a> {
         Ok(match rvalue {
             Rvalue::Use(op, _) => self.operand(op)?,
             Rvalue::Ref { place, .. } | Rvalue::RawPtr { place, .. } => self.place(place)?,
-            Rvalue::BinaryOp(op, a, b) => {
-                ir::Expr::BinOp(*op, Box::new(self.operand(a)?), Box::new(self.operand(b)?))
-            }
-            Rvalue::UnaryOp(UnOp::Not, op) => ir::Expr::Not(Box::new(self.operand(op)?)),
+            Rvalue::BinaryOp(op, a, b) => ir::Expr::bin_op(*op, self.operand(a)?, self.operand(b)?),
+            Rvalue::UnaryOp(UnOp::Not, op) => ir::Expr::not(self.operand(op)?),
             // Arrays and slices are both lists.
             Rvalue::UnaryOp(
                 UnOp::Cast(
@@ -611,11 +577,7 @@ impl<'a> BodyCtx<'a> {
                     .map(|op| self.operand(op))
                     .collect::<Result<Vec<_>>>()?;
                 if tref.is_tuple() {
-                    if ops.is_empty() {
-                        ir::Expr::Literal(ir::Literal::Unit)
-                    } else {
-                        ir::Expr::Tuple(ops)
-                    }
+                    ir::Expr::tuple(ops)
                 } else if let TypeSource::Closure { info } = &self.krate.type_decls[tref.id].src {
                     self.closure(tref.id, info, ops)?
                 } else {
@@ -644,7 +606,7 @@ impl<'a> BodyCtx<'a> {
                         ))
                     })
                     .collect::<Result<_>>()?;
-                ir::Expr::Match(Box::new(self.place(place)?), arms)
+                ir::Expr::match_(self.place(place)?, arms)
             }
             Rvalue::Aggregate(AggregateKind::Array(..), ops) => ir::Expr::List(
                 ops.iter()
@@ -707,7 +669,7 @@ impl<'a> BodyCtx<'a> {
             .collect::<Vec<_>>();
         ctx.values.insert(
             tupled,
-            ir::Expr::Tuple(args.iter().cloned().map(ir::Expr::Var).collect()),
+            ir::Expr::tuple(args.iter().cloned().map(ir::Expr::Var).collect()),
         );
         let params = if args.is_empty() {
             vec!["()".to_string()]
@@ -725,7 +687,7 @@ impl<'a> BodyCtx<'a> {
         let lowered = ctx.block(&body.body.statements, &Cont::None)?;
         self.used_names = ctx.used_names;
         self.callees.extend(ctx.callees);
-        Ok(ir::Expr::Lambda(params, Box::new(lowered)))
+        Ok(ir::Expr::lambda(params, lowered))
     }
 
     fn call(&mut self, call: &Call) -> Result<ir::Expr> {
@@ -753,27 +715,20 @@ impl<'a> BodyCtx<'a> {
                 bail!("unsupported closure call")
             };
             let tys = &call.args[1].ty().as_adt().unwrap().generics.types;
-            let tuple = match tuple {
-                ir::Expr::Tuple(args) => args,
-                arg if tys.len() == 1 => vec![arg],
-                tuple => (0..tys.len())
-                    .map(|i| ir::Expr::TupleField(Box::new(tuple.clone()), i, tys.len()))
-                    .collect(),
-            };
             let mut args = vec![];
-            for (arg, ty) in tuple.into_iter().zip(tys) {
-                args.push(arg);
+            for (i, ty) in tys.iter().enumerate() {
+                args.push(ir::Expr::tuple_field(tuple.clone(), tys.len(), i));
                 if is_writing_ctx(self.krate, ty) {
                     args.push(ir::Expr::Var(FORMATTER.to_string()));
                 }
             }
             return Ok(match f {
-                ir::Expr::Var(f) => ir::Expr::Call(ir::Callee::Var(f), args),
+                ir::Expr::Var(f) => ir::Expr::call(ir::Callee::Var(f), args),
                 // A closure used once is inlined.
                 f => {
                     let name = self.fresh("f");
-                    let call = ir::Expr::Call(ir::Callee::Var(name.clone()), args);
-                    ir::Expr::Let(ir::Pat::Var(name), Box::new(f), Box::new(call))
+                    let call = ir::Expr::call(ir::Callee::Var(name.clone()), args);
+                    ir::Expr::let_(ir::Pat::Var(name), f, call)
                 }
             });
         }
@@ -788,7 +743,7 @@ impl<'a> BodyCtx<'a> {
                 if is_pretty(self.krate, timpl.impl_trait.id)
                     && timpl.impl_trait.generics.types[0].is_unit()
                 {
-                    return Ok(ir::Expr::Literal(ir::Literal::Unit));
+                    return Ok(ir::Expr::unit());
                 }
             }
             // Equality is structural.
@@ -809,15 +764,11 @@ impl<'a> BodyCtx<'a> {
                     "ne" => BinOp::Ne,
                     name => bail!("unsupported comparison: {name}"),
                 };
-                return Ok(ir::Expr::BinOp(
-                    op,
-                    Box::new(a.clone()),
-                    Box::new(b.clone()),
-                ));
+                return Ok(ir::Expr::bin_op(op, a.clone(), b.clone()));
             }
             self.callees.push(*id);
         }
-        Ok(ir::Expr::Call(callee, args))
+        Ok(ir::Expr::call(callee, args))
     }
 
     /// The method of `Try` or `FromResidual` this calls, if any.
@@ -890,8 +841,8 @@ impl<'a> BodyCtx<'a> {
             .0
     }
 
-    /// Whether this is `Box::new` or the method of an implementation of `Deref` or `Clone`, which
-    /// are the identity on the IR.
+    /// Whether this is `Box::new`, the method of an implementation of `Deref` or `Clone`, or one of
+    /// `PRINTER_LIST_IDENTITIES`, which are the identity on the IR.
     fn is_identity(&self, id: FunDeclId) -> bool {
         let decl = &self.krate.fun_decls[id];
         match &decl.src {
@@ -899,7 +850,14 @@ impl<'a> BodyCtx<'a> {
                 let name = self.krate.item_name(trait_ref.id).debug_repr(self.krate);
                 name == "core::ops::deref::Deref" || name == "core::clone::Clone"
             }
-            _ => decl.item_meta.name.short_str() == Some("new") && decl.signature.output.is_box(),
+            _ => {
+                decl.item_meta.name.short_str() == Some("new") && decl.signature.output.is_box()
+                    || PRINTER_LIST_IDENTITIES.iter().any(|pat| {
+                        Pattern::parse(pat)
+                            .unwrap()
+                            .matches(self.krate, &decl.item_meta.name)
+                    })
+            }
         }
     }
 
@@ -1067,9 +1025,7 @@ impl<'a> BodyCtx<'a> {
                     .map(|c| self.constant(c))
                     .collect::<Result<Vec<_>>>()?;
                 match c.ty().as_adt() {
-                    Some(tref) if tref.is_tuple() && fields.is_empty() => {
-                        ir::Expr::Literal(ir::Literal::Unit)
-                    }
+                    Some(tref) if tref.is_tuple() && fields.is_empty() => ir::Expr::unit(),
                     Some(tref) => ir::Expr::Adt(tref.id, *variant, fields),
                     None => bail!("unsupported constant: {c:?}"),
                 }
@@ -1116,14 +1072,7 @@ impl<'a> BodyCtx<'a> {
                         };
                         let base = self.place(base)?;
                         if tref.is_tuple() {
-                            match base {
-                                ir::Expr::Tuple(mut fields) => fields.swap_remove(field.index()),
-                                base => ir::Expr::TupleField(
-                                    Box::new(base),
-                                    tref.generics.types.len(),
-                                    field.index(),
-                                ),
-                            }
+                            ir::Expr::tuple_field(base, tref.generics.types.len(), field.index())
                         } else if let Some((id, captures)) = &self.captures
                             && *id == tref.id
                         {
@@ -1131,7 +1080,7 @@ impl<'a> BodyCtx<'a> {
                         } else {
                             match self.decls.decls.get(&tref.id).map(|decl| &decl.kind) {
                                 Some(ir::DeclKind::Struct(_)) => {
-                                    ir::Expr::Field(Box::new(base), tref.id, *field)
+                                    ir::Expr::field(base, tref.id, *field)
                                 }
                                 Some(ir::DeclKind::Alias(_)) => base,
                                 _ => bail!("unsupported field access: {place:?}"),

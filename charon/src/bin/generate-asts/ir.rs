@@ -70,7 +70,7 @@ pub struct Fun {
     pub body: Expr,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Literal {
     Bool(bool),
     Int(i128),
@@ -82,7 +82,7 @@ pub enum Literal {
 }
 
 /// The implementation of a bound: `Pretty::pretty` for some type, or an id type for `Idx`.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Dict {
     /// The method of an impl, with the dictionaries for the bounds of the impl.
     Impl(FunDeclId, Vec<Dict>),
@@ -92,7 +92,7 @@ pub enum Dict {
     Idx(TypeDeclId),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Callee {
     /// A function, with the dictionaries for its `Pretty` and `Idx` bounds.
     Fun(FunDeclId, Vec<Dict>),
@@ -100,7 +100,7 @@ pub enum Callee {
     Var(String),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
     Var(String),
     Literal(Literal),
@@ -119,12 +119,14 @@ pub enum Expr {
     If(Box<Expr>, Box<Expr>, Box<Expr>),
     Let(Pat, Box<Expr>, Box<Expr>),
     Lambda(Vec<String>, Box<Expr>),
+    /// Expressions in sequence: all but the last one are unit.
+    Seq(Vec<Expr>),
     BinOp(BinOp, Box<Expr>, Box<Expr>),
     Not(Box<Expr>),
     Panic,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Pat {
     Wildcard,
     Var(String),
@@ -132,6 +134,137 @@ pub enum Pat {
     /// A variant of an enum, with patterns for its fields.
     Variant(TypeDeclId, VariantId, Vec<Pat>),
     Tuple(Vec<Pat>),
+}
+
+/// The lowering builds expressions with these functions, which simplify them as they go.
+impl Expr {
+    pub fn unit() -> Self {
+        Expr::Literal(Literal::Unit)
+    }
+
+    pub fn call(callee: Callee, args: Vec<Expr>) -> Self {
+        Expr::Call(callee, args)
+    }
+
+    /// The tuple of the expressions: unit if there are none, the expression itself if there is one.
+    pub fn tuple(mut es: Vec<Expr>) -> Self {
+        match es.len() {
+            0 => Expr::unit(),
+            1 => es.pop().unwrap(),
+            _ => Expr::Tuple(es),
+        }
+    }
+
+    pub fn field(e: Expr, id: TypeDeclId, field: FieldId) -> Self {
+        Expr::Field(Box::new(e), id, field)
+    }
+
+    /// The field `i` of a tuple with `arity` fields.
+    pub fn tuple_field(e: Expr, arity: usize, i: usize) -> Self {
+        match e {
+            Expr::Tuple(mut es) => es.swap_remove(i),
+            e if arity == 1 => e,
+            e => Expr::TupleField(Box::new(e), arity, i),
+        }
+    }
+
+    pub fn match_(scrutinee: Expr, arms: Vec<(Pat, Expr)>) -> Self {
+        match arms.as_slice() {
+            [(Pat::Literal(Literal::Bool(true)), then), (_, els)]
+            | [(Pat::Literal(Literal::Bool(false)), els), (_, then)] => {
+                Expr::if_(scrutinee, then.clone(), els.clone())
+            }
+            // Each arm rebuilds the value it matches.
+            _ if arms
+                .iter()
+                .all(|(pat, e)| pat.as_expr().as_ref() == Some(e)) =>
+            {
+                scrutinee
+            }
+            _ => Expr::Match(Box::new(scrutinee), arms),
+        }
+    }
+
+    /// An `if`, with its unit branch last unless the other is an `if`.
+    pub fn if_(cond: Expr, then: Expr, els: Expr) -> Self {
+        match (then, els) {
+            (Expr::Literal(Literal::Unit), els)
+                if !matches!(els, Expr::Literal(Literal::Unit) | Expr::If(..)) =>
+            {
+                Expr::If(
+                    Box::new(Expr::not(cond)),
+                    Box::new(els),
+                    Box::new(Expr::unit()),
+                )
+            }
+            (then, els) => Expr::If(Box::new(cond), Box::new(then), Box::new(els)),
+        }
+    }
+
+    /// `let pat = value in body`.
+    pub fn let_(pat: Pat, value: Expr, body: Expr) -> Self {
+        match pat {
+            Pat::Literal(Literal::Unit) => Expr::seq(vec![value, body]),
+            // The body is what the pattern binds.
+            pat if pat.as_expr().as_ref() == Some(&body) => value,
+            pat => Expr::Let(pat, Box::new(value), Box::new(body)),
+        }
+    }
+
+    /// The expressions in sequence, without the unit ones and with the sequences flattened.
+    pub fn seq(es: Vec<Expr>) -> Self {
+        let mut items = vec![];
+        for e in es {
+            match e {
+                Expr::Seq(es) => items.extend(es),
+                Expr::Literal(Literal::Unit) => {}
+                e => items.push(e),
+            }
+        }
+        match items.len() {
+            0 => Expr::unit(),
+            1 => items.pop().unwrap(),
+            _ => Expr::Seq(items),
+        }
+    }
+
+    pub fn lambda(params: Vec<String>, body: Expr) -> Self {
+        Expr::Lambda(params, Box::new(body))
+    }
+
+    pub fn bin_op(op: BinOp, a: Expr, b: Expr) -> Self {
+        Expr::BinOp(op, Box::new(a), Box::new(b))
+    }
+
+    pub fn not(e: Expr) -> Self {
+        Expr::Not(Box::new(e))
+    }
+}
+
+impl Pat {
+    /// The pattern of a tuple: unit if there are none, the pattern itself if there is one.
+    pub fn tuple(mut pats: Vec<Pat>) -> Self {
+        match pats.len() {
+            0 => Pat::Literal(Literal::Unit),
+            1 => pats.pop().unwrap(),
+            _ => Pat::Tuple(pats),
+        }
+    }
+
+    /// The value that the pattern matches, if it binds all of it.
+    fn as_expr(&self) -> Option<Expr> {
+        Some(match self {
+            Pat::Wildcard => return None,
+            Pat::Var(name) => Expr::Var(name.clone()),
+            Pat::Literal(lit) => Expr::Literal(lit.clone()),
+            Pat::Variant(id, variant, pats) => Expr::Adt(
+                *id,
+                Some(*variant),
+                pats.iter().map(Pat::as_expr).collect::<Option<_>>()?,
+            ),
+            Pat::Tuple(pats) => Expr::Tuple(pats.iter().map(Pat::as_expr).collect::<Option<_>>()?),
+        })
+    }
 }
 
 /// The IR declarations of the types reachable from the given types, except the foreign and hidden
