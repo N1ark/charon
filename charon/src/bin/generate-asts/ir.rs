@@ -69,7 +69,7 @@ pub struct Fun {
     pub body: Expr,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Literal {
     Bool(bool),
     Int(i128),
@@ -96,7 +96,7 @@ pub enum LibFun {
     ListZip,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
     /// A variable, or a value of the target language's library.
     Var(String),
@@ -112,6 +112,7 @@ pub enum Expr {
     /// A field of a tuple with the given number of fields.
     TupleField(Box<Expr>, usize, usize),
     Match(Box<Expr>, Vec<(Pat, Expr)>),
+    If(Box<Expr>, Box<Expr>, Box<Expr>),
     Let(Pat, Box<Expr>, Box<Expr>),
     Lambda(Vec<String>, Box<Expr>),
     Seq(Vec<Expr>),
@@ -120,7 +121,7 @@ pub enum Expr {
     Panic,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Pat {
     Wildcard,
     Var(String),
@@ -137,11 +138,40 @@ impl Expr {
     }
 
     pub fn call(f: Expr, args: Vec<Expr>) -> Self {
-        Expr::Call(Box::new(f), args)
+        match f {
+            // `(fun ps -> body) args` binds the parameters to the arguments.
+            Expr::Lambda(params, body) if params.is_empty() == args.is_empty() => {
+                let n = params.len().min(args.len());
+                let mut params = params.into_iter();
+                let mut args = args.into_iter();
+                let bound: Vec<_> = params.by_ref().take(n).zip(args.by_ref().take(n)).collect();
+                let (params, args): (Vec<_>, Vec<_>) = (params.collect(), args.collect());
+                let body = match (params.is_empty(), args.is_empty()) {
+                    (true, true) => *body,
+                    (true, false) => Expr::call(*body, args),
+                    (false, _) => Expr::lambda(params, *body),
+                };
+                bound
+                    .into_iter()
+                    .rev()
+                    .fold(body, |body, (p, a)| Expr::let_(Pat::Var(p), a, body))
+            }
+            // `(f a) b` is `f a b`, unless `f a` is the call of a thunk.
+            Expr::Call(f, mut first) if !first.is_empty() && !args.is_empty() => {
+                first.extend(args);
+                Expr::call(*f, first)
+            }
+            f => Expr::Call(Box::new(f), args),
+        }
     }
 
-    pub fn tuple(es: Vec<Expr>) -> Self {
-        Expr::Tuple(es)
+    /// The tuple of the expressions: unit if there are none, the expression itself if there is one.
+    pub fn tuple(mut es: Vec<Expr>) -> Self {
+        match es.len() {
+            0 => Expr::unit(),
+            1 => es.pop().unwrap(),
+            _ => Expr::Tuple(es),
+        }
     }
 
     pub fn field(e: Expr, id: TypeDeclId, field: FieldId) -> Self {
@@ -150,19 +180,74 @@ impl Expr {
 
     /// The field `i` of a tuple with `arity` fields.
     pub fn tuple_field(e: Expr, arity: usize, i: usize) -> Self {
-        Expr::TupleField(Box::new(e), arity, i)
+        match e {
+            Expr::Tuple(mut es) => es.swap_remove(i),
+            e if arity == 1 => e,
+            e => Expr::TupleField(Box::new(e), arity, i),
+        }
     }
 
     pub fn match_(scrutinee: Expr, arms: Vec<(Pat, Expr)>) -> Self {
-        Expr::Match(Box::new(scrutinee), arms)
+        match arms.as_slice() {
+            [(Pat::Literal(Literal::Bool(true)), then), (_, els)]
+            | [(Pat::Literal(Literal::Bool(false)), els), (_, then)] => {
+                Expr::if_(scrutinee, then.clone(), els.clone())
+            }
+            // Each arm rebuilds the value it matches.
+            _ if arms
+                .iter()
+                .all(|(pat, e)| pat.as_expr().as_ref() == Some(e)) =>
+            {
+                scrutinee
+            }
+            _ => Expr::Match(Box::new(scrutinee), arms),
+        }
     }
 
-    pub fn let_(pat: Pat, value: Expr, body: Expr) -> Self {
-        Expr::Let(pat, Box::new(value), Box::new(body))
+    /// An `if`, with its unit branch last unless the other is an `if`.
+    pub fn if_(cond: Expr, then: Expr, els: Expr) -> Self {
+        match (then, els) {
+            (Expr::Literal(Literal::Unit), els)
+                if !matches!(els, Expr::Literal(Literal::Unit) | Expr::If(..)) =>
+            {
+                Expr::If(
+                    Box::new(Expr::not(cond)),
+                    Box::new(els),
+                    Box::new(Expr::unit()),
+                )
+            }
+            (then, els) => Expr::If(Box::new(cond), Box::new(then), Box::new(els)),
+        }
+    }
+
+    pub fn let_(pat: Pat, value: Expr, mut body: Expr) -> Self {
+        match pat {
+            Pat::Literal(Literal::Unit) => Expr::seq(vec![value, body]),
+            // The body is what the pattern binds.
+            pat if pat.as_expr().as_ref() == Some(&body) => value,
+            // A variable that is used at most once, or bound to a trivial value, is inlined.
+            Pat::Var(name) if value.is_trivial() || body.occurrences(&name) == 1 => {
+                body.subst(&name, &value);
+                body
+            }
+            pat => Expr::Let(pat, Box::new(value), Box::new(body)),
+        }
     }
 
     pub fn seq(es: Vec<Expr>) -> Self {
-        Expr::Seq(es)
+        let mut items = vec![];
+        for e in es {
+            match e {
+                Expr::Seq(es) => items.extend(es),
+                Expr::Literal(Literal::Unit) => {}
+                e => items.push(e),
+            }
+        }
+        match items.len() {
+            0 => Expr::unit(),
+            1 => items.pop().unwrap(),
+            _ => Expr::Seq(items),
+        }
     }
 
     pub fn lambda(params: Vec<String>, body: Expr) -> Self {
@@ -182,11 +267,93 @@ impl Expr {
         matches!(self, Expr::Var(_) | Expr::Literal(_))
             || matches!(self, Expr::Fun(_, args, _) if args.is_empty())
     }
+
+    /// The number of evaluations of the variable: those under a lambda count as many.
+    fn occurrences(&mut self, name: &str) -> usize {
+        match self {
+            Expr::Var(v) => (v == name) as usize,
+            Expr::Lambda(_, body) => 2 * body.occurrences(name),
+            e => {
+                let mut n = 0;
+                e.for_each_child(|e| n += e.occurrences(name));
+                n
+            }
+        }
+    }
+
+    /// Replace the variable by `value`. All the variables have distinct names, so this doesn't
+    /// capture anything.
+    fn subst(&mut self, name: &str, value: &Expr) {
+        match self {
+            Expr::Var(v) if v == name => *self = value.clone(),
+            // Calling the value may reduce.
+            Expr::Call(f, args) if matches!(&**f, Expr::Var(v) if v == name) => {
+                for e in args.iter_mut() {
+                    e.subst(name, value)
+                }
+                *self = Expr::call(value.clone(), std::mem::take(args));
+            }
+            e => e.for_each_child(|e| e.subst(name, value)),
+        }
+    }
+
+    /// Calls `f` on each direct subexpression.
+    fn for_each_child(&mut self, mut f: impl FnMut(&mut Expr)) {
+        match self {
+            Expr::Var(_) | Expr::Literal(_) | Expr::Panic => {}
+            Expr::Call(g, es) => {
+                f(g);
+                es.iter_mut().for_each(f)
+            }
+            Expr::Fun(_, es, _)
+            | Expr::Adt(_, _, es)
+            | Expr::Tuple(es)
+            | Expr::List(es)
+            | Expr::Seq(es) => es.iter_mut().for_each(f),
+            Expr::Field(e, ..) | Expr::TupleField(e, ..) | Expr::Lambda(_, e) | Expr::Not(e) => {
+                f(e)
+            }
+            Expr::Match(e, arms) => {
+                f(e);
+                arms.iter_mut().for_each(|(_, e)| f(e))
+            }
+            Expr::If(a, b, c) => {
+                f(a);
+                f(b);
+                f(c)
+            }
+            Expr::Let(_, a, b) | Expr::BinOp(_, a, b) => {
+                f(a);
+                f(b)
+            }
+        }
+    }
 }
 
 impl Pat {
-    pub fn tuple(pats: Vec<Pat>) -> Self {
-        Pat::Tuple(pats)
+    /// The pattern of a tuple: unit if there are none, the pattern itself if there is one.
+    pub fn tuple(mut pats: Vec<Pat>) -> Self {
+        match pats.len() {
+            0 => Pat::Literal(Literal::Unit),
+            1 => pats.pop().unwrap(),
+            _ => Pat::Tuple(pats),
+        }
+    }
+
+    /// The value that the pattern matches, if it binds all of it.
+    fn as_expr(&self) -> Option<Expr> {
+        Some(match self {
+            Pat::Wildcard => return None,
+            Pat::Var(name) => Expr::Var(name.clone()),
+            Pat::Literal(lit) => Expr::Literal(lit.clone()),
+            Pat::Variant(id, variant, pats) => Expr::Adt(
+                *id,
+                Some(*variant),
+                pats.iter().map(Pat::as_expr).collect::<Option<_>>()?,
+            ),
+            Pat::Tuple(pats) => Expr::Tuple(pats.iter().map(Pat::as_expr).collect::<Option<_>>()?),
+            Pat::Nil => return None,
+        })
     }
 }
 

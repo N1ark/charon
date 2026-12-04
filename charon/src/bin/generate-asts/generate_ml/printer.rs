@@ -204,8 +204,12 @@ impl<'a, 'b> Printer<'a, 'b> {
     /// Writes the field `i` of the tuple `e` with `arity` fields.
     fn tuple_field(&self, out: &mut Output, e: &ir::Expr, arity: usize, i: usize) {
         let c = self;
-        pretty! {
-            "(match ", e, " with (", for j in 0..arity join with ", " { "x", j }, ") -> x", i, ")",
+        if arity == 2 {
+            pretty! { "(", if i == 0 { "fst" } else { "snd" }, " ", e, ")" }
+        } else {
+            pretty! {
+                "(match ", e, " with (", for j in 0..arity join with ", " { "x", j }, ") -> x", i, ")",
+            }
         }
     }
 
@@ -460,6 +464,11 @@ impl ToOCaml for ir::Expr {
             ir::Expr::Match(e, arms) => pretty! {
                 "(match ", e, " with ",
                 for (p, e) in arms join with " " { "| ", p, " -> ", e },
+                ")",
+            },
+            ir::Expr::If(cond, a, b) => pretty! {
+                "(if ", cond, " then ", a,
+                if !matches!(**b, ir::Expr::Literal(ir::Literal::Unit)) { " else ", b },
                 ")",
             },
             ir::Expr::Let(p, e, body) => pretty! { "(let ", p, " = ", e, " in ", body, ")" },
