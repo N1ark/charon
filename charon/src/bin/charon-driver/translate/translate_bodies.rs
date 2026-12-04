@@ -2096,7 +2096,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         let args = self.translate_arguments(span, args)?;
 
         let safety = match op_ty.kind() {
-            ty::TyKind::FnDef(def_id, generics) => 'safety_fndef: {
+            ty::TyKind::FnDef(def_id, _) => 'safety_fndef: {
                 let sig_is_unsafe = tcx.fn_sig(*def_id).skip_binder().safety().is_unsafe();
 
                 // Safe `#[target_feature]` functions still get an unsafe signature, but calling them is safe if
@@ -2124,19 +2124,6 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     && tcx.is_lang_item(trait_id, LangItem::Drop)
                 {
                     break 'safety_fndef CallSafety::Unsafe;
-                }
-
-                // FIXME(#856) In mono mode, trait decls have no methods, so we track the safety of the function here,
-                // and `transform_dyn_trait_calls` moves it into the signature of the called function pointer.
-                let mono_dyn_call = self.monomorphize()
-                    && tcx.trait_of_assoc(*def_id).is_some()
-                    && generics.skip_binder().type_at(0).is_trait();
-                if mono_dyn_call {
-                    break 'safety_fndef if sig_is_unsafe {
-                        CallSafety::Unsafe
-                    } else {
-                        CallSafety::Safe
-                    };
                 }
 
                 CallSafety::Inherit
