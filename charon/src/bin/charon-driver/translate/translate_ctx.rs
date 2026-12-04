@@ -44,7 +44,7 @@ impl ItemOrModuleKind {
     pub fn from_def_kind(kind: &front::DefKind) -> Option<Self> {
         use front::DefKind::*;
         Some(match kind {
-            Ty(front::TyDefKind::FnPtr) => return None,
+            Ty(front::TyDefKind::FnPtr | front::TyDefKind::Dyn) => return None,
             Adt(_) | Ty(_) | Closure => Self::Item(ItemKind::Type),
             Fn(_) => Self::Item(ItemKind::Fun),
             Const(_) | Static { .. } => Self::Item(ItemKind::Global),

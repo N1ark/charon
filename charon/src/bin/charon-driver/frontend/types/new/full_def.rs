@@ -164,7 +164,7 @@ impl<'tcx> FullDef<'tcx> {
                             SyntheticItem::Slice => AdtKind::Slice,
                             SyntheticItem::Tuple(..) => AdtKind::Tuple,
                             SyntheticItem::Str => AdtKind::Str,
-                            SyntheticItem::FnPtr(_) => unreachable!(),
+                            SyntheticItem::FnPtr(_) | SyntheticItem::Dyn(_) => unreachable!(),
                         };
                         kind = FullDefKind::Adt(Adt {
                             rustc_self_ty: Some(inst_binder(
@@ -203,6 +203,29 @@ impl<'tcx> FullDef<'tcx> {
                                 ..param_env
                             },
                             sig: frontend_sig,
+                        });
+                    }
+                    SyntheticItem::Dyn(_) => {
+                        let self_ty = inst_binder(tcx, s.typing_env(), args, def_id.type_of(s));
+                        let ty::Dynamic(preds, _) = self_ty.kind() else {
+                            unreachable!()
+                        };
+                        // The bound regions of the principal trait are late-bound params of the
+                        // impls for this `dyn` type:
+                        // e.g. `impl<'r> Fn<(&'r A,)> for dyn for<'a> Fn(&'a A)`.
+                        let late_bound = preds.principal().map(|principal| LateBinder {
+                            binder: Binder {
+                                value: (),
+                                bound_vars: principal.bound_vars().sinto(s),
+                            },
+                            def_id: item.late_bound_scope(s).sinto(s),
+                        });
+                        kind = FullDefKind::Dyn(DynDef {
+                            rustc_self_ty: self_ty,
+                            param_env: ParamEnv {
+                                late_bound,
+                                ..param_env
+                            },
                         });
                     }
                 }
@@ -774,6 +797,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::AssocTy(d) => Some(d.param_env()),
             FullDefKind::Fn(d) => Some(d.param_env()),
             FullDefKind::FnPtr(d) => Some(d.param_env()),
+            FullDefKind::Dyn(d) => Some(&d.param_env),
             FullDefKind::Closure(d) => Some(d.param_env()),
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
@@ -917,6 +941,9 @@ pub enum FullDefKind<'tcx> {
     /// item `for<'a> fn(&'a A) -> Adt<'a, B>` with `A=B=u32`. Note how the item can therefore
     /// have trait clauses if some Adt does.
     FnPtr(FnPointer<'tcx>),
+    /// Synthetic item representing a particular shape of `dyn Trait` types. We reuse the same
+    /// mechanism as `FnPtr`, see above.
+    Dyn(DynDef<'tcx>),
     /// A closure or coroutine-closure.
     Closure(Closure<'tcx>),
     /// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
@@ -1175,7 +1202,7 @@ where
         DefKind::Adt(
             AdtKind::Array | AdtKind::Slice | AdtKind::Tuple | AdtKind::Str | AdtKind::VTable,
         )
-        | DefKind::Ty(TyDefKind::FnPtr) => {
+        | DefKind::Ty(TyDefKind::FnPtr | TyDefKind::Dyn) => {
             unreachable!("synthetic definitions are translated separately")
         }
     }
@@ -2018,6 +2045,13 @@ impl<'tcx> FnPointer<'tcx> {
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct DynDef<'tcx> {
+    /// The `dyn Trait` type, with the item's generics.
+    pub rustc_self_ty: ty::Ty<'tcx>,
+    pub param_env: ParamEnv<'tcx>,
 }
 
 /// A closure or coroutine-closure.
