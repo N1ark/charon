@@ -10,9 +10,6 @@ let option_to_string (to_string : 'a -> string) (x : 'a option) : string =
   | Some x -> "Some (" ^ to_string x ^ ")"
   | None -> "None"
 
-let block_id_to_string (id : UllbcAst.BlockId.id) : string =
-  "bb" ^ UllbcAst.BlockId.to_string id
-
 (** The formatting environment can be incomplete: if some information is missing
     (for instance we can't find the type variable for a given index) we print
     the id in raw format. *)
@@ -50,8 +47,8 @@ let fmt_env_push_regions (env : fmt_env) (regions : region_param list) : fmt_env
 
 let pp_string = Format.pp_print_string
 
-let pp_to_string (pp : Format.formatter -> unit) : string =
-  Format.asprintf "%t" pp
+let to_string (pp : Format.formatter -> 'a -> unit) (x : 'a) : string =
+  Format.asprintf "%a" pp x
 
 let pp_sep_list (sep : string) (pp : Format.formatter -> 'a -> unit)
     (fmt : Format.formatter) (xs : 'a list) : unit =
@@ -368,12 +365,12 @@ let fmt_ctx_lines (c : fmt_ctx) (print : fmt_ctx -> Format.formatter -> unit) :
     | "" :: lines -> drop_breaks lines
     | lines -> lines
   in
-  let lines = String.split_on_char '\n' (pp_to_string (print c)) in
+  let lines = String.split_on_char '\n' (Format.asprintf "%t" (print c)) in
   List.rev (drop_breaks (List.rev (drop_breaks lines)))
 
 let quoted (c : fmt_ctx) (fmt : Format.formatter)
     (print : fmt_ctx -> Format.formatter -> unit) : unit =
-  Format.fprintf fmt "%S" (pp_to_string (print c))
+  Format.fprintf fmt "%S" (Format.asprintf "%t" (print c))
 
 let str_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
 let string_pretty (s : string) (_ : fmt_ctx) fmt : unit = pp_string fmt s
