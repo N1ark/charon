@@ -308,12 +308,7 @@ impl<'a, 'b> Printer<'a, 'b> {
         let TypeDeclKind::Enum(variants) = &self.ctx.crate_data.type_decls[id].kind else {
             panic!("not an enum: {id}")
         };
-        let variant = &variants[variant];
-        if self.ctx.ir.decls.contains_key(&id) {
-            variant.renamed_name().to_string()
-        } else {
-            variant.name.clone()
-        }
+        variants[variant].renamed_name().to_string()
     }
 
     fn literal_to_ocaml(&self, lit: &ir::Literal) -> String {

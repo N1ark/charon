@@ -103,6 +103,7 @@ pub struct TranslatedCrate {
     ///
     /// `Some` after translation unless `--no-reorder-decls` is passed.
     #[serde_state(stateless)]
+    #[cfg_attr(feature = "charon_on_charon", charon::rename("declarations"))]
     pub ordered_decls: Option<Vec<DeclarationGroup>>,
 }
 
@@ -307,8 +308,6 @@ impl fmt::Display for TranslatedCrate {
 }
 
 impl Pretty for TranslatedCrate {
-    // The OCaml printer prints the `crate` of its AST instead.
-    #[cfg_attr(feature = "charon_on_charon", charon::opaque)]
     fn pretty(&self, c: &mut FmtCtx) {
         pretty! {
             if let Some(entry_point) = &self.entry_point {

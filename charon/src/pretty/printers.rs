@@ -131,8 +131,6 @@ impl Pretty for MaybeAssocItemId {
 }
 
 impl Pretty for ItemRef<'_> {
-    // The OCaml AST has no `ItemRef`.
-    #[cfg_attr(feature = "charon_on_charon", charon::opaque)]
     fn pretty(&self, c: &mut FmtCtx) {
         match self {
             ItemRef::Type(d) => pretty! { d },

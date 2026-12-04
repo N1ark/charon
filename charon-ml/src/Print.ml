@@ -309,94 +309,6 @@ let pp_fun_sig (env : fmt_env) (indent : string) (indent_incr : string)
 let crate_to_fmt_env (crate : crate) : fmt_env =
   { crate = Some crate; generics = []; locals = []; indent_level = 0 }
 
-let pp_crate (fmt : Format.formatter) (m : crate) : unit =
-  let env : fmt_env = crate_to_fmt_env m in
-  let first = ref true in
-  let emit (pp : Format.formatter -> unit) : unit =
-    if !first then first := false else pp_string fmt "\n\n";
-    pp fmt
-  in
-  let emit_string s = emit (fun fmt -> pp_string fmt s) in
-  let format_item (id : item_id) : unit =
-    match id with
-    | IdType id -> (
-        match TypeDeclId.Map.find_opt id m.type_decls with
-        | Some d -> emit (fun fmt -> pp_type_decl env fmt d)
-        | None ->
-            emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdType id))
-        )
-    | IdGlobal id -> (
-        match GlobalDeclId.Map.find_opt id m.global_decls with
-        | Some d -> emit (fun fmt -> pp_global_decl env fmt d)
-        | None ->
-            emit_string
-              ("Missing decl: " ^ item_id_to_pretty_string (IdGlobal id)))
-    | IdTraitDecl id -> (
-        match TraitDeclId.Map.find_opt id m.trait_decls with
-        | Some d -> emit (fun fmt -> pp_trait_decl env fmt d)
-        | None ->
-            emit_string
-              ("Missing decl: " ^ item_id_to_pretty_string (IdTraitDecl id)))
-    | IdTraitImpl id -> (
-        match TraitImplId.Map.find_opt id m.trait_impls with
-        | Some d -> emit (fun fmt -> pp_trait_impl env fmt d)
-        | None ->
-            emit_string
-              ("Missing decl: " ^ item_id_to_pretty_string (IdTraitImpl id)))
-    | IdFun id -> (
-        match FunDeclId.Map.find_opt id m.fun_decls with
-        | Some d -> emit (fun fmt -> pp_fun_decl env fmt d)
-        | None ->
-            emit_string ("Missing decl: " ^ item_id_to_pretty_string (IdFun id))
-        )
-  in
-  let ids_of_group = function
-    | NonRecGroup id -> [ id ]
-    | RecGroup ids -> ids
-  in
-  Option.iter
-    (fun entry_point ->
-      emit (fun fmt ->
-          Format.fprintf fmt "// Entry point: %a" (pp_fun_decl_ref env)
-            entry_point))
-    m.entry_point;
-  (match m.declarations with
-  | None ->
-      List.iter
-        (fun d -> emit (fun fmt -> pp_type_decl env fmt d))
-        (TypeDeclId.Map.values m.type_decls);
-      List.iter
-        (fun d -> emit (fun fmt -> pp_global_decl env fmt d))
-        (GlobalDeclId.Map.values m.global_decls);
-      List.iter
-        (fun d -> emit (fun fmt -> pp_trait_decl env fmt d))
-        (TraitDeclId.Map.values m.trait_decls);
-      List.iter
-        (fun d -> emit (fun fmt -> pp_trait_impl env fmt d))
-        (TraitImplId.Map.values m.trait_impls);
-      List.iter
-        (fun d -> emit (fun fmt -> pp_fun_decl env fmt d))
-        (FunDeclId.Map.values m.fun_decls)
-  | Some declarations ->
-      declarations
-      |> List.iter (function
-           | TypeGroup g ->
-               List.iter (fun id -> format_item (IdType id)) (ids_of_group g)
-           | FunGroup g ->
-               List.iter (fun id -> format_item (IdFun id)) (ids_of_group g)
-           | GlobalGroup g ->
-               List.iter (fun id -> format_item (IdGlobal id)) (ids_of_group g)
-           | TraitDeclGroup g ->
-               List.iter
-                 (fun id -> format_item (IdTraitDecl id))
-                 (ids_of_group g)
-           | TraitImplGroup g ->
-               List.iter
-                 (fun id -> format_item (IdTraitImpl id))
-                 (ids_of_group g)
-           | MixedGroup g -> List.iter format_item (ids_of_group g)));
-  if not !first then pp_string fmt "\n\n"
-
 let integer_type_to_string ty =
   PrintFmt.pp_to_string
     (PrintFmt.integer_type_pretty ty PrintUtils.empty_fmt_env)
@@ -657,7 +569,9 @@ let global_decl_to_string env _indent _indent_incr def =
 let fun_decl_to_string env _indent _indent_incr def =
   PrintFmt.pp_to_string (PrintFmt.fun_decl_pretty def env)
 
-let crate_to_string m = PrintFmt.pp_to_string (fun fmt -> pp_crate fmt m)
+let crate_to_string m =
+  PrintFmt.pp_to_string (fun fmt ->
+      PrintFmt.pp_translated_crate (crate_to_fmt_env m) fmt m)
 
 (* The statements are indented by [env.indent_level]: [indent] and [indent_incr]
    are ignored. *)

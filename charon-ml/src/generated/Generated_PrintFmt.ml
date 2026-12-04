@@ -15,7 +15,82 @@ open Generated_UllbcAst
 open Generated_LlbcAst
 include PrintUtils
 
-let rec assoc_const_id_pretty :
+let rec translated_crate_pretty :
+    translated_crate -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  let x = self.entry_point in
+  (match x with
+  | Some entry_point ->
+      str_pretty "// Entry point: " c fmt;
+      fun_decl_ref_pretty entry_point c fmt;
+      str_pretty "\n\n" c fmt
+  | _ -> ());
+  let x_1 = self.declarations in
+  match x_1 with
+  | None ->
+      join_with c fmt
+        ((let module I = IdxPrims (TypeDeclId) in
+         I.iter)
+           self.type_decls)
+        ""
+        (fun c_1 fmt d ->
+          type_decl_pretty d c_1 fmt;
+          str_pretty "\n\n" c_1 fmt);
+      join_with c fmt
+        ((let module I = IdxPrims (GlobalDeclId) in
+         I.iter)
+           self.global_decls)
+        ""
+        (fun c_2 fmt d_1 ->
+          global_decl_pretty d_1 c_2 fmt;
+          str_pretty "\n\n" c_2 fmt);
+      join_with c fmt
+        ((let module I = IdxPrims (TraitDeclId) in
+         I.iter)
+           self.trait_decls)
+        ""
+        (fun c_3 fmt d_2 ->
+          trait_decl_pretty d_2 c_3 fmt;
+          str_pretty "\n\n" c_3 fmt);
+      join_with c fmt
+        ((let module I = IdxPrims (TraitImplId) in
+         I.iter)
+           self.trait_impls)
+        ""
+        (fun c_4 fmt d_3 ->
+          trait_impl_pretty d_3 c_4 fmt;
+          str_pretty "\n\n" c_4 fmt);
+      join_with c fmt
+        ((let module I = IdxPrims (FunDeclId) in
+         I.iter)
+           self.fun_decls)
+        ""
+        (fun c_5 fmt d_4 ->
+          fun_decl_pretty d_4 c_5 fmt;
+          str_pretty "\n\n" c_5 fmt)
+  | Some ordered_decls ->
+      join_with c fmt ordered_decls "" (fun c_6 fmt gr ->
+          join_with c_6 fmt (get_ids gr) "" (fun c_7 fmt id ->
+              let x_9 = get_item self id in
+              let x_10 =
+                match x_9 with
+                | None ->
+                    str_pretty "Missing decl: " c_7 fmt;
+                    item_id_pretty_debug id c_7 fmt;
+                    str_pretty " (" c_7 fmt;
+                    name_pretty (item_short_name self id) c_7 fmt;
+                    str_pretty ")\n\n" c_7 fmt
+                | Some decl ->
+                    item_ref_pretty decl c_7 fmt;
+                    str_pretty "\n\n" c_7 fmt
+              in
+              ()))
+
+and pp_translated_crate (env : fmt_ctx) (fmt : Format.formatter)
+    (x : translated_crate) : unit =
+  translated_crate_pretty x env fmt
+
+and assoc_const_id_pretty :
     assoc_const_id -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt -> usize_pretty (assoc_const_id_index self) c fmt
 
@@ -179,6 +254,18 @@ and maybe_assoc_item_id_pretty :
 and pp_maybe_assoc_item_id (env : fmt_ctx) (fmt : Format.formatter)
     (x : maybe_assoc_item_id) : unit =
   maybe_assoc_item_id_pretty x env fmt
+
+and item_ref_pretty : item_ref -> fmt_ctx -> Format.formatter -> unit =
+ fun self c fmt ->
+  match self with
+  | ItemType x -> (ref_pretty type_decl_pretty) x c fmt
+  | ItemFun d -> (ref_pretty fun_decl_pretty) d c fmt
+  | ItemGlobal d_1 -> (ref_pretty global_decl_pretty) d_1 c fmt
+  | ItemTraitDecl d_2 -> (ref_pretty trait_decl_pretty) d_2 c fmt
+  | ItemTraitImpl d_3 -> (ref_pretty trait_impl_pretty) d_3 c fmt
+
+and pp_item_ref (env : fmt_ctx) (fmt : Format.formatter) (x : item_ref) : unit =
+  item_ref_pretty x env fmt
 
 and assertion_pretty : assertion -> fmt_ctx -> Format.formatter -> unit =
  fun self c fmt ->
@@ -3373,7 +3460,7 @@ and unop_pretty : unop -> fmt_ctx -> Format.formatter -> unit =
       let x = vtable_field_name c vtable field in
       let x_1 =
         match x with
-        | None -> pretty_debug field c fmt
+        | None -> v_table_field_pretty_debug field c fmt
         | Some name -> string_pretty name c fmt
       in
       str_pretty ">" c fmt

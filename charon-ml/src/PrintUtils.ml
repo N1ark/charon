@@ -345,6 +345,8 @@ let asm_template (pieces : asm_template_piece list) : string =
     comes with it. *)
 type fmt_ctx = fmt_env
 
+type translated_crate = crate
+
 (* The primitives of the pretty-printer. *)
 let list (pretty : 'a -> fmt_ctx -> Format.formatter -> unit) (c : fmt_ctx)
     (fmt : Format.formatter) (sep : string) (xs : 'a list) : unit =
@@ -467,6 +469,49 @@ let item_short_name (krate : crate) (id : item_id) : name =
   | Some name -> name
   | None -> AnyDeclIdHashMap.find id krate.item_names
 
+type item_ref =
+  | ItemType of type_decl
+  | ItemFun of fun_decl
+  | ItemGlobal of global_decl
+  | ItemTraitDecl of trait_decl
+  | ItemTraitImpl of trait_impl
+
+let get_item (krate : crate) (id : item_id) : item_ref option =
+  match id with
+  | IdType id ->
+      Option.map
+        (fun d -> ItemType d)
+        (TypeDeclId.Map.find_opt id krate.type_decls)
+  | IdFun id ->
+      Option.map
+        (fun d -> ItemFun d)
+        (FunDeclId.Map.find_opt id krate.fun_decls)
+  | IdGlobal id ->
+      Option.map
+        (fun d -> ItemGlobal d)
+        (GlobalDeclId.Map.find_opt id krate.global_decls)
+  | IdTraitDecl id ->
+      Option.map
+        (fun d -> ItemTraitDecl d)
+        (TraitDeclId.Map.find_opt id krate.trait_decls)
+  | IdTraitImpl id ->
+      Option.map
+        (fun d -> ItemTraitImpl d)
+        (TraitImplId.Map.find_opt id krate.trait_impls)
+
+let get_ids : declaration_group -> item_id list =
+  GAstUtils.declaration_group_to_list
+
+let item_id_pretty_debug (id : item_id) (_ : fmt_ctx) fmt : unit =
+  match id with
+  | IdType id -> Format.fprintf fmt "Type(%s)" (TypeDeclId.to_string id)
+  | IdFun id -> Format.fprintf fmt "Fun(%s)" (FunDeclId.to_string id)
+  | IdGlobal id -> Format.fprintf fmt "Global(%s)" (GlobalDeclId.to_string id)
+  | IdTraitDecl id ->
+      Format.fprintf fmt "TraitDecl(%s)" (TraitDeclId.to_string id)
+  | IdTraitImpl id ->
+      Format.fprintf fmt "TraitImpl(%s)" (TraitImplId.to_string id)
+
 let newline (c : fmt_ctx) fmt : unit =
   pp_string fmt "\n";
   pp_string fmt
@@ -510,7 +555,8 @@ let rustc_lang_item_pretty (id : rustc_lang_item) (_ : fmt_ctx) fmt : unit =
     (String.sub id (String.length prefix)
        (String.length id - String.length prefix))
 
-let pretty_debug (field : v_table_field) (_ : fmt_ctx) fmt : unit =
+let v_table_field_pretty_debug (field : v_table_field) (_ : fmt_ctx) fmt : unit
+    =
   pp_string fmt (show_v_table_field field)
 
 let split_self (tref : trait_decl_ref) : ty option * trait_decl_ref =

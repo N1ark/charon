@@ -28,6 +28,7 @@ pub const PRINTER_PRIMS: &[&str] = &[
     "charon_lib::ast::items::layout::_::kind",
     "charon_lib::ast::items::layout_guarantees::_::kind",
     "charon_lib::ast::items::type_decl::_::new",
+    "charon_lib::ast::krate::_::get_item",
     "charon_lib::ast::krate::_::item_short_name",
     "charon_lib::ast::type_level::types::_::as_tuple_fields",
     "charon_lib::ast::type_level::types::_::into_ty",
@@ -39,6 +40,7 @@ pub const PRINTER_PRIMS: &[&str] = &[
     "charon_lib::ids::index_map::_::iter",
     "charon_lib::ids::index_map::_::iter_indexed",
     "charon_lib::ids::index_vec::_::index",
+    "charon_lib::transform::add_missing_info::reorder_decls::_::get_ids",
 ];
 
 /// The library items the pretty-printer translates like its own.
@@ -440,7 +442,7 @@ impl<'a> BodyCtx<'a> {
                         Some(option) => {
                             let none = self.variant_named(option, "None");
                             for (p, v, _, value) in &mut self.variant_fields {
-                                if p == place && v == variant {
+                                if p.same_place(place) && v == variant {
                                     *value = ir::Expr::Adt(option, Some(none), vec![]);
                                 }
                             }
@@ -1060,7 +1062,7 @@ impl<'a> BodyCtx<'a> {
                         let Some((.., value)) = self
                             .variant_fields
                             .iter()
-                            .rfind(|(p, v, f, _)| p == base && v == variant && f == field)
+                            .rfind(|(p, v, f, _)| p.same_place(base) && v == variant && f == field)
                         else {
                             bail!("field of a variant outside of a match on it")
                         };
@@ -1128,7 +1130,7 @@ fn is_variant_field(p: &Place, place: &Place, variant: VariantId, field: FieldId
     if let PlaceKind::Projection(proj) = &p.kind
         && let (base, ProjectionElem::Field(Some(v), f)) = proj.as_ref()
     {
-        base == place && *v == variant && *f == field
+        base.same_place(place) && *v == variant && *f == field
     } else {
         false
     }
