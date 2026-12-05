@@ -344,11 +344,6 @@ let safety_comment (_ : fmt_ctx) _ (_ : 'a) : unit = ()
 let fmt_ctx_set_locals (c : fmt_ctx) (locals : locals) : fmt_ctx =
   fmt_env_set_locals c locals
 
-(* The crate keeps its short names in a hash table. *)
-let index_map_get (names : name AnyDeclIdHashMap.t) (id : item_id) : name option
-    =
-  AnyDeclIdHashMap.find_opt id names
-
 (* The OCaml printer doesn't print layouts, so it doesn't keep track of the current type. *)
 let fmt_ctx_include_layouts (_ : fmt_ctx) : bool = false
 let fmt_ctx_set_current_type (c : fmt_ctx) (_ : type_decl_id) : fmt_ctx = c
@@ -375,41 +370,3 @@ let trait_decl_ref_split_self (tref : trait_decl_ref) :
   | self_ty :: types ->
       (Some self_ty, { tref with generics = { tref.generics with types } })
   | [] -> (None, tref)
-
-(** The primitives on the collections indexed by the ids of [I]. *)
-module IdxPrims (I : sig
-  type id
-
-  val nth : 'a list -> id -> 'a
-  val nth_opt : 'a list -> id -> 'a option
-  val mapi : (id -> 'a -> 'b) -> 'a list -> 'b list
-
-  module Map : sig
-    type 'a t
-
-    val bindings : 'a t -> (id * 'a) list
-    val find_opt : id -> 'a t -> 'a option
-    val is_empty : 'a t -> bool
-  end
-end) =
-struct
-  let index_slice_slice_iter_enumerated (xs : 'a list) : (I.id * 'a) list =
-    I.mapi (fun i x -> (i, x)) xs
-
-  let indexed_map_iter_enumerated (xs : 'a I.Map.t) : (I.id * 'a) list =
-    I.Map.bindings xs
-
-  let indexed_map_iter_indexed (xs : 'a I.Map.t) : (I.id * 'a) list =
-    I.Map.bindings xs
-
-  let indexed_map_is_empty (xs : 'a I.Map.t) : bool = I.Map.is_empty xs
-  let index_vec_index (xs : 'a list) (i : I.id) : 'a = I.nth xs i
-
-  let indexed_map_iter (xs : 'a I.Map.t) : 'a list =
-    List.map snd (I.Map.bindings xs)
-
-  let index_vec_get (xs : 'a list) (i : I.id) : 'a option = I.nth_opt xs i
-
-  let indexed_map_get (xs : 'a I.Map.t) (i : I.id) : 'a option =
-    I.Map.find_opt i xs
-end

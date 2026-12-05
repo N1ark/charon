@@ -28,43 +28,23 @@ let rec translated_crate_pretty : translated_crate -> fmt_ctx -> output -> unit
   | _ -> ());
   match self.declarations with
   | None ->
-      fmt_ctx_join_with c out
-        ((let module I = IdxPrims (TypeDeclId) in
-         I.indexed_map_iter)
-           self.type_decls)
-        ""
+      fmt_ctx_join_with c out (TypeDeclId.Map.values self.type_decls) ""
         (fun x5 x6 x7 ->
           type_decl_pretty x7 x5 x6;
           str_pretty "\n\n" x5 x6);
-      fmt_ctx_join_with c out
-        ((let module I = IdxPrims (GlobalDeclId) in
-         I.indexed_map_iter)
-           self.global_decls)
-        ""
+      fmt_ctx_join_with c out (GlobalDeclId.Map.values self.global_decls) ""
         (fun x9 x10 x11 ->
           global_decl_pretty x11 x9 x10;
           str_pretty "\n\n" x9 x10);
-      fmt_ctx_join_with c out
-        ((let module I = IdxPrims (TraitDeclId) in
-         I.indexed_map_iter)
-           self.trait_decls)
-        ""
+      fmt_ctx_join_with c out (TraitDeclId.Map.values self.trait_decls) ""
         (fun x13 x14 x15 ->
           trait_decl_pretty x15 x13 x14;
           str_pretty "\n\n" x13 x14);
-      fmt_ctx_join_with c out
-        ((let module I = IdxPrims (TraitImplId) in
-         I.indexed_map_iter)
-           self.trait_impls)
-        ""
+      fmt_ctx_join_with c out (TraitImplId.Map.values self.trait_impls) ""
         (fun x17 x18 x19 ->
           trait_impl_pretty x19 x17 x18;
           str_pretty "\n\n" x17 x18);
-      fmt_ctx_join_with c out
-        ((let module I = IdxPrims (FunDeclId) in
-         I.indexed_map_iter)
-           self.fun_decls)
-        ""
+      fmt_ctx_join_with c out (FunDeclId.Map.values self.fun_decls) ""
         (fun x21 x22 x23 ->
           fun_decl_pretty x23 x21 x22;
           str_pretty "\n\n" x21 x22)
@@ -638,10 +618,7 @@ and de_bruijn_var_trait_clause_id_pretty :
  fun self c out ->
   (bound_var trait_clause_id_pretty)
     c out self "TraitClause"
-    (fun x1 x2 ->
-      (let module I = IdxPrims (TraitClauseId) in
-      I.index_vec_get)
-        x1.trait_clauses x2)
+    (fun x1 x2 -> TraitClauseId.nth_opt x1.trait_clauses x2)
     (fun x5 -> None)
 
 and pp_de_bruijn_var_trait_clause_id (env : fmt_ctx) (fmt : Format.formatter)
@@ -654,9 +631,7 @@ and de_bruijn_var_const_generic_var_id_pretty :
   (bound_var const_generic_var_id_pretty)
     c out self "@ConstGeneric"
     (fun x1 x2 ->
-      (let module I = IdxPrims (ConstGenericVarId) in
-      I.index_vec_get)
-        (x1 : generic_params).const_generics x2)
+      ConstGenericVarId.nth_opt (x1 : generic_params).const_generics x2)
     (fun x5 -> Some (x5 : const_generic_param).name)
 
 and pp_de_bruijn_var_const_generic_var_id (env : fmt_ctx)
@@ -668,10 +643,7 @@ and de_bruijn_var_region_id_pretty :
  fun self c out ->
   (bound_var region_id_pretty)
     c out self "'_"
-    (fun x1 x2 ->
-      (let module I = IdxPrims (RegionId) in
-      I.index_vec_get)
-        (x1 : generic_params).regions x2)
+    (fun x1 x2 -> RegionId.nth_opt (x1 : generic_params).regions x2)
     (fun x5 -> (x5 : region_param).name)
 
 and pp_de_bruijn_var_region_id (env : fmt_ctx) (fmt : Format.formatter)
@@ -683,10 +655,7 @@ and de_bruijn_var_type_var_id_pretty :
  fun self c out ->
   (bound_var type_var_id_pretty)
     c out self "@Type"
-    (fun x1 x2 ->
-      (let module I = IdxPrims (TypeVarId) in
-      I.index_vec_get)
-        (x1 : generic_params).types x2)
+    (fun x1 x2 -> TypeVarId.nth_opt (x1 : generic_params).types x2)
     (fun x5 -> Some (x5 : type_param).name)
 
 and pp_de_bruijn_var_type_var_id (env : fmt_ctx) (fmt : Format.formatter)
@@ -1147,26 +1116,24 @@ and gexpr_body_index_vec_ullbc_block_id_ullbc_block_pretty :
  fun self c out ->
   gexpr_body_pretty_with self c out (fun x1 x2 x3 ->
       fmt_ctx_join_with x1 x2
-        ((let module I = IdxPrims (Generated_UllbcAst.BlockId) in
-         I.index_slice_slice_iter_enumerated)
-           x3)
+        (Generated_UllbcAst.BlockId.mapi (fun i x6 -> (i, x6)) x3)
         ""
-        (fun x7 x8 x9 ->
-          let block = snd x9 in
-          str_pretty "\n" x7 x8;
-          fmt_ctx_newline x7 x8;
-          str_pretty "bb" x7 x8;
-          usize_pretty (ullbc_block_id_index (fst x9)) x7 x8;
+        (fun x8 x9 x10 ->
+          let block = snd x10 in
+          str_pretty "\n" x8 x9;
+          fmt_ctx_newline x8 x9;
+          str_pretty "bb" x8 x9;
+          usize_pretty (ullbc_block_id_index (fst x10)) x8 x9;
           str_pretty
             (match (block : Generated_UllbcAst.block).kind with
             | Regular -> ""
             | Cleanup -> " (cleanup)"
             | Terminate -> " (terminate)")
-            x7 x8;
-          str_pretty ": {" x7 x8;
-          ullbc_block_pretty block (fmt_ctx_increase_indent x7) x8;
-          fmt_ctx_newline x7 x8;
-          str_pretty "}" x7 x8))
+            x8 x9;
+          str_pretty ": {" x8 x9;
+          ullbc_block_pretty block (fmt_ctx_increase_indent x8) x9;
+          fmt_ctx_newline x8 x9;
+          str_pretty "}" x8 x9))
 
 and pp_gexpr_body_index_vec_ullbc_block_id_ullbc_block (env : fmt_ctx)
     (fmt : Format.formatter) (x : Generated_UllbcAst.block list gexpr_body) :
@@ -1354,32 +1321,30 @@ and layout_pretty : layout -> fmt_ctx -> output -> unit =
   fmt_ctx_join_with
     (fmt_ctx_increase_indent c)
     out
-    ((let module I = IdxPrims (VariantId) in
-     I.index_slice_slice_iter_enumerated)
-       self.variant_layouts)
+    (VariantId.mapi (fun i x6 -> (i, x6)) self.variant_layouts)
     ""
-    (fun x7 x8 x9 ->
-      let variant_id = fst x9 in
-      fmt_ctx_newline x7 x8;
-      fmt_ctx_current_variant_name x7 x8 variant_id;
-      str_pretty ": " x7 x8;
-      let x12 =
-        match snd x9 with
-        | None -> str_pretty "none" x7 x8
-        | Some x11 -> variant_layout_pretty_variant x11 x7 x8 variant_id
+    (fun x8 x9 x10 ->
+      let variant_id = fst x10 in
+      fmt_ctx_newline x8 x9;
+      fmt_ctx_current_variant_name x8 x9 variant_id;
+      str_pretty ": " x8 x9;
+      let x13 =
+        match snd x10 with
+        | None -> str_pretty "none" x8 x9
+        | Some x12 -> variant_layout_pretty_variant x12 x8 x9 variant_id
       in
-      str_pretty "," x7 x8);
+      str_pretty "," x8 x9);
   fmt_ctx_newline c out;
   str_pretty "]," c out;
   (match self.union_chunks with
-  | Some x15 ->
+  | Some x16 ->
       fmt_ctx_newline c out;
       str_pretty "union chunks: [" c out;
-      fmt_ctx_join_with c out x15 ", " (fun x17 x18 x19 ->
-          let offset = fst x19 in
-          u64_pretty offset x17 x18;
-          str_pretty ".." x17 x18;
-          u64_pretty (offset + snd x19) x17 x18);
+      fmt_ctx_join_with c out x16 ", " (fun x18 x19 x20 ->
+          let offset = fst x20 in
+          u64_pretty offset x18 x19;
+          str_pretty ".." x18 x19;
+          u64_pretty (offset + snd x20) x18 x19);
       str_pretty "]," c out
   | _ -> ());
   fmt_ctx_newline c out;
@@ -1960,14 +1925,12 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> output -> unit =
         in
         str_pretty " { " c out;
         fmt_ctx_join_with c out
-          ((let module I = IdxPrims (FieldId) in
-           I.index_slice_slice_iter_enumerated)
-             x6)
+          (FieldId.mapi (fun i x44 -> (i, x44)) x6)
           ", "
-          (fun x45 x46 x47 ->
-            fmt_ctx_field_name x45 x46 (ty_ref : type_decl_ref).id x5 (fst x47);
-            str_pretty ": " x45 x46;
-            constant_expr_pretty (snd x47) x45 x46);
+          (fun x46 x47 x48 ->
+            fmt_ctx_field_name x46 x47 (ty_ref : type_decl_ref).id x5 (fst x48);
+            str_pretty ": " x46 x47;
+            constant_expr_pretty (snd x48) x46 x47);
         str_pretty " }" c out
   | CArray x7 ->
       str_pretty "[" c out;
@@ -1978,11 +1941,11 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> output -> unit =
       | None ->
           str_pretty "&" c out;
           global_place_pretty x8 c out
-      | Some x51 ->
+      | Some x52 ->
           str_pretty "&" c out;
           global_place_pretty x8 c out;
           str_pretty " with_metadata(" c out;
-          unsizing_metadata_pretty x51 c out;
+          unsizing_metadata_pretty x52 c out;
           str_pretty ")" c out)
   | CPtr (x10, x11, x12) -> (
       let rk =
@@ -1995,12 +1958,12 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> output -> unit =
           str_pretty rk c out;
           str_pretty " " c out;
           global_place_pretty x11 c out
-      | Some x53 ->
+      | Some x54 ->
           str_pretty rk c out;
           str_pretty " " c out;
           global_place_pretty x11 c out;
           str_pretty " with_metadata(" c out;
-          unsizing_metadata_pretty x53 c out;
+          unsizing_metadata_pretty x54 c out;
           str_pretty ")" c out)
   | CStr x13 ->
       str_pretty "\"" c out;
@@ -2073,8 +2036,8 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> output -> unit =
       type_decl_ref_pretty x34 c out;
       str_pretty "." c out;
       (match x35 with
-      | Some x58 ->
-          fmt_ctx_enum_variant_name c out (x34 : type_decl_ref).id x58;
+      | Some x59 ->
+          fmt_ctx_enum_variant_name c out (x34 : type_decl_ref).id x59;
           str_pretty "." c out
       | _ -> ());
       fmt_ctx_field_name c out (x34 : type_decl_ref).id x35 x36;
@@ -2457,13 +2420,13 @@ and llbc_statement_pretty :
   if llbc_statement_kind_is_nop (self : Generated_LlbcAst.statement).kind then
     fmt_ctx_join_with c out
       (List.mapi
-         (fun i x72 -> (i, x72))
+         (fun i2 x74 -> (i2, x74))
          (self : Generated_LlbcAst.statement).comments_before)
       ""
-      (fun x74 x75 x76 ->
-        if fst x76 > 0 then fmt_ctx_newline x74 x75;
-        str_pretty "// " x74 x75;
-        string_pretty (snd x76) x74 x75)
+      (fun x76 x77 x78 ->
+        if fst x78 > 0 then fmt_ctx_newline x76 x77;
+        str_pretty "// " x76 x77;
+        string_pretty (snd x78) x76 x77)
   else (
     fmt_ctx_join_with c out (self : Generated_LlbcAst.statement).comments_before
       "" (fun x1 x2 x3 ->
@@ -2529,28 +2492,26 @@ and llbc_statement_pretty :
             | _ -> false
           then (
             str_pretty " {" c out;
-            let x38 = fmt_ctx_increase_indent c in
+            let x39 = fmt_ctx_increase_indent c in
             (match fallthrough with
-            | Some x39 ->
-                fmt_ctx_newline x38 out;
-                str_pretty "fallthrough => {" x38 out;
-                llbc_block_pretty x39 (fmt_ctx_increase_indent x38) out;
-                fmt_ctx_newline x38 out;
-                str_pretty "}" x38 out
+            | Some x40 ->
+                fmt_ctx_newline x39 out;
+                str_pretty "fallthrough => {" x39 out;
+                llbc_block_pretty x40 (fmt_ctx_increase_indent x39) out;
+                fmt_ctx_newline x39 out;
+                str_pretty "}" x39 out
             | _ -> ());
-            fmt_ctx_join_with x38 out
-              ((let module I = IdxPrims (BranchId) in
-               I.index_slice_slice_iter_enumerated)
-                 labels)
+            fmt_ctx_join_with x39 out
+              (BranchId.mapi (fun i1 x44 -> (i1, x44)) labels)
               ""
-              (fun x45 x46 x47 ->
-                fmt_ctx_newline x45 x46;
-                str_pretty "label " x45 x46;
-                usize_pretty (branch_id_index (fst x47)) x45 x46;
-                str_pretty " => {" x45 x46;
-                llbc_block_pretty (snd x47) (fmt_ctx_increase_indent x45) x46;
-                fmt_ctx_newline x45 x46;
-                str_pretty "}" x45 x46);
+              (fun x47 x48 x49 ->
+                fmt_ctx_newline x47 x48;
+                str_pretty "label " x47 x48;
+                usize_pretty (branch_id_index (fst x49)) x47 x48;
+                str_pretty " => {" x47 x48;
+                llbc_block_pretty (snd x49) (fmt_ctx_increase_indent x47) x48;
+                fmt_ctx_newline x47 x48;
+                str_pretty "}" x47 x48);
             fmt_ctx_newline c out;
             str_pretty "}" c out)
           else if
@@ -2570,18 +2531,16 @@ and llbc_statement_pretty :
                 str_pretty "}" x27 out
             | _ -> ());
             fmt_ctx_join_with x27 out
-              ((let module I = IdxPrims (BranchId) in
-               I.index_slice_slice_iter_enumerated)
-                 labels)
+              (BranchId.mapi (fun i x32 -> (i, x32)) labels)
               ""
-              (fun x34 x35 x36 ->
-                fmt_ctx_newline x34 x35;
-                str_pretty "label " x34 x35;
-                usize_pretty (branch_id_index (fst x36)) x34 x35;
-                str_pretty " => {" x34 x35;
-                llbc_block_pretty (snd x36) (fmt_ctx_increase_indent x34) x35;
-                fmt_ctx_newline x34 x35;
-                str_pretty "}" x34 x35);
+              (fun x35 x36 x37 ->
+                fmt_ctx_newline x35 x36;
+                str_pretty "label " x35 x36;
+                usize_pretty (branch_id_index (fst x37)) x35 x36;
+                str_pretty " => {" x35 x36;
+                llbc_block_pretty (snd x37) (fmt_ctx_increase_indent x35) x36;
+                fmt_ctx_newline x35 x36;
+                str_pretty "}" x35 x36);
             fmt_ctx_newline c out;
             str_pretty "}" c out);
           unwind_block c out on_unwind3
@@ -2592,43 +2551,39 @@ and llbc_statement_pretty :
           unwind_block c out on_unwind4
       | Switch (data, branches) -> (
           match data.scrutinee with
-          | SwitchValue x52 -> (
+          | SwitchValue x54 -> (
               match switch_data_as_if data with
-              | Some x56 ->
+              | Some x58 ->
                   str_pretty "if " c out;
-                  operand_pretty x52 c out;
+                  operand_pretty x54 c out;
                   str_pretty " {" c out;
                   llbc_block_pretty
-                    ((let module I = IdxPrims (BranchId) in
-                     I.index_vec_index)
-                       branches (fst x56))
+                    (BranchId.nth branches (fst x58))
                     (fmt_ctx_increase_indent c)
                     out;
                   fmt_ctx_newline c out;
                   str_pretty "} else {" c out;
                   llbc_block_pretty
-                    ((let module I = IdxPrims (BranchId) in
-                     I.index_vec_index)
-                       branches (snd x56))
+                    (BranchId.nth branches (snd x58))
                     (fmt_ctx_increase_indent c)
                     out;
                   fmt_ctx_newline c out;
                   str_pretty "}" c out
               | _ ->
                   str_pretty "switch " c out;
-                  operand_pretty x52 c out;
+                  operand_pretty x54 c out;
                   str_pretty " {" c out;
                   switch_arms (fmt_ctx_increase_indent c) out data branches
-                    (fun x59 x60 x61 -> constant_expr_pretty x61 x59 x60);
+                    (fun x61 x62 x63 -> constant_expr_pretty x63 x61 x62);
                   fmt_ctx_newline c out;
                   str_pretty "}" c out)
-          | SwitchDiscriminant x53 ->
+          | SwitchDiscriminant x55 ->
               str_pretty "match " c out;
-              place_pretty x53 c out;
+              place_pretty x55 c out;
               str_pretty " {" c out;
               switch_arms (fmt_ctx_increase_indent c) out data branches
-                (fun x64 x65 x66 ->
-                  constant_expr_format_as_match_pattern x66 x64 x65);
+                (fun x66 x67 x68 ->
+                  constant_expr_format_as_match_pattern x68 x66 x67);
               fmt_ctx_newline c out;
               str_pretty "}" c out)
       | Loop x14 ->
@@ -2673,10 +2628,10 @@ and pp_switch_scrutinee (env : fmt_ctx) (fmt : Format.formatter)
 and terminator_pretty : terminator -> fmt_ctx -> output -> unit =
  fun self c out ->
   fmt_ctx_join_with c out (self : terminator).comments_before ""
-    (fun x29 x30 x31 ->
-      fmt_ctx_newline x29 x30;
-      str_pretty "// " x29 x30;
-      string_pretty x31 x29 x30);
+    (fun x30 x31 x32 ->
+      fmt_ctx_newline x30 x31;
+      str_pretty "// " x30 x31;
+      string_pretty x32 x30 x31);
   fmt_ctx_newline c out;
   safety_comment c out self;
   match (self : terminator).kind with
@@ -2689,17 +2644,9 @@ and terminator_pretty : terminator -> fmt_ctx -> output -> unit =
           str_pretty "if " c out;
           switch_scrutinee_pretty data.scrutinee c out;
           str_pretty " -> bb" c out;
-          ullbc_block_id_pretty
-            ((let module I = IdxPrims (BranchId) in
-             I.index_vec_index)
-               branches (fst x7))
-            c out;
+          ullbc_block_id_pretty (BranchId.nth branches (fst x7)) c out;
           str_pretty " else -> bb" c out;
-          ullbc_block_id_pretty
-            ((let module I = IdxPrims (BranchId) in
-             I.index_vec_index)
-               branches (snd x7))
-            c out
+          ullbc_block_id_pretty (BranchId.nth branches (snd x7)) c out
       | _ -> (
           let x12 =
             match data.scrutinee with
@@ -2714,11 +2661,7 @@ and terminator_pretty : terminator -> fmt_ctx -> output -> unit =
           fmt_ctx_join_with c out data.branches ", " (fun x15 x16 x17 ->
               constant_expr_format_as_match_pattern (fst x17) x15 x16;
               str_pretty ": bb" x15 x16;
-              ullbc_block_id_pretty
-                ((let module I = IdxPrims (BranchId) in
-                 I.index_vec_index)
-                   branches (snd x17))
-                x15 x16);
+              ullbc_block_id_pretty (BranchId.nth branches (snd x17)) x15 x16);
           match data.fallback with
           | Some x19 ->
               if
@@ -2728,11 +2671,7 @@ and terminator_pretty : terminator -> fmt_ctx -> output -> unit =
                   | _ -> false)
               then str_pretty ", " c out;
               str_pretty "otherwise: bb" c out;
-              ullbc_block_id_pretty
-                ((let module I = IdxPrims (BranchId) in
-                 I.index_vec_index)
-                   branches x19)
-                c out
+              ullbc_block_id_pretty (BranchId.nth branches x19) c out
           | _ -> ()))
   | Call (call, dest, target1, on_unwind) ->
       place_pretty dest c out;
@@ -2776,16 +2715,14 @@ and terminator_pretty : terminator -> fmt_ctx -> output -> unit =
           str_pretty ", " c out
       | _ -> ());
       fmt_ctx_join_with c out
-        ((let module I = IdxPrims (BranchId) in
-         I.index_slice_slice_iter_enumerated)
-           labels)
+        (BranchId.mapi (fun i x24 -> (i, x24)) labels)
         ""
-        (fun x25 x26 x27 ->
-          str_pretty "label " x25 x26;
-          usize_pretty (branch_id_index (fst x27)) x25 x26;
-          str_pretty ": bb" x25 x26;
-          ullbc_block_id_pretty (snd x27) x25 x26;
-          str_pretty ", " x25 x26);
+        (fun x26 x27 x28 ->
+          str_pretty "label " x26 x27;
+          usize_pretty (branch_id_index (fst x28)) x26 x27;
+          str_pretty ": bb" x26 x27;
+          ullbc_block_id_pretty (snd x28) x26 x27;
+          str_pretty ", " x26 x27);
       str_pretty "unwind: bb" c out;
       ullbc_block_id_pretty on_unwind3 c out
   | TAssert (assert1, target4, on_unwind4) ->
@@ -2851,20 +2788,9 @@ and trait_decl_pretty : trait_decl -> fmt_ctx -> output -> unit =
       | [] -> true
       | _ -> false
     then
-      if
-        (let module I = IdxPrims (AssocConstId) in
-        I.indexed_map_is_empty)
-          (self : trait_decl).consts
-      then
-        if
-          (let module I = IdxPrims (AssocTypeId) in
-          I.indexed_map_is_empty)
-            (self : trait_decl).types
-        then
-          not
-            ((let module I = IdxPrims (TraitMethodId) in
-             I.indexed_map_is_empty)
-               (self : trait_decl).methods)
+      if AssocConstId.Map.is_empty (self : trait_decl).consts then
+        if AssocTypeId.Map.is_empty (self : trait_decl).types then
+          not (TraitMethodId.Map.is_empty (self : trait_decl).methods)
         else true
       else true
     else true
@@ -2880,22 +2806,15 @@ and trait_decl_pretty : trait_decl -> fmt_ctx -> output -> unit =
         str_pretty ": " x16 x17;
         region_binder_trait_decl_ref_format_as_pred x18.trait x16 x17);
     fmt_ctx_join_with c5 out
-      ((let module I = IdxPrims (AssocConstId) in
-       I.indexed_map_iter)
-         (self : trait_decl).consts)
-      ""
+      (AssocConstId.Map.values (self : trait_decl).consts) ""
       (fun x22 x23 x24 ->
         fmt_ctx_newline x22 x23;
         str_pretty "const " x22 x23;
         trait_item_name_pretty (x24 : trait_assoc_const).name x22 x23;
         str_pretty " : " x22 x23;
         ty_pretty (x24 : trait_assoc_const).ty x22 x23);
-    fmt_ctx_join_with c5 out
-      ((let module I = IdxPrims (AssocTypeId) in
-       I.indexed_map_iter)
-         (self : trait_decl).types)
-      ""
-      (fun x26 x27 x28 ->
+    fmt_ctx_join_with c5 out (AssocTypeId.Map.values (self : trait_decl).types)
+      "" (fun x26 x27 x28 ->
         let c8 = fmt_ctx_push_params x26 x28.binder_params in
         let implied_clauses =
           ((x28 : _ binder).binder_value : trait_assoc_ty).implied_clauses
@@ -2955,10 +2874,7 @@ and trait_decl_pretty : trait_decl -> fmt_ctx -> output -> unit =
               region_binder_trait_decl_ref_format_as_pred clause.trait x45 x46);
           str_pretty ";" c8 x27));
     fmt_ctx_join_with c5 out
-      ((let module I = IdxPrims (TraitMethodId) in
-       I.indexed_map_iter)
-         (self : trait_decl).methods)
-      ""
+      (TraitMethodId.Map.values (self : trait_decl).methods) ""
       (fun x67 x68 x69 ->
         fmt_ctx_join_with x67 x68
           (((x69 : _ binder).binder_value : trait_method).item_meta : item_meta)
@@ -3041,51 +2957,34 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
       | [] -> true
       | _ -> false
     then
-      if
-        (let module I = IdxPrims (AssocConstId) in
-        I.indexed_map_is_empty)
-          (self : trait_impl).consts
-      then
-        if
-          (let module I = IdxPrims (AssocTypeId) in
-          I.indexed_map_is_empty)
-            (self : trait_impl).types
-        then
-          not
-            ((let module I = IdxPrims (TraitMethodId) in
-             I.indexed_map_is_empty)
-               (self : trait_impl).methods)
+      if AssocConstId.Map.is_empty (self : trait_impl).consts then
+        if AssocTypeId.Map.is_empty (self : trait_impl).types then
+          not (TraitMethodId.Map.is_empty (self : trait_impl).methods)
         else true
       else true
     else true
   then (
     fmt_ctx_join_with c7 out
-      ((let module I = IdxPrims (TraitClauseId) in
-       I.index_slice_slice_iter_enumerated)
+      (TraitClauseId.mapi
+         (fun i x11 -> (i, x11))
          (self : trait_impl).implied_trait_refs)
       ""
-      (fun x12 x13 x14 ->
-        fmt_ctx_newline x12 x13;
-        poly_trait_ref_trait_proof (snd x14) (fst x14) x12 x13);
+      (fun x13 x14 x15 ->
+        fmt_ctx_newline x13 x14;
+        poly_trait_ref_trait_proof (snd x15) (fst x15) x13 x14);
     fmt_ctx_join_with c7 out
-      ((let module I = IdxPrims (AssocConstId) in
-       I.indexed_map_iter_enumerated)
-         (self : trait_impl).consts)
-      ""
-      (fun x17 x18 x19 ->
-        fmt_ctx_newline x17 x18;
-        str_pretty "const " x17 x18;
-        fmt_ctx_assoc_const_name x17 x18 trait_id (fst x19);
-        str_pretty " = " x17 x18;
-        global_decl_ref_pretty (snd x19) x17 x18);
+      (AssocConstId.Map.bindings (self : trait_impl).consts) ""
+      (fun x18 x19 x20 ->
+        fmt_ctx_newline x18 x19;
+        str_pretty "const " x18 x19;
+        fmt_ctx_assoc_const_name x18 x19 trait_id (fst x20);
+        str_pretty " = " x18 x19;
+        global_decl_ref_pretty (snd x20) x18 x19);
     fmt_ctx_join_with c7 out
-      ((let module I = IdxPrims (AssocTypeId) in
-       I.indexed_map_iter_enumerated)
-         (self : trait_impl).types)
-      ""
-      (fun x22 x23 x24 ->
-        let assoc_ty = snd x24 in
-        let c10 = fmt_ctx_push_params x22 assoc_ty.binder_params in
+      (AssocTypeId.Map.bindings (self : trait_impl).types) ""
+      (fun x23 x24 x25 ->
+        let assoc_ty = snd x25 in
+        let c10 = fmt_ctx_push_params x23 assoc_ty.binder_params in
         let implied_trait_refs =
           ((assoc_ty : _ binder).binder_value : trait_assoc_ty_impl)
             .implied_trait_refs
@@ -3093,71 +2992,64 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
         let has_clauses =
           generic_params_has_predicates assoc_ty.binder_params
         in
-        fmt_ctx_newline c10 x23;
-        str_pretty "type " c10 x23;
-        fmt_ctx_assoc_type_name c10 x23 trait_id (fst x24);
+        fmt_ctx_newline c10 x24;
+        str_pretty "type " c10 x24;
+        fmt_ctx_assoc_type_name c10 x24 trait_id (fst x25);
         if generic_params_has_explicits assoc_ty.binder_params then (
-          str_pretty "<" c10 x23;
-          generic_params_pretty_params assoc_ty.binder_params c10 x23;
-          str_pretty ">" c10 x23);
-        str_pretty " = " c10 x23;
+          str_pretty "<" c10 x24;
+          generic_params_pretty_params assoc_ty.binder_params c10 x24;
+          str_pretty ">" c10 x24);
+        str_pretty " = " c10 x24;
         ty_pretty
           ((assoc_ty : _ binder).binder_value : trait_assoc_ty_impl).value c10
-          x23;
+          x24;
         if has_clauses then (
-          fmt_ctx_newline c10 x23;
-          str_pretty "where" c10 x23;
-          let x45 = fmt_ctx_increase_indent c10 in
-          generic_params_pretty_clauses assoc_ty.binder_params x45 x23 true true;
-          fmt_ctx_join_with x45 x23
+          fmt_ctx_newline c10 x24;
+          str_pretty "where" c10 x24;
+          let x47 = fmt_ctx_increase_indent c10 in
+          generic_params_pretty_clauses assoc_ty.binder_params x47 x24 true true;
+          fmt_ctx_join_with x47 x24
             (List.mapi
-               (fun i1 x51 -> (i1, x51))
-               ((let module I = IdxPrims (TraitClauseId) in
-                I.index_slice_slice_iter_enumerated)
-                  implied_trait_refs))
+               (fun i4 x54 -> (i4, x54))
+               (TraitClauseId.mapi (fun i3 x52 -> (i3, x52)) implied_trait_refs))
             ""
-            (fun x54 x55 x56 ->
-              if has_clauses then str_pretty "," x54 x55
-              else if fst x56 > 0 then str_pretty "," x54 x55;
-              fmt_ctx_newline x54 x55;
-              poly_trait_ref_trait_proof (snd (snd x56)) (fst (snd x56)) x54 x55);
-          str_pretty ";" c10 x23)
+            (fun x57 x58 x59 ->
+              if has_clauses then str_pretty "," x57 x58
+              else if fst x59 > 0 then str_pretty "," x57 x58;
+              fmt_ctx_newline x57 x58;
+              poly_trait_ref_trait_proof (snd (snd x59)) (fst (snd x59)) x57 x58);
+          str_pretty ";" c10 x24)
         else if
           not
             (match implied_trait_refs with
             | [] -> true
             | _ -> false)
         then (
-          fmt_ctx_newline c10 x23;
-          str_pretty "where" c10 x23;
-          let x31 = fmt_ctx_increase_indent c10 in
-          generic_params_pretty_clauses assoc_ty.binder_params x31 x23 true true;
-          fmt_ctx_join_with x31 x23
+          fmt_ctx_newline c10 x24;
+          str_pretty "where" c10 x24;
+          let x32 = fmt_ctx_increase_indent c10 in
+          generic_params_pretty_clauses assoc_ty.binder_params x32 x24 true true;
+          fmt_ctx_join_with x32 x24
             (List.mapi
-               (fun i x37 -> (i, x37))
-               ((let module I = IdxPrims (TraitClauseId) in
-                I.index_slice_slice_iter_enumerated)
-                  implied_trait_refs))
+               (fun i2 x39 -> (i2, x39))
+               (TraitClauseId.mapi (fun i1 x37 -> (i1, x37)) implied_trait_refs))
             ""
-            (fun x40 x41 x42 ->
-              if has_clauses then str_pretty "," x40 x41
-              else if fst x42 > 0 then str_pretty "," x40 x41;
-              fmt_ctx_newline x40 x41;
-              poly_trait_ref_trait_proof (snd (snd x42)) (fst (snd x42)) x40 x41);
-          str_pretty ";" c10 x23));
+            (fun x42 x43 x44 ->
+              if has_clauses then str_pretty "," x42 x43
+              else if fst x44 > 0 then str_pretty "," x42 x43;
+              fmt_ctx_newline x42 x43;
+              poly_trait_ref_trait_proof (snd (snd x44)) (fst (snd x44)) x42 x43);
+          str_pretty ";" c10 x24));
     fmt_ctx_join_with c7 out
-      ((let module I = IdxPrims (TraitMethodId) in
-       I.indexed_map_iter_enumerated)
-         (self : trait_impl).methods)
-      ""
-      (fun x60 x61 x62 ->
-        fmt_ctx_newline x60 x61;
-        str_pretty "fn " x60 x61;
-        fmt_ctx_method_name x60 x61 trait_id (fst x62);
-        binder_pretty_with (snd x62) x60 x61 (fun x65 x66 x67 ->
-            str_pretty " = " x65 x66;
-            fun_decl_ref_pretty x67 x65 x66)));
-  let x72 =
+      (TraitMethodId.Map.bindings (self : trait_impl).methods) ""
+      (fun x63 x64 x65 ->
+        fmt_ctx_newline x63 x64;
+        str_pretty "fn " x63 x64;
+        fmt_ctx_method_name x63 x64 trait_id (fst x65);
+        binder_pretty_with (snd x65) x63 x64 (fun x68 x69 x70 ->
+            str_pretty " = " x68 x69;
+            fun_decl_ref_pretty x70 x68 x69)));
+  let x75 =
     match (self : trait_impl).vtable with
     | NotDynCompatible ->
         fmt_ctx_newline c7 out;
@@ -3165,14 +3057,14 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
     | Lazy ->
         fmt_ctx_newline c7 out;
         str_pretty "vtable: lazy" c7 out
-    | VTableInstance x70 ->
+    | VTableInstance x73 ->
         fmt_ctx_newline c7 out;
         str_pretty "vtable: " c7 out;
-        global_decl_ref_pretty x70 c7 out
-    | UnknownVTable x71 ->
+        global_decl_ref_pretty x73 c7 out
+    | UnknownVTable x74 ->
         fmt_ctx_newline c7 out;
         str_pretty "vtable: unknown // " c7 out;
-        string_pretty x71 c7 out
+        string_pretty x74 c7 out
   in
   fmt_ctx_newline c3 out;
   str_pretty "}" c3 out
@@ -3228,18 +3120,9 @@ and trait_ref_pretty : trait_ref -> fmt_ctx -> output -> unit =
   | BuiltinOrAuto (builtin_data, parent_trait_refs, types, vtable) ->
       str_pretty "{built_in impl " c out;
       trait_decl_ref_format_as_impl self.trait_decl_ref c out;
-      if
-        not
-          ((let module I = IdxPrims (AssocTypeId) in
-           I.indexed_map_is_empty)
-             types)
-      then (
+      if not (AssocTypeId.Map.is_empty types) then (
         str_pretty " where " c out;
-        fmt_ctx_join_with c out
-          ((let module I = IdxPrims (AssocTypeId) in
-           I.indexed_map_iter_indexed)
-             types)
-          ", "
+        fmt_ctx_join_with c out (AssocTypeId.Map.bindings types) ", "
           (fun x19 x20 x21 ->
             fmt_ctx_assoc_type_name x19 x20
               (self.trait_decl_ref : trait_decl_ref).id (fst x21);
@@ -3693,21 +3576,15 @@ and fmt_ctx_method_name :
   in
   match fmt_ctx_get_crate self with
   | Some x1 -> (
-      let k1 = fun () -> k () in
-      match
-        (let module I = IdxPrims (TraitDeclId) in
-        I.indexed_map_get)
-          x1.assoc_item_names trait_id
-      with
+      let k2 = fun () -> k () in
+      match TraitDeclId.Map.find_opt trait_id x1.assoc_item_names with
       | Some x3 -> (
           match
-            (let module I = IdxPrims (TraitMethodId) in
-            I.index_vec_get)
-              (x3 : assoc_item_names).methods method_id
+            TraitMethodId.nth_opt (x3 : assoc_item_names).methods method_id
           with
           | Some x6 -> trait_item_name_pretty x6 self out
-          | _ -> k1 ())
-      | _ -> k1 ())
+          | _ -> k2 ())
+      | _ -> k2 ())
   | _ -> k ()
 
 and item_meta_item_intro :
@@ -4068,21 +3945,15 @@ and fmt_ctx_assoc_const_name :
   in
   match fmt_ctx_get_crate self with
   | Some x1 -> (
-      let k1 = fun () -> k () in
-      match
-        (let module I = IdxPrims (TraitDeclId) in
-        I.indexed_map_get)
-          x1.assoc_item_names trait_id
-      with
+      let k2 = fun () -> k () in
+      match TraitDeclId.Map.find_opt trait_id x1.assoc_item_names with
       | Some x3 -> (
           match
-            (let module I = IdxPrims (AssocConstId) in
-            I.index_vec_get)
-              (x3 : assoc_item_names).consts const_id
+            AssocConstId.nth_opt (x3 : assoc_item_names).consts const_id
           with
           | Some x6 -> trait_item_name_pretty x6 self out
-          | _ -> k1 ())
-      | _ -> k1 ())
+          | _ -> k2 ())
+      | _ -> k2 ())
   | _ -> k ()
 
 and fmt_ctx_enum_variant_name :
@@ -4095,21 +3966,12 @@ and fmt_ctx_enum_variant_name :
   in
   match fmt_ctx_get_crate self with
   | Some x1 -> (
-      match
-        (let module I = IdxPrims (TypeDeclId) in
-        I.indexed_map_get)
-          x1.type_decls type_id
-      with
+      match TypeDeclId.Map.find_opt type_id x1.type_decls with
       | Some x3 -> (
           match (x3 : type_decl).kind with
           | Struct x5 -> str_pretty "_" self out
           | Enum x6 ->
-              string_pretty
-                ((let module I = IdxPrims (VariantId) in
-                 I.index_vec_index)
-                   x6 variant_id)
-                  .variant_name
-                self out
+              string_pretty (VariantId.nth x6 variant_id).variant_name self out
           | Union x7 -> str_pretty "_" self out
           | _ ->
               str_pretty "@Variant" self out;
@@ -4123,41 +3985,20 @@ and fmt_ctx_field_name :
   let k = fun () -> field_id_pretty field_id self out in
   match fmt_ctx_get_crate self with
   | Some x1 -> (
-      match
-        (let module I = IdxPrims (TypeDeclId) in
-        I.indexed_map_get)
-          x1.type_decls type_id
-      with
+      match TypeDeclId.Map.find_opt type_id x1.type_decls with
       | Some x3 -> (
           match (x3 : type_decl).kind with
           | Struct x5 ->
-              string_pretty
-                ((let module I = IdxPrims (FieldId) in
-                 I.index_vec_index)
-                   x5 field_id)
-                  .field_name
-                self out
+              string_pretty (FieldId.nth x5 field_id).field_name self out
           | Enum x6 -> (
               match opt_variant_id with
               | Some x11 ->
                   string_pretty
-                    ((let module I = IdxPrims (FieldId) in
-                     I.index_vec_index)
-                       ((let module I = IdxPrims (VariantId) in
-                        I.index_vec_index)
-                          x6 x11)
-                         .fields
-                       field_id)
-                      .field_name
-                    self out
+                    (FieldId.nth (VariantId.nth x6 x11).fields field_id)
+                      .field_name self out
               | _ -> field_id_pretty field_id self out)
           | Union x7 ->
-              string_pretty
-                ((let module I = IdxPrims (FieldId) in
-                 I.index_vec_index)
-                   x7 field_id)
-                  .field_name
-                self out
+              string_pretty (FieldId.nth x7 field_id).field_name self out
           | _ -> field_id_pretty field_id self out)
       | _ -> k ())
   | _ -> k ()
@@ -4265,24 +4106,22 @@ and switch_arms :
     unit =
  fun c out data branches pretty_case ->
   fmt_ctx_join_with c out
-    ((let module I = IdxPrims (BranchId) in
-     I.index_slice_slice_iter_enumerated)
-       branches)
+    (BranchId.mapi (fun i x2 -> (i, x2)) branches)
     ""
-    (fun x3 x4 x5 ->
-      let branch_id = fst x5 in
-      let cases = List.filter (fun x9 -> snd x9 = branch_id) data.branches in
-      fmt_ctx_newline x3 x4;
-      fmt_ctx_join_with x3 x4 cases " | " (fun x12 x13 x14 ->
-          pretty_case x12 x13 (fst x14));
+    (fun x4 x5 x6 ->
+      let branch_id = fst x6 in
+      let cases = List.filter (fun x10 -> snd x10 = branch_id) data.branches in
+      fmt_ctx_newline x4 x5;
+      fmt_ctx_join_with x4 x5 cases " | " (fun x13 x14 x15 ->
+          pretty_case x13 x14 (fst x15));
       if data.fallback = Some branch_id then (
         if
           not
             (match cases with
             | [] -> true
             | _ -> false)
-        then str_pretty " | " x3 x4;
-        str_pretty "_" x3 x4)
+        then str_pretty " | " x4 x5;
+        str_pretty "_" x4 x5)
       else if
         match cases with
         | [] -> true
@@ -4293,12 +4132,12 @@ and switch_arms :
             (match cases with
             | [] -> true
             | _ -> false)
-        then str_pretty " | " x3 x4;
-        str_pretty "_" x3 x4);
-      str_pretty " => {" x3 x4;
-      llbc_block_pretty (snd x5) (fmt_ctx_increase_indent x3) x4;
-      fmt_ctx_newline x3 x4;
-      str_pretty "}," x3 x4)
+        then str_pretty " | " x4 x5;
+        str_pretty "_" x4 x5);
+      str_pretty " => {" x4 x5;
+      llbc_block_pretty (snd x6) (fmt_ctx_increase_indent x4) x5;
+      fmt_ctx_newline x4 x5;
+      str_pretty "}," x4 x5)
 
 and trait_clause_id_format_as_required :
     trait_clause_id -> fmt_ctx -> output -> unit =
@@ -4394,21 +4233,13 @@ and fmt_ctx_assoc_type_name :
   in
   match fmt_ctx_get_crate self with
   | Some x1 -> (
-      let k1 = fun () -> k () in
-      match
-        (let module I = IdxPrims (TraitDeclId) in
-        I.indexed_map_get)
-          x1.assoc_item_names trait_id
-      with
+      let k2 = fun () -> k () in
+      match TraitDeclId.Map.find_opt trait_id x1.assoc_item_names with
       | Some x3 -> (
-          match
-            (let module I = IdxPrims (AssocTypeId) in
-            I.index_vec_get)
-              (x3 : assoc_item_names).types type_id
-          with
+          match AssocTypeId.nth_opt (x3 : assoc_item_names).types type_id with
           | Some x6 -> trait_item_name_pretty x6 self out
-          | _ -> k1 ())
-      | _ -> k1 ())
+          | _ -> k2 ())
+      | _ -> k2 ())
   | _ -> k ()
 
 and type_decl_ref_is_str : type_decl_ref -> bool =
@@ -4426,42 +4257,36 @@ and vtable_field_name :
  fun c vtable field ->
   match fmt_ctx_get_crate c with
   | Some x1 -> (
-      let k = fun x4 -> x4 in
+      let k1 = fun x4 -> x4 in
       match
-        (let module I = IdxPrims (TypeDeclId) in
-        I.indexed_map_get)
-          x1.type_decls (vtable : type_decl_ref).id
+        TypeDeclId.Map.find_opt (vtable : type_decl_ref).id x1.type_decls
       with
       | Some x3 -> (
-          let k1 = fun x7 -> k x7 in
+          let k2 = fun x7 -> k1 x7 in
           match (x3 : type_decl).kind with
           | Struct x6 -> (
-              let k2 = fun x9 -> k1 x9 in
+              let k3 = fun x9 -> k2 x9 in
               match (x3 : type_decl).src with
               | VTableType (dyn_predicate, field_map, supertrait_map) -> (
                   match
                     List.find_opt
-                      (fun x13 -> snd x13 = field)
-                      ((let module I = IdxPrims (FieldId) in
-                       I.index_slice_slice_iter_enumerated)
-                         field_map)
+                      (fun x14 -> snd x14 = field)
+                      (FieldId.mapi (fun i x12 -> (i, x12)) field_map)
                   with
-                  | Some x15 ->
+                  | Some x16 ->
                       option_map
-                        ((let module I = IdxPrims (FieldId) in
-                         I.index_vec_get)
-                           x6 (fst x15))
-                        (fun x18 -> x18.field_name)
-                  | _ -> k2 None)
-              | _ -> k2 None)
-          | _ -> k1 None)
-      | _ -> k None)
+                        (FieldId.nth_opt x6 (fst x16))
+                        (fun x19 -> x19.field_name)
+                  | _ -> k3 None)
+              | _ -> k3 None)
+          | _ -> k2 None)
+      | _ -> k1 None)
   | _ -> None
 
 and fmt_ctx_short_name : fmt_ctx -> item_id -> name option =
  fun self id ->
   match fmt_ctx_get_crate self with
-  | Some x1 -> index_map_get x1.short_names id
+  | Some x1 -> Meta.AnyDeclIdHashMap.find_opt id x1.short_names
   | _ -> None
 
 and option_unwrap_or : 'a0. 'a0 option -> 'a0 -> 'a0 =
@@ -4682,27 +4507,25 @@ and variant_layout_pretty_variant :
   str_pretty "{" c out;
   let c1 = fmt_ctx_increase_indent c in
   fmt_ctx_join_with c1 out
-    ((let module I = IdxPrims (FieldId) in
-     I.index_slice_slice_iter_enumerated)
-       self.field_offsets)
+    (FieldId.mapi (fun i x2 -> (i, x2)) self.field_offsets)
     ""
-    (fun x3 x4 x5 ->
-      fmt_ctx_newline x3 x4;
-      str_pretty "offset of " x3 x4;
-      fmt_ctx_current_field_name x3 x4 variant_id (fst x5);
-      str_pretty ": " x3 x4;
-      offset_expr_pretty (snd x5) x3 x4;
-      str_pretty "," x3 x4);
+    (fun x4 x5 x6 ->
+      fmt_ctx_newline x4 x5;
+      str_pretty "offset of " x4 x5;
+      fmt_ctx_current_field_name x4 x5 variant_id (fst x6);
+      str_pretty ": " x4 x5;
+      offset_expr_pretty (snd x6) x4 x5;
+      str_pretty "," x4 x5);
   fmt_ctx_newline c1 out;
   str_pretty "inhabited: " c1 out;
   inhabited_predicate_pretty (self : variant_layout).inhabited c1 out;
   str_pretty "," c1 out;
   fmt_ctx_newline c1 out;
   str_pretty "tagger: [" c1 out;
-  fmt_ctx_join_with c1 out self.tagger ", " (fun x8 x9 x10 ->
-      u64_pretty (fst x10) x8 x9;
-      str_pretty " := " x8 x9;
-      integer_value_pretty (snd x10) x8 x9);
+  fmt_ctx_join_with c1 out self.tagger ", " (fun x9 x10 x11 ->
+      u64_pretty (fst x11) x9 x10;
+      str_pretty " := " x9 x10;
+      integer_value_pretty (snd x11) x9 x10);
   str_pretty "]," c1 out;
   fmt_ctx_newline c out;
   str_pretty "}" c out

@@ -60,6 +60,12 @@ pub const PRINTER_LIBRARY_ITEMS: &[&str] = &[
 #[rustfmt::skip]
 const PRINTER_LIST_FUNS: &[(&str, ir::LibFun)] = &[
     ("alloc::vec::_::len", ir::LibFun::ListLen),
+    ("charon_lib::ids::index_map::_::get", ir::LibFun::IndexMapGet),
+    ("charon_lib::ids::index_map::_::is_empty", ir::LibFun::IndexMapIsEmpty),
+    ("charon_lib::ids::index_map::_::iter", ir::LibFun::IndexMapValues),
+    ("charon_lib::ids::index_map::_::iter_enumerated", ir::LibFun::IndexMapBindings),
+    ("charon_lib::ids::index_map::_::iter_indexed", ir::LibFun::IndexMapBindings),
+    ("charon_lib::ids::index_vec::_::index", ir::LibFun::IndexVecNth),
     ("core::iter::sources::repeat_n::repeat_n", ir::LibFun::ListRepeat),
     ("core::iter::traits::iterator::Iterator::any", ir::LibFun::ListAny),
     ("core::iter::traits::iterator::Iterator::enumerate", ir::LibFun::ListEnumerate),
@@ -70,7 +76,10 @@ const PRINTER_LIST_FUNS: &[(&str, ir::LibFun)] = &[
     ("core::iter::traits::iterator::Iterator::skip", ir::LibFun::ListSkip),
     ("core::iter::traits::iterator::Iterator::take", ir::LibFun::ListTake),
     ("core::iter::traits::iterator::Iterator::zip", ir::LibFun::ListZip),
+    ("index_vec::_::get", ir::LibFun::IndexVecGet),
+    ("index_vec::idxslice::_::iter_enumerated", ir::LibFun::IndexVecEnumerate),
     ("index_vec::idxslice::_::len", ir::LibFun::ListLen),
+    ("indexmap::map::_::get", ir::LibFun::PairsGet),
     ("indexmap::map::_::len", ir::LibFun::ListLen),
 ];
 
@@ -125,8 +134,8 @@ fn find_lib_fun<T: Copy>(krate: &TranslatedCrate, id: FunDeclId, table: &[(&str,
 pub trait Target {
     /// The names the variables can't take.
     fn reserved(&self) -> Vec<&'static str>;
-    /// The implementation of a library function.
-    fn lib(&self, names: &mut Names, f: ir::LibFun) -> ir::Expr;
+    /// The implementation of a library function, given the id type of its `Idx` clause, if any.
+    fn lib(&self, names: &mut Names, f: ir::LibFun, idx: Option<TypeDeclId>) -> ir::Expr;
 }
 
 /// The names of the variables of a function, which are all distinct.
@@ -655,7 +664,7 @@ impl<'a> BodyCtx<'a> {
             return Ok(f(self));
         }
         if let Some(f) = find_lib_fun(self.krate, id, PRINTER_LIST_FUNS) {
-            return Ok(self.target.lib(&mut self.names, f));
+            return Ok(self.target.lib(&mut self.names, f, idx));
         }
         match &decl.src {
             // `Box::new` and the implementations of `Deref` and `Clone` are the identity.
@@ -685,8 +694,11 @@ impl<'a> BodyCtx<'a> {
             }
             _ => {}
         }
+        if idx.is_some() {
+            bail!("function with an `Idx` clause that isn't in `PRINTER_LIST_FUNS`")
+        }
         self.callees.push(id);
-        Ok(ir::Expr::Fun(id, clauses, idx))
+        Ok(ir::Expr::Fun(id, clauses))
     }
 
     /// `fun x -> x`.
@@ -717,7 +729,7 @@ impl<'a> BodyCtx<'a> {
 
     /// The values of a list of pairs.
     fn pairs_values(&mut self) -> ir::Expr {
-        let map = self.target.lib(&mut self.names, ir::LibFun::ListMap);
+        let map = self.target.lib(&mut self.names, ir::LibFun::ListMap, None);
         let value = self
             .names
             .lam(["p"], |_, [p]| ir::Expr::tuple_field(p, 2, 1));

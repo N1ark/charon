@@ -94,6 +94,20 @@ pub enum LibFun {
     ListSkip,
     ListTake,
     ListZip,
+    /// The value of a key of a list of pairs.
+    PairsGet,
+    /// The value of an id of a map indexed by ids.
+    IndexMapGet,
+    IndexMapIsEmpty,
+    IndexMapValues,
+    /// The ids and values of a map indexed by ids.
+    IndexMapBindings,
+    /// The element of an id of a vector indexed by ids.
+    IndexVecNth,
+    /// The element of an id of a vector indexed by ids, as an option.
+    IndexVecGet,
+    /// The ids and elements of a vector indexed by ids.
+    IndexVecEnumerate,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -102,9 +116,8 @@ pub enum Expr {
     Var(String),
     Literal(Literal),
     Call(Box<Expr>, Vec<Expr>),
-    /// A function of the crate, applied to the `pretty` methods for its `Pretty` clauses, with the
-    /// id type of its `Idx` clauses.
-    Fun(FunDeclId, Vec<Expr>, Option<TypeDeclId>),
+    /// A function of the crate, applied to the `pretty` methods for its `Pretty` clauses.
+    Fun(FunDeclId, Vec<Expr>),
     Adt(TypeDeclId, Option<VariantId>, Vec<Expr>),
     Tuple(Vec<Expr>),
     List(Vec<Expr>),
@@ -265,7 +278,7 @@ impl Expr {
     /// Whether this is a value that can be copied and evaluated anywhere for free.
     pub fn is_trivial(&self) -> bool {
         matches!(self, Expr::Var(_) | Expr::Literal(_))
-            || matches!(self, Expr::Fun(_, args, _) if args.is_empty())
+            || matches!(self, Expr::Fun(_, args) if args.is_empty())
     }
 
     /// The number of evaluations of the variable: those under a lambda count as many.
@@ -305,7 +318,7 @@ impl Expr {
                 f(g);
                 es.iter_mut().for_each(f)
             }
-            Expr::Fun(_, es, _)
+            Expr::Fun(_, es)
             | Expr::Adt(_, _, es)
             | Expr::Tuple(es)
             | Expr::List(es)

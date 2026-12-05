@@ -82,7 +82,7 @@ impl GenerateCtx<'_> {
     }
 
     pub fn printer_to_ocaml(&self) -> Result<String> {
-        let (funs, prims) = lower::lower_printer(self.crate_data, &self.ir, &OCamlLib)?;
+        let (funs, prims) = lower::lower_printer(self.crate_data, &self.ir, &OCamlLib(self))?;
         let c = &Printer::new(self, &funs, &prims);
         // The primitives on ids that the printers use, which the generated code implements.
         let id_prims = prims
@@ -401,24 +401,13 @@ impl ToOCaml for ir::Expr {
             ir::Expr::Call(f, args) => pretty! {
                 "(", f, " ", if args.is_empty() { "()" } else { args join with " " }, ")",
             },
-            // The functions with an `Idx` clause are in the `IdxPrims` functor, applied to the
-            // module of the id type.
-            ir::Expr::Fun(id, clauses, idx) => {
-                let module = idx.map(|ty| c.ctx.id_module(ty));
-                let f = |c: &Printer, out: &mut Output| match &module {
-                    Some(module) => pretty! {
-                        "(let module I = IdxPrims (", module, ") in I.", c.names[id], ")",
-                    },
-                    None => pretty! { c.names[id] },
-                };
-                pretty! {
-                    if clauses.is_empty() {
-                        f(c, out),
-                    } else {
-                        "(", f(c, out), " ", clauses join with " ", ")",
-                    },
-                }
-            }
+            ir::Expr::Fun(id, clauses) => pretty! {
+                if clauses.is_empty() {
+                    c.names[id],
+                } else {
+                    "(", c.names[id], " ", clauses join with " ", ")",
+                },
+            },
             ir::Expr::Adt(id, Some(variant), fields) => pretty! {
                 if fields.is_empty() {
                     c.variant_name(*id, *variant),
@@ -549,16 +538,24 @@ fn root_clause(tref: &TraitRef) -> Option<TraitClauseId> {
 }
 
 /// The OCaml library, as the target of the lowering.
-struct OCamlLib;
+struct OCamlLib<'a, 'b>(&'b GenerateCtx<'a>);
 
-impl lower::Target for OCamlLib {
+impl lower::Target for OCamlLib<'_, '_> {
     fn reserved(&self) -> Vec<&'static str> {
         // The variables can't shadow the values the generated code uses.
         [OCAML_KEYWORDS, &["not", "failwith", "fst", "snd"]].concat()
     }
 
-    fn lib(&self, names: &mut lower::Names, f: ir::LibFun) -> ir::Expr {
+    fn lib(&self, names: &mut lower::Names, f: ir::LibFun, idx: Option<TypeDeclId>) -> ir::Expr {
         use ir::LibFun::*;
+        // `I.` stands for the module of the id type.
+        let value = |name: &str| match name.strip_prefix("I.") {
+            Some(name) => {
+                let module = self.0.id_module(idx.expect("missing `Idx` clause"));
+                ir::Expr::Var(format!("{module}.{name}"))
+            }
+            None => ir::Expr::Var(name.to_string()),
+        };
         /// OCaml syntax for the IR: `fun x y -> e` with fresh names for `x` and `y`, applications
         /// `f x y`, tuples, `>=` and `<`, and library values `"List.map"`.
         macro_rules! ml {
@@ -579,7 +576,7 @@ impl lower::Target for OCamlLib {
             (@$n:ident; $f:tt $($arg:tt)+) => {
                 ir::Expr::call(ml!(@$n; $f), vec![$(ml!(@$n; $arg)),+])
             };
-            (@$n:ident; $f:literal) => { ir::Expr::Var($f.to_string()) };
+            (@$n:ident; $f:literal) => { value($f) };
             (@$n:ident; $x:ident) => { $x.clone() };
             ($($t:tt)+) => { ml!(@names; $($t)+) };
         }
@@ -597,6 +594,15 @@ impl lower::Target for OCamlLib {
             ListZip => {
                 ml!(fun xs ys -> "List.of_seq" ("Seq.zip" ("List.to_seq" xs) ("List.to_seq" ys)))
             }
+            // The only such map, the short names of the crate, is a hash table in OCaml.
+            PairsGet => ml!(fun m k -> "Meta.AnyDeclIdHashMap.find_opt" k m),
+            IndexMapGet => ml!(fun m k -> "I.Map.find_opt" k m),
+            IndexMapIsEmpty => ml!("I.Map.is_empty"),
+            IndexMapValues => ml!("I.Map.values"),
+            IndexMapBindings => ml!("I.Map.bindings"),
+            IndexVecNth => ml!("I.nth"),
+            IndexVecGet => ml!("I.nth_opt"),
+            IndexVecEnumerate => ml!("I.mapi" (fun i x -> (i, x))),
         }
     }
 }
