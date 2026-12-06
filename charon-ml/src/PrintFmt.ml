@@ -130,8 +130,8 @@ and pp_constant_expr (env : fmt_env) (fmt : Format.formatter)
   | CVar var -> pp_string fmt (const_generic_db_var_to_string env var)
   | CTraitConst (trait_ref, const_id) ->
       let name =
-        GAstUtils.get_assoc_const_name env.crate trait_ref.trait_decl_ref.id
-          const_id
+        GAstUtils.get_assoc_const_name (Option.get env.crate)
+          trait_ref.trait_decl_ref.id const_id
       in
       Format.fprintf fmt "%a::%s" (pp_trait_ref env) trait_ref name
   | CVTableRef trait_ref ->
@@ -153,7 +153,9 @@ and pp_constant_expr (env : fmt_env) (fmt : Format.formatter)
       let variant_name =
         match opt_variant_id with
         | Some variant_id -> (
-            match TypeDeclId.Map.find_opt ty.id env.crate.type_decls with
+            match
+              TypeDeclId.Map.find_opt ty.id (Option.get env.crate).type_decls
+            with
             | Some { kind = Enum variants; _ } ->
                 (VariantId.nth variants variant_id).variant_name ^ "."
             | _ -> VariantId.to_string variant_id ^ ".")
@@ -290,8 +292,8 @@ and pp_fn_ptr_kind (env : fmt_env) (fmt : Format.formatter) (r : fn_ptr_kind) :
   match r with
   | TraitMethod (trait_ref, method_id) ->
       let method_name =
-        GAstUtils.get_method_name env.crate trait_ref.trait_decl_ref.id
-          method_id
+        GAstUtils.get_method_name (Option.get env.crate)
+          trait_ref.trait_decl_ref.id method_id
       in
       Format.fprintf fmt "%a::%s" (pp_trait_ref env) trait_ref method_name
   | Fun fid -> pp_fun_decl_id env fmt fid
@@ -306,7 +308,9 @@ and pp_ty (env : fmt_env) (fmt : Format.formatter) (ty : ty) : unit =
   | TAdt ({ builtin = Some TTuple; _ } as tref) ->
       (* Print tuples as `(T1, T2, ...)` instead of `(_, _, ...)<T1, T2, ...>`. *)
       let fields =
-        (Substitute.type_decl_ref_generics env.crate.type_decls tref).types
+        (Substitute.type_decl_ref_generics (Option.get env.crate).type_decls
+           tref)
+          .types
       in
       let trailing_comma = if List.length fields = 1 then "," else "" in
       Format.fprintf fmt "(%a%s)"
@@ -321,8 +325,8 @@ and pp_ty (env : fmt_env) (fmt : Format.formatter) (ty : ty) : unit =
       Format.fprintf fmt "%a is %a" (pp_ty env) ty (pp_type_pattern env) pat
   | TTraitType (trait_ref, type_id, generics) ->
       let type_name =
-        GAstUtils.get_assoc_type_name env.crate trait_ref.trait_decl_ref.id
-          type_id
+        GAstUtils.get_assoc_type_name (Option.get env.crate)
+          trait_ref.trait_decl_ref.id type_id
       in
       Format.fprintf fmt "%a::%s%a" (pp_trait_ref env) trait_ref type_name
         (pp_generic_args env) generics
@@ -402,8 +406,8 @@ and dyn_trait_type_constraint_to_string (env : fmt_env)
   | None -> None
   | Some (clause_id, path) ->
       let type_name =
-        GAstUtils.get_assoc_type_name env.crate ttc.trait_ref.trait_decl_ref.id
-          ttc.type_id
+        GAstUtils.get_assoc_type_name (Option.get env.crate)
+          ttc.trait_ref.trait_decl_ref.id ttc.type_id
       in
       let path =
         match path with
@@ -518,7 +522,8 @@ and pp_trait_ref_kind (env : fmt_env) (implements : trait_decl_ref option)
           (pp_sep_list ", "
              (fun fmt (type_id, (assoc_ty : trait_assoc_ty_impl)) ->
                let name =
-                 GAstUtils.get_assoc_type_name env.crate implements.id type_id
+                 GAstUtils.get_assoc_type_name (Option.get env.crate)
+                   implements.id type_id
                in
                Format.fprintf fmt "%s  = %a" name (pp_ty env) assoc_ty.value))
           types;
@@ -533,7 +538,8 @@ and pp_trait_ref_kind (env : fmt_env) (implements : trait_decl_ref option)
         (pp_region_args env) args
   | ItemClause (tref, type_id, generics, clause_id, clause_args) ->
       let type_name =
-        GAstUtils.get_assoc_type_name env.crate tref.trait_decl_ref.id type_id
+        GAstUtils.get_assoc_type_name (Option.get env.crate)
+          tref.trait_decl_ref.id type_id
       in
       Format.fprintf fmt "%a::%s%a::%s%a" (pp_trait_ref env) tref type_name
         (pp_generic_args env) generics
@@ -725,7 +731,7 @@ and generic_params_to_strings (env : fmt_env) (generics : generic_params) :
 
 and pp_adt_variant (env : fmt_env) (def_id : TypeDeclId.id)
     (fmt : Format.formatter) (variant_id : VariantId.id) : unit =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match TypeDeclId.Map.find_opt def_id (Option.get env.crate).type_decls with
   | None ->
       Format.fprintf fmt "%s::%s"
         (type_decl_id_to_pretty_string def_id)
@@ -741,7 +747,7 @@ and pp_adt_variant (env : fmt_env) (def_id : TypeDeclId.id)
 
 and adt_field_names (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) : string list option =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match TypeDeclId.Map.find_opt def_id (Option.get env.crate).type_decls with
   | None -> None
   | Some { kind = Opaque; _ } -> None
   | Some def ->
@@ -762,7 +768,8 @@ let pp_trait_type_constraint (env : fmt_env) (fmt : Format.formatter)
     (ttc : trait_type_constraint) : unit =
   let { trait_ref; type_id; ty } = ttc in
   let type_name =
-    GAstUtils.get_assoc_type_name env.crate trait_ref.trait_decl_ref.id type_id
+    GAstUtils.get_assoc_type_name (Option.get env.crate)
+      trait_ref.trait_decl_ref.id type_id
   in
   Format.fprintf fmt "%s::%s = %s"
     (trait_ref_to_string env trait_ref)
@@ -945,7 +952,7 @@ let pp_maybe_assoc_item_id (env : fmt_env) (fmt : Format.formatter)
   | ItemFree id -> pp_item_id env fmt id
   | ItemAssoc (trait_id, item_id) ->
       Format.fprintf fmt "%a::%s" (pp_trait_decl_id env) trait_id
-        (GAstUtils.get_assoc_item_name env.crate trait_id item_id)
+        (GAstUtils.get_assoc_item_name (Option.get env.crate) trait_id item_id)
 
 let pp_attribute_unindented (env : fmt_env) (fmt : Format.formatter)
     (attr : attribute) : unit =
@@ -1185,7 +1192,9 @@ and pp_unop (env : fmt_env) (fmt : Format.formatter) (unop : unop) : unit =
 and vtable_field_to_string (env : fmt_env) (vtable : type_decl_ref)
     (field : v_table_field) : string =
   let field_id =
-    match TypeDeclId.Map.find_opt vtable.id env.crate.type_decls with
+    match
+      TypeDeclId.Map.find_opt vtable.id (Option.get env.crate).type_decls
+    with
     | Some { src = VTableType (_, field_map, _); _ } ->
         List.find_index (( = ) field) field_map
     | _ -> None
@@ -1650,13 +1659,16 @@ let pp_trait_impl (env : fmt_env) (indent : string) (indent_incr : string)
   AssocConstId.Map.to_list def.consts
   |> List.iter (fun (const_id, gref) ->
          let name =
-           GAstUtils.get_assoc_const_name env.crate trait_id const_id
+           GAstUtils.get_assoc_const_name (Option.get env.crate) trait_id
+             const_id
          in
          Format.fprintf fmt "%sconst %s = %a\n" indent1 name
            (pp_global_decl_ref env) gref);
   AssocTypeId.Map.to_list def.types
   |> List.iter (fun (type_id, (bound_ty : trait_assoc_ty_impl binder)) ->
-         let name = GAstUtils.get_assoc_type_name env.crate trait_id type_id in
+         let name =
+           GAstUtils.get_assoc_type_name (Option.get env.crate) trait_id type_id
+         in
          let env = fmt_env_push_generics_and_preds env bound_ty.binder_params in
          let params =
            let params, _ =
@@ -1678,7 +1690,9 @@ let pp_trait_impl (env : fmt_env) (indent : string) (indent_incr : string)
            (assoc_ty_clauses_to_string indent1 indent_incr clauses));
   TraitMethodId.Map.to_list def.methods
   |> List.iter (fun (method_id, (f : fun_decl_ref binder)) ->
-         let name = GAstUtils.get_method_name env.crate trait_id method_id in
+         let name =
+           GAstUtils.get_method_name (Option.get env.crate) trait_id method_id
+         in
          let env = fmt_env_push_generics_and_preds env f.binder_params in
          let params =
            generic_params_to_string_single_line env f.binder_params
@@ -2284,7 +2298,13 @@ let pp_fun_decl (env : fmt_env) (indent : string) (indent_incr : string)
       Format.fprintf fmt "%s}" indent
 
 let crate_to_fmt_env (crate : crate) : fmt_env =
-  { crate; generics = []; locals = [] }
+  {
+    crate = Some crate;
+    generics = [];
+    locals = [];
+    indent_level = 0;
+    line_prefix = "";
+  }
 
 let pp_crate (fmt : Format.formatter) (m : crate) : unit =
   let env : fmt_env = crate_to_fmt_env m in

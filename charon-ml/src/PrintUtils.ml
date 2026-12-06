@@ -17,16 +17,26 @@ let block_id_to_string (id : UllbcAst.BlockId.id) : string =
     (for instance we can't find the type variable for a given index) we print
     the id in raw format. *)
 type fmt_env = {
-  crate : crate;
+  crate : crate option;
   generics : generic_params list;
       (** We have a stack of generic parameters, because we can dive into
           binders (for instance because of the arrow type). *)
   locals : (local_id * string option) list;
       (** The local variable display names don't need to be ordered (same as the
           generics). *)
+  indent_level : int;  (** The indentation of the printed lines. *)
+  line_prefix : string;
+      (** Written at the start of every new line, before the indentation. *)
 }
 
-let of_crate (crate : crate) : fmt_env = { crate; generics = []; locals = [] }
+let of_crate (crate : crate) : fmt_env =
+  {
+    crate = Some crate;
+    generics = [];
+    locals = [];
+    indent_level = 0;
+    line_prefix = "";
+  }
 
 let fmt_env_push_generics_and_preds (env : fmt_env) (generics : generic_params)
     : fmt_env =
@@ -299,12 +309,12 @@ let generic_params_at_dbid (env : fmt_env) (dbid : int) : generic_params option
       if dbid > 0 && index >= 0 then List.nth_opt env.generics index else None
 
 let find_short_name (env : fmt_env) (id : item_id) : name option =
-  match AnyDeclIdHashMap.find_opt id env.crate.short_names with
+  match AnyDeclIdHashMap.find_opt id (Option.get env.crate).short_names with
   | Some name -> Some name
-  | None -> AnyDeclIdHashMap.find_opt id env.crate.item_names
+  | None -> AnyDeclIdHashMap.find_opt id (Option.get env.crate).item_names
 
 let has_short_name (env : fmt_env) (id : item_id) : name option =
-  AnyDeclIdHashMap.find_opt id env.crate.short_names
+  AnyDeclIdHashMap.find_opt id (Option.get env.crate).short_names
 
 let item_id_to_pretty_string (id : item_id) : string =
   match id with
@@ -510,7 +520,7 @@ let abi_prefix (abi : rustc_extern_abi) : string =
 let adt_field_to_string (env : fmt_env) (def_id : TypeDeclId.id)
     (opt_variant_id : VariantId.id option) (field_id : FieldId.id) :
     string option =
-  match TypeDeclId.Map.find_opt def_id env.crate.type_decls with
+  match TypeDeclId.Map.find_opt def_id (Option.get env.crate).type_decls with
   | None -> None
   | Some { kind = Opaque; _ } -> None
   | Some def ->
