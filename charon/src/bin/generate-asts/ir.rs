@@ -1,6 +1,7 @@
-//! A description of our AST types for the code generators, independent of the target language. It
-//! hides the Rust implementation details that don't affect the serialized data: hash-consing, type
-//! info caches and boxes are transparent, and newtypes are represented by their contents.
+//! A description of our AST types and of the pretty-printer for the code generators, independent
+//! of the target language. It hides the Rust implementation details that don't affect the
+//! serialized data: hash-consing, type info caches, boxes and references are transparent, and
+//! newtypes are represented by their contents.
 use charon_lib::ast::*;
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -26,7 +27,7 @@ pub enum Ty {
     Scalar(ScalarTy),
     String,
     Tuple(Vec<Ty>),
-    /// `Vec<T>`, `ThinVec<T>` or `IndexVec<I, T>`.
+    /// `Vec<T>`, `ThinVec<T>`, `IndexVec<I, T>`, or `[T]`.
     List(Box<Ty>),
     /// `IndexMap<I, T>`.
     IndexMap(Box<Ty>, Box<Ty>),
@@ -60,6 +61,135 @@ pub struct Decl<'a> {
     pub dedup: bool,
 }
 
+/// A pure function, translated from Rust.
+pub struct Fun {
+    pub id: FunDeclId,
+    /// The polymorphic methods (taken from the trait clauses) + the arguments.
+    pub params: Vec<String>,
+    pub body: Expr,
+}
+
+#[derive(Debug, Clone)]
+pub enum Literal {
+    Bool(bool),
+    Int(i128),
+    BigInt(String),
+    Char(char),
+    Str(String),
+    Unit,
+}
+
+/// A library function we can't express through the rest of the AST.
+/// Each target must manually implement it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LibFun {
+    ListLen,
+    ListRepeat,
+    ListEnumerate,
+    ListFilter,
+    ListFind,
+    ListFindMap,
+    ListMap,
+    ListAny,
+    ListSkip,
+    ListTake,
+    ListZip,
+}
+
+#[derive(Debug, Clone)]
+pub enum Expr {
+    /// A variable, or a value of the target language's library.
+    Var(String),
+    Literal(Literal),
+    Call(Box<Expr>, Vec<Expr>),
+    /// A function of the crate, applied to the `pretty` methods for its `Pretty` clauses, with the
+    /// id type of its `Idx` clauses.
+    Fun(FunDeclId, Vec<Expr>, Option<TypeDeclId>),
+    Adt(TypeDeclId, Option<VariantId>, Vec<Expr>),
+    Tuple(Vec<Expr>),
+    List(Vec<Expr>),
+    Field(Box<Expr>, TypeDeclId, FieldId),
+    /// A field of a tuple with the given number of fields.
+    TupleField(Box<Expr>, usize, usize),
+    Match(Box<Expr>, Vec<(Pat, Expr)>),
+    Let(Pat, Box<Expr>, Box<Expr>),
+    Lambda(Vec<String>, Box<Expr>),
+    Seq(Vec<Expr>),
+    BinOp(BinOp, Box<Expr>, Box<Expr>),
+    Not(Box<Expr>),
+    Panic,
+}
+
+#[derive(Debug, Clone)]
+pub enum Pat {
+    Wildcard,
+    Var(String),
+    Literal(Literal),
+    Variant(TypeDeclId, VariantId, Vec<Pat>),
+    Tuple(Vec<Pat>),
+    /// The empty list.
+    Nil,
+}
+
+impl Expr {
+    pub fn unit() -> Self {
+        Expr::Literal(Literal::Unit)
+    }
+
+    pub fn call(f: Expr, args: Vec<Expr>) -> Self {
+        Expr::Call(Box::new(f), args)
+    }
+
+    pub fn tuple(es: Vec<Expr>) -> Self {
+        Expr::Tuple(es)
+    }
+
+    pub fn field(e: Expr, id: TypeDeclId, field: FieldId) -> Self {
+        Expr::Field(Box::new(e), id, field)
+    }
+
+    /// The field `i` of a tuple with `arity` fields.
+    pub fn tuple_field(e: Expr, arity: usize, i: usize) -> Self {
+        Expr::TupleField(Box::new(e), arity, i)
+    }
+
+    pub fn match_(scrutinee: Expr, arms: Vec<(Pat, Expr)>) -> Self {
+        Expr::Match(Box::new(scrutinee), arms)
+    }
+
+    pub fn let_(pat: Pat, value: Expr, body: Expr) -> Self {
+        Expr::Let(pat, Box::new(value), Box::new(body))
+    }
+
+    pub fn seq(es: Vec<Expr>) -> Self {
+        Expr::Seq(es)
+    }
+
+    pub fn lambda(params: Vec<String>, body: Expr) -> Self {
+        Expr::Lambda(params, Box::new(body))
+    }
+
+    pub fn bin_op(op: BinOp, a: Expr, b: Expr) -> Self {
+        Expr::BinOp(op, Box::new(a), Box::new(b))
+    }
+
+    pub fn not(e: Expr) -> Self {
+        Expr::Not(Box::new(e))
+    }
+
+    /// Whether this is a value that can be copied and evaluated anywhere for free.
+    pub fn is_trivial(&self) -> bool {
+        matches!(self, Expr::Var(_) | Expr::Literal(_))
+            || matches!(self, Expr::Fun(_, args, _) if args.is_empty())
+    }
+}
+
+impl Pat {
+    pub fn tuple(pats: Vec<Pat>) -> Self {
+        Pat::Tuple(pats)
+    }
+}
+
 /// The IR declarations of the local types of the crate, except the hidden ones.
 pub struct Decls<'a> {
     krate: &'a TranslatedCrate,
@@ -67,16 +197,24 @@ pub struct Decls<'a> {
 }
 
 impl<'a> Decls<'a> {
-    pub fn new(krate: &'a TranslatedCrate) -> Self {
+    pub fn new(krate: &'a TranslatedCrate, roots: Vec<TypeDeclId>) -> Self {
         let mut decls = Decls {
             krate,
             decls: HashMap::new(),
         };
-        for tdecl in &krate.type_decls {
+        let mut todo = roots;
+        while let Some(id) = todo.pop() {
+            let Some(tdecl) = krate.type_decls.get(id) else {
+                continue;
+            };
             let name = tdecl.item_meta.name.debug_repr(krate);
-            if tdecl.item_meta.is_local && !HIDDEN_TYPES.contains(&name.as_str()) {
+            if tdecl.item_meta.is_local
+                && !HIDDEN_TYPES.contains(&name.as_str())
+                && !decls.decls.contains_key(&id)
+            {
                 let decl = decls.decl(tdecl, &name);
-                decls.decls.insert(tdecl.def_id, decl);
+                decls.decls.insert(id, decl);
+                tdecl.dyn_visit(|id: &TypeDeclId| todo.push(*id));
             }
         }
         decls
@@ -153,19 +291,50 @@ impl<'a> Decls<'a> {
             .collect()
     }
 
+    /// Whether the representation of `ty` mentions the type parameter `var`.
+    pub fn represents_type_var(&self, ty: &charon_lib::ast::Ty, var: TypeVarId) -> bool {
+        let represents = |ty| self.represents_type_var(ty, var);
+        match ty.kind() {
+            TyKind::TypeVar(DeBruijnVar::Free(v)) => *v == var,
+            TyKind::Adt(tref) => {
+                let name = self.krate.item_name(tref.id).debug_repr(self.krate);
+                let is_vec = matches!(
+                    name.as_str(),
+                    "charon_lib::ids::index_vec::IndexVec" | "index_vec::idxslice::IndexSlice"
+                );
+                tref.generics
+                    .types
+                    .iter()
+                    .skip(is_vec as usize)
+                    .any(represents)
+            }
+            TyKind::Ref(_, ty, _)
+            | TyKind::RawPtr(ty, _)
+            | TyKind::Slice(ty, _)
+            | TyKind::Array(ty, ..) => represents(ty),
+            TyKind::FnPtr(sig) => {
+                let sig = &sig.skip_binder;
+                sig.inputs.iter().chain([&sig.output]).any(represents)
+            }
+            _ => false,
+        }
+    }
+
     pub fn ty(&self, ty: &charon_lib::ast::Ty) -> Ty {
         match ty.kind() {
             TyKind::Scalar(scalar) => Ty::Scalar(*scalar),
             TyKind::TypeVar(DeBruijnVar::Free(id) | DeBruijnVar::Bound(_, id)) => {
                 Ty::Var(id.index())
             }
+            TyKind::Ref(_, ty, _) => self.ty(ty),
+            TyKind::Slice(ty, _) => Ty::List(Box::new(self.ty(ty))),
             TyKind::Adt(tref) => {
                 let mut args: Vec<Ty> = tref.generics.types.iter().map(|ty| self.ty(ty)).collect();
                 let mut arg = || Box::new(args.remove(0));
                 match tref.as_builtin() {
                     Some(BuiltinAdt::Box) => *arg(),
                     Some(BuiltinAdt::Tuple) => Ty::Tuple(args),
-                    Some(BuiltinAdt::Str) => unimplemented!("{ty:?}"),
+                    Some(BuiltinAdt::Str) => Ty::String,
                     None => match self
                         .krate
                         .item_name(tref.id)
@@ -182,6 +351,8 @@ impl<'a> Decls<'a> {
                         "charon_lib::ids::index_vec::IndexVec" => {
                             Ty::List(Box::new(args.pop().unwrap()))
                         }
+                        // `IndexSlice<I, [T]>`.
+                        "index_vec::idxslice::IndexSlice" => args.pop().unwrap(),
                         "charon_lib::ids::index_map::IndexMap" => Ty::IndexMap(arg(), arg()),
                         "indexmap::map::IndexMap" => Ty::Pairs(arg(), arg()),
                         _ => Ty::Adt(tref.id, args),

@@ -56,9 +56,15 @@ impl<'a> GenerateCtx<'a> {
             type_tree.insert(ty.def_id, contained);
         }
 
+        // The types of the serialized output.
+        let roots = [
+            "TranslatedCrate",
+            "charon_lib::ast::bodies::unstructured::BodyContents",
+        ]
+        .map(|name| name_to_type[name].def_id);
         let mut ctx = GenerateCtx {
             crate_data,
-            ir: ir::Decls::new(crate_data),
+            ir: ir::Decls::new(crate_data, roots.to_vec()),
             name_to_type,
             type_tree,
             ambiguous_types: Default::default(),

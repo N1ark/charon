@@ -2600,16 +2600,6 @@ and inhabited_predicate_kind_of_postcard (ctx : of_postcard_ctx)
          Ok (InhabitedPredicateOr _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
-and inline_attr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
-    (inline_attr, string) result =
-  combine_error_msgs st __FUNCTION__
-    (let* __tag = int_of_postcard ctx st in
-     match __tag with
-     | 0 -> Ok Hint
-     | 1 -> Ok Never
-     | 2 -> Ok Always
-     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
-
 and rustc_inline_attr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
     : (rustc_inline_attr, string) result =
   combine_error_msgs st __FUNCTION__
@@ -2623,6 +2613,16 @@ and rustc_inline_attr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          let* attr_span = span_of_postcard ctx st in
          let* reason = option_of_postcard string_of_postcard ctx st in
          Ok (RustcInlineAttrForce (attr_span, reason))
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and inline_attr_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (inline_attr, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok Hint
+     | 1 -> Ok Never
+     | 2 -> Ok Always
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and integer_range_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
