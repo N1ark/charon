@@ -389,8 +389,8 @@ pub(crate) fn generate(
             ]),
         },
         GenerateCodeFor {
-            template: template_dir.join("PrintFmt.ml"),
-            target: output_dir.join("Generated_PrintFmt.ml"),
+            template: template_dir.join("Print.ml"),
+            target: output_dir.join("Generated_Print.ml"),
             markers: vec![(GenerationKind::Printer, HashSet::new())],
         },
         GenerateCodeFor {

@@ -674,9 +674,10 @@ and match_generic_args (ctx : ctx) (c : match_config) (m : maps)
     (pgenerics : generic_args) (generics : T.generic_args) : bool =
   Log.debug (fun m ->
       let fmt_env = ctx_to_fmt_env ctx in
-      m "match_generic_args:\n- pgenerics: %s\n- generics: %s"
+      m "match_generic_args:\n- pgenerics: %s\n- generics: %a"
         (generic_args_to_string { tgt = TkPattern } pgenerics)
-        (Print.generic_args_to_string fmt_env generics));
+        (Print.pp_generic_args fmt_env)
+        generics);
   let merged_generics =
     List.concat
       [
@@ -1155,8 +1156,7 @@ let fn_ptr_to_pattern (ctx : ctx) (c : to_pat_config)
   Log.debug (fun m ->
       let fmt_env = ctx_to_fmt_env ctx in
       m "fn_ptr_to_pattern:\n- fn_ptr: %a\n- pattern: %s"
-        (PrintFmt.pp_fn_ptr fmt_env)
-        func
+        (Print.pp_fn_ptr fmt_env) func
         (pattern_to_string { tgt = TkPattern } pat));
   assert (
     c.tgt = TkName

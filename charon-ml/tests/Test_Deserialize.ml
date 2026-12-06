@@ -102,7 +102,9 @@ let assert_pretty_matches_rust (file : string) (crate : GAst.crate) : unit =
     command_output charon_bin [ "pretty-print"; "--format"; "postcard"; file ]
     |> normalize_trailing_newlines
   in
-  let printed = Print.crate_to_string crate in
+  let printed =
+    Print.to_string (Print.pp_translated_crate (Print.of_crate crate)) crate
+  in
   let ocaml = normalize_trailing_newlines printed in
   if expected <> ocaml then
     let diff = unified_diff ~expected ~ocaml in
