@@ -3588,7 +3588,7 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          ctx st
      in
      let* entry_point = option_of_postcard fun_decl_ref_of_postcard ctx st in
-     let* ordered_decls =
+     let* declarations =
        option_of_postcard
          (list_of_postcard declaration_group_of_postcard)
          ctx st
@@ -3609,7 +3609,7 @@ and translated_crate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           trait_decls;
           trait_impls;
           entry_point;
-          ordered_decls;
+          declarations;
         }
          : translated_crate))
 

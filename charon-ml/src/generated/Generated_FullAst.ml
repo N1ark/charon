@@ -418,7 +418,7 @@ and translated_crate = {
   entry_point : fun_decl_ref option;
       (** For binary crates only, the function that runs when the program
           starts. *)
-  ordered_decls : declaration_group list option;
+  declarations : declaration_group list option;
       (** This contains a list of all the reachable items in the crate in a
           stable, logical order based on crate and file order, then further
           grouped and sorted such that every item comes after the items it

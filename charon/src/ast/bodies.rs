@@ -465,7 +465,10 @@ impl SwitchData {
                 })
                 .or(self.fallback)
         };
-        Some((branch_for(true)?, branch_for(false)?))
+        let (Some(then_branch), Some(else_branch)) = (branch_for(true), branch_for(false)) else {
+            return None;
+        };
+        Some((then_branch, else_branch))
     }
 
     /// Group the explicit switch values by the branch they select.

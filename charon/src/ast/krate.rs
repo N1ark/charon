@@ -103,6 +103,7 @@ pub struct TranslatedCrate {
     ///
     /// `Some` after translation unless `--no-reorder-decls` is passed.
     #[serde_state(stateless)]
+    #[cfg_attr(feature = "charon_on_charon", charon::rename("declarations"))]
     pub ordered_decls: Option<Vec<DeclarationGroup>>,
 }
 

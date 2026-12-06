@@ -48,6 +48,7 @@ pub enum ItemByVal {
 #[derive(Debug, Copy, Clone)]
 #[derive(EnumAsInner)]
 #[derive(Drive, DriveMut, DriveTwo)]
+#[cfg_attr(feature = "charon_on_charon", charon::variants_prefix("Item"))]
 pub enum ItemRef<'ctx> {
     Type(&'ctx TypeDecl),
     Fun(&'ctx FunDecl),

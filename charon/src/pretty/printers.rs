@@ -6,7 +6,8 @@
 //! Namely, these features are not allowed here (this is not exhaustive):
 //! - loops; prefer pretty!'s `join with`
 //! - mutable state
-//! - indexing/slice patterns (use `.get(i)`, `.first()`, `.split_first()`)
+//! - indexing/slice patterns, `.first()` and `.split_first()` (use `.get(i)`, `enumerate`)
+//! - `?`
 //! - accessing the fields of `FmtCtx`
 //! - `format!`/`write!`
 //!
@@ -225,12 +226,16 @@ fn unwind_block(c: &FmtCtx, out: &mut Output, on_unwind: &llbc::Block) {
         .iter()
         .filter(|st| st.is_printed(c))
         .collect_vec();
-    if let Some((first, rest)) = statements.split_first() {
-        pretty! { nl, LLBC_UNWIND_PREFIX, indent { first, for st in rest { nl, st } } }
+    pretty! {
+        if !statements.is_empty() {
+            nl, LLBC_UNWIND_PREFIX,
+            indent { for (i, st) in statements.iter().enumerate() { if i > 0 { nl }, st } },
+        },
     }
 }
 
 /// With `include_safety`, add a comment line if this isn't safe.
+#[cfg_attr(feature = "charon_on_charon", charon::opaque)]
 fn safety_comment(c: &FmtCtx, out: &mut Output, x: &impl HasSafety) {
     if let Some(krate) = c.get_crate().filter(|_| c.include_safety()) {
         match x.safety(krate) {
@@ -301,10 +306,10 @@ impl Pretty for Call {
 }
 
 impl Pretty for AsmRegister {
-    fn pretty(&self, _c: &FmtCtx, out: &mut Output) {
+    fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
-            AsmRegister::Explicit(reg) => write!(out, "{:?}", reg.as_str()),
-            AsmRegister::Class(class) => write!(out, "{class}"),
+            AsmRegister::Explicit(reg) => c.quoted(out, |c, out| pretty! { reg }),
+            AsmRegister::Class(class) => pretty! { class },
         }
     }
 }
@@ -643,11 +648,17 @@ impl Pretty for FloatValue {
 
 impl<'a> FmtCtx<'a> {
     pub fn trait_impl(&self, id: TraitImplId) -> Option<&'a TraitImpl> {
-        self.get_crate()?.trait_impls.get(id)
+        let Some(krate) = self.get_crate() else {
+            return None;
+        };
+        krate.trait_impls.get(id)
     }
 
     pub fn short_name(&self, id: ItemId) -> Option<&'a Name> {
-        self.get_crate()?.short_names.get(&id)
+        let Some(krate) = self.get_crate() else {
+            return None;
+        };
+        krate.short_names.get(&id)
     }
 
     pub fn method_name(&self, out: &mut Output, trait_id: TraitDeclId, method_id: TraitMethodId) {
@@ -960,6 +971,7 @@ impl Display for GenericParams {
 }
 
 impl Pretty for GenericsSource {
+    #[cfg_attr(feature = "charon_on_charon", charon::opaque)]
     fn pretty(&self, c: &FmtCtx, out: &mut Output) {
         match self {
             GenericsSource::Item(id) => pretty! { id },
@@ -1143,9 +1155,14 @@ impl Pretty for IntegerTy {
 }
 
 fn trait_impl_short_name<'a>(c: &FmtCtx<'a>, impl_id: TraitImplId) -> Option<&'a Name> {
-    c.get_crate()
-        .and_then(|tr| tr.short_names.get(&ItemId::TraitImpl(impl_id)))
-        .filter(|name| matches!(name.first(), Some(PathElem::Ident(..))))
+    let Some(name) = c.short_name(ItemId::TraitImpl(impl_id)) else {
+        return None;
+    };
+    let first_is_ident = name
+        .elems()
+        .take(1)
+        .any(|elem| matches!(elem, PathElem::Ident(..)));
+    first_is_ident.then_some(name)
 }
 
 impl ItemMeta {
@@ -1159,7 +1176,7 @@ impl ItemMeta {
     ) {
         let short_name = c.short_name(id);
         let name_is_full = short_name.is_none()
-            && !self.name.elems_rev().any(|elem| {
+            && !self.name.elems().any(|elem| {
                 matches!(elem, PathElem::Impl(ImplElem::Trait { impl_id, .. })
                     if trait_impl_short_name(c, *impl_id).is_some())
             });
@@ -2442,6 +2459,7 @@ impl Pretty for TraitDeclRef {
 impl TraitDeclRef {
     /// Split off the `Self` type. The returned `TraitDeclRef` has incorrect generics. The returned
     /// `Self` is `None` for monomorphized traits.
+    #[cfg_attr(feature = "charon_on_charon", charon::opaque)]
     pub fn split_self(&self) -> (Option<Ty>, Self) {
         let mut pred = self.clone();
         let self_ty = pred.generics.types.remove_and_shift_ids(TypeVarId::ZERO);
@@ -2700,10 +2718,9 @@ impl Pretty for TypeDecl {
             pretty! {
                 match self.layout.len() {
                     0 => pretty! { nl, "// layout: none" },
-                    1 => {
-                        let layout = self.layout.values().next().unwrap();
-                        pretty! { nl, "// layout", pretty_layout(c, out, layout) }
-                    }
+                    1 => pretty! {
+                        for layout in self.layout.values() { nl, "// layout", pretty_layout(c, out, layout) },
+                    },
                     _ => pretty! {
                         for (i, (target, layout)) in self.layout.iter().enumerate() {
                             if i > 0 { "\n" }, nl, "// layout for target `", target,
@@ -2786,17 +2803,25 @@ fn vtable_field_name<'a>(
     vtable: &TypeDeclRef,
     field: &VTableField,
 ) -> Option<&'a String> {
-    let decl = c.get_crate()?.type_decls.get(vtable.id)?;
+    let Some(krate) = c.get_crate() else {
+        return None;
+    };
+    let Some(decl) = krate.type_decls.get(vtable.id) else {
+        return None;
+    };
     let TypeDeclKind::Struct(fields) = &decl.kind else {
         return None;
     };
     let TypeSource::VTable { field_map, .. } = &decl.src else {
         return None;
     };
-    let (id, _) = field_map
+    let Some((id, _)) = field_map
         .iter_enumerated()
-        .find(|(_, entry)| *entry == field)?;
-    Some(&fields.get(id)?.name)
+        .find(|(_, entry)| *entry == field)
+    else {
+        return None;
+    };
+    fields.get(id).map(|f| &f.name)
 }
 
 impl Pretty for VTableField {

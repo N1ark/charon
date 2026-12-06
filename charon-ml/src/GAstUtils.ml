@@ -169,6 +169,44 @@ let get_assoc_const_name (crate : crate) (trait_id : trait_decl_id)
   let names = TraitDeclId.Map.find trait_id crate.assoc_item_names in
   AssocConstId.nth names.consts id
 
+(** The short name of an item, or its full name if it has none. *)
+let translated_crate_item_short_name (krate : crate) (id : item_id) : name =
+  match Meta.AnyDeclIdHashMap.find_opt id krate.short_names with
+  | Some name -> name
+  | None -> Meta.AnyDeclIdHashMap.find id krate.item_names
+
+(** A reference to a declaration of the crate. *)
+type item_ref =
+  | ItemType of type_decl
+  | ItemFun of fun_decl
+  | ItemGlobal of global_decl
+  | ItemTraitDecl of trait_decl
+  | ItemTraitImpl of trait_impl
+
+(** The declaration with this id, if the crate has it. *)
+let translated_crate_get_item (krate : crate) (id : item_id) : item_ref option =
+  match id with
+  | IdType id ->
+      Option.map
+        (fun d -> ItemType d)
+        (TypeDeclId.Map.find_opt id krate.type_decls)
+  | IdFun id ->
+      Option.map
+        (fun d -> ItemFun d)
+        (FunDeclId.Map.find_opt id krate.fun_decls)
+  | IdGlobal id ->
+      Option.map
+        (fun d -> ItemGlobal d)
+        (GlobalDeclId.Map.find_opt id krate.global_decls)
+  | IdTraitDecl id ->
+      Option.map
+        (fun d -> ItemTraitDecl d)
+        (TraitDeclId.Map.find_opt id krate.trait_decls)
+  | IdTraitImpl id ->
+      Option.map
+        (fun d -> ItemTraitImpl d)
+        (TraitImplId.Map.find_opt id krate.trait_impls)
+
 let g_declaration_group_to_list (g : 'a g_declaration_group) : 'a list =
   match g with
   | RecGroup ids -> ids

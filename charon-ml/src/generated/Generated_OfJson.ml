@@ -4254,7 +4254,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
         let* entry_point =
           option_of_json fun_decl_ref_of_json ctx entry_point
         in
-        let* ordered_decls =
+        let* declarations =
           option_of_json
             (list_of_json declaration_group_of_json)
             ctx ordered_decls
@@ -4275,7 +4275,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              trait_decls;
              trait_impls;
              entry_point;
-             ordered_decls;
+             declarations;
            }
             : translated_crate)
     | _ -> Error "")
