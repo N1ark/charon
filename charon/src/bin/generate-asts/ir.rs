@@ -2,6 +2,7 @@
 //! hides the Rust implementation details that don't affect the serialized data: hash-consing, type
 //! info caches and boxes are transparent, and newtypes are represented by their contents.
 use charon_lib::ast::*;
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 /// Types that the IR represents by their contents or as one of the `Ty` constructors.
@@ -34,7 +35,7 @@ pub enum Ty {
 }
 
 pub struct Field<'a> {
-    pub field: &'a charon_lib::ast::Field,
+    pub field: Cow<'a, charon_lib::ast::Field>,
     pub ty: Ty,
 }
 
@@ -111,7 +112,27 @@ impl<'a> Decls<'a> {
                     .iter()
                     .map(|variant| Variant {
                         variant,
-                        fields: self.fields(&variant.fields),
+                        fields: match variant.fields.as_raw_slice() {
+                            // Transform `Foo(Box<(A, B, ..)>)` into `Foo(A, B, ..)`.
+                            // They serialize the same so this is safe!
+                            [field]
+                                if field.is_positional
+                                    && let Some(tys) = boxed_tuple(&field.ty) =>
+                            {
+                                tys.iter()
+                                    .enumerate()
+                                    .map(|(i, ty)| Field {
+                                        field: Cow::Owned(charon_lib::ast::Field {
+                                            name: format!("_{i}"),
+                                            ty: ty.clone(),
+                                            ..field.clone()
+                                        }),
+                                        ty: self.ty(ty),
+                                    })
+                                    .collect()
+                            }
+                            _ => self.fields(&variant.fields),
+                        },
                     })
                     .collect(),
             ),
@@ -126,7 +147,7 @@ impl<'a> Decls<'a> {
         fields
             .iter()
             .map(|field| Field {
-                field,
+                field: Cow::Borrowed(field),
                 ty: self.ty(&field.ty),
             })
             .collect()
@@ -169,5 +190,18 @@ impl<'a> Decls<'a> {
             }
             _ => unimplemented!("{ty:?}"),
         }
+    }
+}
+
+/// The components of `Box<(A, B, ..)>`.
+pub fn boxed_tuple(ty: &charon_lib::ast::Ty) -> Option<&[charon_lib::ast::Ty]> {
+    if let Some(boxed) = ty.as_adt()
+        && let Some(BuiltinAdt::Box) = boxed.as_builtin()
+        && let Some(tuple) = boxed.generics.types[0].as_adt()
+        && let Some(BuiltinAdt::Tuple) = tuple.as_builtin()
+    {
+        Some(tuple.generics.types.as_raw_slice())
+    } else {
+        None
     }
 }
