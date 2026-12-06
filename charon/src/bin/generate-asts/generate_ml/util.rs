@@ -8,7 +8,7 @@ use crate::ir;
 
 /// The names a generated identifier can't have: the OCaml keywords, and some type names.
 #[rustfmt::skip]
-const OCAML_KEYWORDS: &[&str] = &[
+pub const OCAML_KEYWORDS: &[&str] = &[
     "and", "as", "asr", "assert", "begin", "bool", "char", "class", "constraint", "do", "done",
     "downto", "else", "end", "exception", "external", "false", "float", "for", "fun", "function",
     "functor", "if", "in", "include", "inherit", "initializer", "land", "lazy", "let", "lor",

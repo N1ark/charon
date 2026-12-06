@@ -8,4 +8,14 @@
     code-generation code is in `charon/src/bin/generate-asts`.
  *)
 
+open Values
+open Types
+open Expressions
+open GAst
+open Generated_UllbcAst
+open Generated_LlbcAst
+open TypesUtils
+open GAstUtils
 include PrintUtils
+
+(* __REPLACE0__ *)

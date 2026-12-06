@@ -9,8 +9,6 @@ use std::process::Command;
 mod generate_ml;
 mod generate_rust;
 mod ir;
-// The printers aren't generated yet.
-#[allow(dead_code)]
 mod lower;
 
 fn run_charon(charon_llbc: &Path, rustc_datatypes: &generate_rust::RustcDatatypes) -> Result<()> {

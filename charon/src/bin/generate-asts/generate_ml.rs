@@ -18,6 +18,7 @@ use self::to_ocaml_ty::DeriveVisitors;
 use crate::ir;
 
 mod decoders;
+mod printer;
 mod to_ocaml_ty;
 mod util;
 
@@ -87,6 +88,7 @@ enum GenerationKind {
     OfJson,
     OfPostcard,
     TypeDecl(Option<DeriveVisitors>),
+    Printer,
 }
 
 /// Replace markers in `template` with auto-generated code.
@@ -122,6 +124,7 @@ impl GenerateCodeFor {
                 GenerationKind::OfJson => ctx.type_decls_to_decoders::<decoders::Json>(tys),
                 GenerationKind::OfPostcard => ctx.type_decls_to_decoders::<decoders::Postcard>(tys),
                 GenerationKind::TypeDecl(visitors) => ctx.type_decls_to_ocaml(visitors, tys),
+                GenerationKind::Printer => ctx.printer_to_ocaml()?,
             };
             let placeholder = format!("(* __REPLACE{i}__ *)");
             template = template.replace(&placeholder, &generated);
@@ -388,7 +391,7 @@ pub(crate) fn generate(
         GenerateCodeFor {
             template: template_dir.join("PrintFmt.ml"),
             target: output_dir.join("Generated_PrintFmt.ml"),
-            markers: vec![],
+            markers: vec![(GenerationKind::Printer, HashSet::new())],
         },
         GenerateCodeFor {
             template: template_dir.join("OfJson.ml"),

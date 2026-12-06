@@ -6,7 +6,7 @@ open GAst
 open TypesUtils
 open GAstUtils
 open PrintUtils
-include Generated_PrintFmt
+include PrintUtils
 
 let rec pp_type_decl_id env fmt def_id =
   match find_short_name env (IdType def_id) with
