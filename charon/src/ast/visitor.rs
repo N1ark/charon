@@ -112,6 +112,7 @@ use derive_generic_visitor::*;
         AssocItemId,
         AssocItemNames,
         AssocTypeId,
+        AsyncClosureInfo,
         AttributeKind,
         BinOp,
         BinderKind,

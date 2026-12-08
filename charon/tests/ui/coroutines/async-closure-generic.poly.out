@@ -1,371 +1,71 @@
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [T/#0, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), T/#0), bound_vars: [] }, (T/#0,), Binder { value: fn() -> (&'^0.Env T/#0,), bound_vars: [Region(BrEnv)] }])"
- --> tests/ui/coroutines/async-closure-generic.rs:7:1
-  |
-7 | / fn wrap<T: Copy>(x: T) -> impl AsyncFn() -> T {
-8 | |     async move || x
-9 | | }
-  | |_^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [T/#0, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), T/#0), bound_vars: [] }, (T/#0,), Binder { value: fn() -> (&'^0 T/#0,), bound_vars: [Region(BrAnon)] }])"
- --> tests/ui/coroutines/async-closure-generic.rs:7:27
-  |
-7 | fn wrap<T: Copy>(x: T) -> impl AsyncFn() -> T {
-  |                           ^^^^^^^^^^^^^^^^^^^
-
-error: Coroutine closures are not supported
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
  --> tests/ui/coroutines/async-closure-generic.rs:8:5
   |
 8 |     async move || x
   |     ^^^^^^^^^^^^^^^
 
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
 
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
+
+error: Error during trait resolution: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
+  |
+8 |     async move || x
+  |     ^^^^^^^^^^^^^
+
+
+thread 'rustc' panicked at /rustc-dev/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_next_trait_solver/src/solve/normalizes_to.rs:596:87:
+index out of bounds: the len is 2 but the index is 2
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
+error: Thread panicked when extracting item `test_crate::wrap::{closure#0}::AsyncFnImpl(FnMut)`.
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
   |
 8 |     async move || x
-  |                   ^
+  |     ^^^^^^^^^^^^^
 
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
   |
 8 |     async move || x
-  |                   ^
+  |     ^^^^^^^^^^^^^^^
 
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+ --> tests/ui/coroutines/async-closure-generic.rs:8:5
   |
 8 |     async move || x
-  |                   ^
+  |     ^^^^^^^^^^^^^
 
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}::CoroutineImpl`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Error during trait resolution: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Error during trait resolution: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-error: Unsupported type: "CoroutineClosure(test_crate::wrap::{closure#0}, [u8, i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-generic.rs:12:5
-   |
-12 |     wrap(0u8)();
-   |     ^^^^^^^^^^^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}::DestructImpl`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Error during trait resolution: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-generic.rs:12:16
-   |
-12 |     wrap(0u8)();
-   |                ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Item `test_crate::wrap::{closure#0}::{closure#0}` caused errors; ignoring.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}::CoroutineImpl`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Item `test_crate::wrap::{closure#0}::{closure#0}::CoroutineImpl` caused errors; ignoring.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::marker::MetaSized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/async_function.rs:44:1
-
-note: the error occurred when translating `core::ops::async_function::AsyncFnOnce::{impl core::ops::async_function::AsyncFnOnce<Args> for Self}`, which is (transitively) used at the following location(s):
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/async_function.rs:44:1
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Tuple>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/async_function.rs:44:1
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::AsyncFnOnce<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/async_function.rs:44:1
-
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::AsyncFnOnce<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/async_function.rs:44:1
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::wrap::{closure#0}::{closure#0}::DestructImpl`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-error: Item `test_crate::wrap::{closure#0}::{closure#0}::DestructImpl` caused errors; ignoring.
- --> tests/ui/coroutines/async-closure-generic.rs:8:19
-  |
-8 |     async move || x
-  |                   ^
-
-ERROR Charon failed to translate this code (54 errors)
+ERROR Charon failed to translate this code (11 errors)

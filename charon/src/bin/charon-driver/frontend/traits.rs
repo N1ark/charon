@@ -120,6 +120,7 @@ impl<'tcx> BuiltinTraitData<'tcx> {
                 let item = match ty.kind() {
                     TyKind::Adt(adt) => &adt.item,
                     TyKind::Closure(closure) => &closure.item,
+                    TyKind::CoroutineClosure(closure) => &closure.item,
                     TyKind::Coroutine(coroutine) => &coroutine.item,
                     TyKind::Array(array) => &array.item,
                     TyKind::Slice(slice) => &slice.item,
@@ -166,6 +167,21 @@ impl<'tcx> BuiltinTraitData<'tcx> {
                 let ty: Ty<'tcx> = pred.self_ty().sinto(s);
                 let item = ty.callable_item()?.erase(s);
                 Some(item.make_derived(s, DerivedItemKind::FnImpl(kind)))
+            }
+            Self::Other(lang_item @ (AsyncFnOnce | AsyncFnMut | AsyncFn)) => {
+                let kind = match lang_item {
+                    AsyncFnOnce => ClosureKind::FnOnce,
+                    AsyncFnMut => ClosureKind::FnMut,
+                    AsyncFn => ClosureKind::Fn,
+                    _ => unreachable!(),
+                };
+                let pred = elaboration::erase_binder(s.base().tcx, pred);
+                let ty: Ty<'tcx> = pred.self_ty().sinto(s);
+                let TyKind::CoroutineClosure(closure) = ty.kind() else {
+                    return None;
+                };
+                let item = closure.item.erase(s);
+                Some(item.make_derived(s, DerivedItemKind::AsyncFnImpl(kind)))
             }
             _ => None,
         }

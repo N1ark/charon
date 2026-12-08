@@ -40,6 +40,10 @@
 //!     state.call_mut(&1);
 //! }
 //! ```
+//!
+//! Async closures are translated the same way, except that they implement the
+//! `AsyncFn`/`AsyncFnMut`/`AsyncFnOnce` traits, whose methods return the coroutine that runs the
+//! closure body. This coroutine may borrow the state of the closure.
 
 use crate::frontend as front;
 use itertools::Itertools;
@@ -175,7 +179,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<RegionBinder<DeclRef<ItemId>>, Error> {
         if !matches!(
             item.def_id.as_derived(),
-            Some(front::DerivedItemKind::FnImpl(_) | front::DerivedItemKind::ClosureAsFnCast)
+            Some(
+                front::DerivedItemKind::FnImpl(_)
+                    | front::DerivedItemKind::AsyncFnImpl(_)
+                    | front::DerivedItemKind::ClosureAsFnCast
+            )
         ) {
             raise_error!(
                 self,
@@ -256,6 +264,26 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
     }
 
+    /// Translate a reference to the chosen impl of an async closure. The resulting value needs
+    /// lifetime arguments for late-bound lifetimes.
+    pub fn translate_async_closure_bound_impl_ref(
+        &mut self,
+        span: Span,
+        def: &front::FullDef<'tcx>,
+        impl_kind: front::DerivedItemKind,
+    ) -> Result<RegionBinder<TraitImplRef>, Error> {
+        let closure = def.kind().as_coroutine_closure().unwrap();
+        let impl_item = def
+            .this()
+            .make_derived(self.frontend_state_with_id(), impl_kind);
+        let bound_dref = self.translate_callable_bound_ref_with_late_bound(
+            span,
+            &impl_item,
+            &closure.late_bound(),
+        )?;
+        Ok(bound_dref.map(|dref| dref.try_into().unwrap()))
+    }
+
     /// Translate a reference to the chosen callable impl.
     pub fn translate_callable_impl_ref(
         &mut self,
@@ -302,6 +330,48 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             fn_once_impl,
             fn_mut_impl,
             fn_impl,
+            signature,
+        })
+    }
+
+    pub fn translate_async_closure_info(
+        &mut self,
+        span: Span,
+        def: &front::FullDef<'tcx>,
+    ) -> Result<AsyncClosureInfo, Error> {
+        use ClosureKind::*;
+        use front::DerivedItemKind::AsyncFnImpl;
+        let closure = def.kind().as_coroutine_closure().unwrap();
+        let kind = translate_closure_kind(closure.kind());
+
+        let method_item = def
+            .this()
+            .make_derived_async_fn_call_method(self.frontend_state_with_id(), kind.into());
+        let closure_body = self.translate_item(span, &method_item)?;
+
+        let async_fn_once_impl =
+            self.translate_async_closure_bound_impl_ref(span, def, AsyncFnImpl(FnOnce.into()))?;
+        let async_fn_mut_impl = if matches!(kind, FnMut | Fn) {
+            Some(self.translate_async_closure_bound_impl_ref(
+                span,
+                def,
+                AsyncFnImpl(FnMut.into()),
+            )?)
+        } else {
+            None
+        };
+        let async_fn_impl = if matches!(kind, Fn) {
+            Some(self.translate_async_closure_bound_impl_ref(span, def, AsyncFnImpl(Fn.into()))?)
+        } else {
+            None
+        };
+        let signature = self.translate_poly_fun_sig(span, closure.sig())?;
+        Ok(AsyncClosureInfo {
+            kind,
+            closure_body,
+            async_fn_once_impl,
+            async_fn_mut_impl,
+            async_fn_impl,
             signature,
         })
     }
@@ -358,9 +428,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(def).unwrap();
         match callable.kind() {
-            CallableKind::Closure(source_kind) => {
-                self.translate_closure_method_body(span, def, source_kind, target_kind, signature)
-            }
+            CallableKind::Closure(source_kind) => self.translate_closure_method_body(
+                span,
+                def,
+                source_kind,
+                target_kind,
+                signature,
+                false,
+            ),
             CallableKind::FnDef | CallableKind::FnPtr => {
                 let method = method_def.kind().as_assoc_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
@@ -371,6 +446,22 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         }
     }
 
+    /// Translate the body of an `AsyncFn*` method of an async closure.
+    pub(crate) fn translate_async_closure_method_body(
+        &mut self,
+        span: Span,
+        method_def: &front::FullDef<'tcx>,
+        target_kind: ClosureKind,
+        signature: &FunSig,
+    ) -> Result<Body, Error> {
+        let base = method_def.this().derived_base(self.frontend_state());
+        let def = &self.frontend_def(&base)?;
+        let source_kind = translate_closure_kind(def.kind().as_coroutine_closure().unwrap().kind());
+        self.translate_closure_method_body(span, def, source_kind, target_kind, signature, true)
+    }
+
+    /// Translate the body of a `Fn*` method of a closure, or of an `AsyncFn*` method of an async
+    /// closure if `is_async`. The two work the same, except that the latter return a coroutine.
     fn translate_closure_method_body(
         &mut self,
         span: Span,
@@ -378,9 +469,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         source_kind: ClosureKind,
         target_kind: ClosureKind,
         signature: &FunSig,
+        is_async: bool,
     ) -> Result<Body, Error> {
         use ClosureKind::*;
         let closure = def.this();
+        let call_method_item = |ctx: &Self, kind: ClosureKind| {
+            let s = ctx.frontend_state_with_id();
+            if is_async {
+                closure.make_derived_async_fn_call_method(s, kind.into())
+            } else {
+                closure.make_derived_fn_call_method(s, kind.into())
+            }
+        };
         Ok(match (target_kind, source_kind) {
             (Fn, Fn) | (FnMut, FnMut) | (FnOnce, FnOnce) => {
                 // Translate the function's body normally
@@ -400,8 +500,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //
             (FnOnce, Fn | FnMut) => {
                 // The frontend (via rustc) gives us the MIR to do this.
-                let method_item = closure
-                    .make_derived_fn_call_method(self.frontend_state_with_id(), FnOnce.into());
+                let method_item = call_method_item(self, FnOnce);
                 let method_def = self.frontend_def(&method_item)?;
                 let method = method_def.kind().as_assoc_fn().unwrap();
                 let Some(body) = method.shim_body(self.frontend_state()) else {
@@ -421,10 +520,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             //   self.call(reborrow, args)
             // }
             (FnMut, Fn) => {
-                let method_item = closure
-                    .make_derived_fn_call_method(self.frontend_state_with_id(), source_kind.into());
+                let method_item = call_method_item(self, source_kind);
                 let fun_id: FunDeclId = self.register_item(span, &method_item);
-                let impl_ref = self.translate_callable_impl_ref(span, closure, source_kind)?;
+                let impl_ref = if is_async {
+                    let impl_item = closure.make_derived(
+                        self.frontend_state_with_id(),
+                        front::DerivedItemKind::AsyncFnImpl(source_kind.into()),
+                    );
+                    self.translate_item(span, &impl_item)?
+                } else {
+                    self.translate_callable_impl_ref(span, closure, source_kind)?
+                };
                 // TODO: make a trait call to avoid needing to concatenate things ourselves.
                 // TODO: can we ask the frontend for the trait ref?
                 let fn_op = FnOperand::Regular(FnPtr::new(

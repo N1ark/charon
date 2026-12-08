@@ -386,6 +386,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let src = if let front::FullDefKind::Closure(_) = def.kind() {
             let info = self.translate_closure_info(span, def)?;
             TypeSource::Closure { info }
+        } else if let front::FullDefKind::CoroutineClosure(_) = def.kind() {
+            let info = self.translate_async_closure_info(span, def)?;
+            TypeSource::AsyncClosure { info }
         } else if let front::FullDefKind::Coroutine(_) = def.kind() {
             let info = self.translate_coroutine_info(span, def)?;
             TypeSource::Coroutine { info }
@@ -408,6 +411,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             }
             front::FullDefKind::Adt(_) => self.translate_adt_def(trans_id, span, &item_meta, def),
             front::FullDefKind::Closure(c) => self.translate_closure_adt(span, c.upvar_tys()),
+            front::FullDefKind::CoroutineClosure(c) => {
+                self.translate_closure_adt(span, c.upvar_tys())
+            }
             front::FullDefKind::Coroutine(c) => self.translate_coroutine_adt(span, def, c),
             _ => panic!("Unexpected item when translating types: {def:?}"),
         };
@@ -646,6 +652,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 Some(DerivedItemKind::FnImpl(kind)) => {
                     let kind = super::translate_closures::translate_closure_kind(kind);
                     self.translate_callable_method_body(span, def, kind, &signature)?
+                }
+                Some(DerivedItemKind::AsyncFnImpl(kind)) => {
+                    let kind = super::translate_closures::translate_closure_kind(kind);
+                    self.translate_async_closure_method_body(span, def, kind, &signature)?
                 }
                 Some(DerivedItemKind::DestructImpl) => {
                     self.translate_drop_glue_method_body(span, def)?

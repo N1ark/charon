@@ -470,7 +470,9 @@ pub fn identity_args_with_inferred<'tcx>(
                 .instantiate_identity()
                 .skip_normalization();
             let args = match *type_of.kind() {
-                ty::Closure(_, args) | ty::Coroutine(_, args) => args,
+                ty::Closure(_, args) | ty::CoroutineClosure(_, args) | ty::Coroutine(_, args) => {
+                    args
+                }
                 _ => unreachable!(),
             };
             // `type_of` erases too much; use the parent args as a base.

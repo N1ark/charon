@@ -1062,6 +1062,26 @@ and variant_id = (VariantId.id[@visitors.opaque])
     Represents [repr(align(n))] and [repr(packed(n))]. *)
 type alignment_modifier = Align of int | Pack of int
 
+(** Additional information for async closures. An async closure is a closure
+    that implements the [AsyncFn*] traits: calling it returns a coroutine, which
+    may borrow the state of the closure. *)
+and async_closure_info = {
+  kind : closure_kind;
+  closure_body : fun_decl_ref;
+      (** The [AsyncFnFoo::async_call*] method that contains the closure body.
+      *)
+  async_fn_once_impl : trait_impl_ref region_binder;
+      (** The [AsyncFnOnce] implementation of this closure -- always exists. *)
+  async_fn_mut_impl : trait_impl_ref region_binder option;
+      (** The [AsyncFnMut] implementation of this closure, if any. *)
+  async_fn_impl : trait_impl_ref region_binder option;
+      (** The [AsyncFn] implementation of this closure, if any. *)
+  signature : fun_sig region_binder;
+      (** The signature of the function that this closure represents. It returns
+          the coroutine; the last bound region is the lifetime of the borrow of
+          the closure state that this coroutine may hold. *)
+}
+
 (** Used for builtin items, rather than hardcoding these as strings. *)
 and builtin_path_elem =
   | PeTuple of int  (** The tuple of the given arity. *)
@@ -1814,6 +1834,11 @@ and type_source =
   | NormalType  (** A normal type declaration. *)
   | ClosureType of closure_info
       (** The struct that carries the captured variables of a closure.
+
+          Fields:
+          - [info] *)
+  | AsyncClosureType of async_closure_info
+      (** The struct that carries the captured variables of an async closure.
 
           Fields:
           - [info] *)

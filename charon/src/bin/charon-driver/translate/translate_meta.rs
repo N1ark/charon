@@ -472,10 +472,10 @@ impl<'tcx> TranslateCtx<'tcx> {
             None | Some(Initializer) => {}
 
             Some(
-                kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_)
-                | CoroutineImpl),
+                kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | AsyncFnImpl(_)
+                | ShimImpl(_) | CoroutineImpl),
             ) => {
-                if let FnImpl(_) | CoroutineImpl = kind {
+                if let FnImpl(_) | AsyncFnImpl(_) | CoroutineImpl = kind {
                     let _ = name.name.pop(); // Pop the `{closure}`/`{async}`/etc
                 }
                 let span = self.def_span(src.def_id());
@@ -581,6 +581,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                         front::FullDefKind::Fn(_)
                             | front::FullDefKind::AssocFn(_)
                             | front::FullDefKind::Closure(_)
+                            | front::FullDefKind::CoroutineClosure(_)
                     ) && let Some(parent_local_id) =
                         parent_id.as_real_def_id().and_then(|id| id.as_local())
                         && let Some(body_id) =
@@ -676,6 +677,12 @@ impl<'tcx> TranslateCtx<'tcx> {
                     &self.frontend_state.with_frontend_owner(&target_def_id),
                     c.kind().clone(),
                 ),
+                front::FullDefKind::CoroutineClosure(c) => {
+                    &target_def.this().make_derived_async_fn_call_method(
+                        &self.frontend_state.with_frontend_owner(&target_def_id),
+                        c.kind().clone(),
+                    )
+                }
                 _ => target_def.this(),
             };
             if !TransItemSource::is_translatable(&target_item.def_id) {
@@ -918,6 +925,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             front::FullDefKind::Fn(f) => f.inline(),
             front::FullDefKind::AssocFn(f) => f.inline(),
             front::FullDefKind::Closure(c) => c.inline(),
+            front::FullDefKind::CoroutineClosure(c) => c.inline(),
             _ => return None,
         };
         match inline {

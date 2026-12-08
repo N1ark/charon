@@ -2271,6 +2271,47 @@ and assoc_item_names_of_json (ctx : of_json_ctx) (js : json) :
         Ok ({ types; methods; consts } : assoc_item_names)
     | _ -> Error "")
 
+and async_closure_info_of_json (ctx : of_json_ctx) (js : json) :
+    (async_closure_info, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc
+        [
+          ("kind", kind);
+          ("closure_body", closure_body);
+          ("async_fn_once_impl", async_fn_once_impl);
+          ("async_fn_mut_impl", async_fn_mut_impl);
+          ("async_fn_impl", async_fn_impl);
+          ("signature", signature);
+        ] ->
+        let* kind = closure_kind_of_json ctx kind in
+        let* closure_body = fun_decl_ref_of_json ctx closure_body in
+        let* async_fn_once_impl =
+          region_binder_of_json trait_impl_ref_of_json ctx async_fn_once_impl
+        in
+        let* async_fn_mut_impl =
+          option_of_json
+            (region_binder_of_json trait_impl_ref_of_json)
+            ctx async_fn_mut_impl
+        in
+        let* async_fn_impl =
+          option_of_json
+            (region_binder_of_json trait_impl_ref_of_json)
+            ctx async_fn_impl
+        in
+        let* signature = region_binder_of_json fun_sig_of_json ctx signature in
+        Ok
+          ({
+             kind;
+             closure_body;
+             async_fn_once_impl;
+             async_fn_mut_impl;
+             async_fn_impl;
+             signature;
+           }
+            : async_closure_info)
+    | _ -> Error "")
+
 and attr_info_of_json (ctx : of_json_ctx) (js : json) :
     (attr_info, string) result =
   combine_error_msgs js __FUNCTION__
@@ -4351,6 +4392,9 @@ and type_source_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("Closure", `Assoc [ ("info", info) ]) ] ->
         let* info = closure_info_of_json ctx info in
         Ok (ClosureType info)
+    | `Assoc [ ("AsyncClosure", `Assoc [ ("info", info) ]) ] ->
+        let* info = async_closure_info_of_json ctx info in
+        Ok (AsyncClosureType info)
     | `Assoc [ ("Coroutine", `Assoc [ ("info", info) ]) ] ->
         let* info = coroutine_info_of_json ctx info in
         Ok (CoroutineType info)

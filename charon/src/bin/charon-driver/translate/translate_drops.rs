@@ -46,6 +46,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let def = &self.frontend_def(&base)?;
         let (front::FullDefKind::Adt(_)
         | front::FullDefKind::Closure(_)
+        | front::FullDefKind::CoroutineClosure(_)
         | front::FullDefKind::Coroutine(_)) = def.kind()
         else {
             return Ok(Body::Missing);

@@ -318,6 +318,7 @@ where
                     })
                 }
                 DerivedItemKind::FnImpl(_)
+                | DerivedItemKind::AsyncFnImpl(_)
                 | DerivedItemKind::DestructImpl
                 | DerivedItemKind::CoroutineImpl
                 | DerivedItemKind::ShimImpl(_) => {
@@ -325,6 +326,9 @@ where
                         DerivedItemKind::FnImpl(ClosureKind::FnOnce) => LangItem::FnOnce,
                         DerivedItemKind::FnImpl(ClosureKind::FnMut) => LangItem::FnMut,
                         DerivedItemKind::FnImpl(ClosureKind::Fn) => LangItem::Fn,
+                        DerivedItemKind::AsyncFnImpl(ClosureKind::FnOnce) => LangItem::AsyncFnOnce,
+                        DerivedItemKind::AsyncFnImpl(ClosureKind::FnMut) => LangItem::AsyncFnMut,
+                        DerivedItemKind::AsyncFnImpl(ClosureKind::Fn) => LangItem::AsyncFn,
                         DerivedItemKind::DestructImpl => LangItem::Destruct,
                         DerivedItemKind::ShimImpl(shim) => shim.lang_item(),
                         DerivedItemKind::CoroutineImpl => {
@@ -361,6 +365,12 @@ where
                                 _ => panic!("{:?} is not callable", base_def.this.def_id),
                             });
                         }
+                        if let DerivedItemKind::AsyncFnImpl(..) = derived_kind {
+                            // The `AsyncFn*` traits take the tupled inputs of the closure as
+                            // parameter.
+                            let closure = base_def.kind().as_coroutine_closure().unwrap();
+                            trait_args.push(closure.fn_trait_args[1]);
+                        }
                         if let DerivedItemKind::CoroutineImpl = derived_kind
                             && lang_item == LangItem::Coroutine
                         {
@@ -383,6 +393,14 @@ where
                     {
                         param_env.late_bound = Some(LateBinder {
                             binder: closure.sig.rebind(()),
+                            def_id: base.clone(),
+                        });
+                    }
+                    if let DerivedItemKind::AsyncFnImpl(_) = derived_kind
+                        && let FullDefKind::CoroutineClosure(closure) = base_def.kind()
+                    {
+                        param_env.late_bound = Some(LateBinder {
+                            binder: closure.late_bound(),
                             def_id: base.clone(),
                         });
                     }
@@ -490,13 +508,16 @@ where
                                 method_decl.rustc_sig,
                             );
                             let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
-                            let inline = if let Some(DerivedItemKind::FnImpl(_)) = base.as_derived()
+                            let inline = if let Some(
+                                DerivedItemKind::FnImpl(_) | DerivedItemKind::AsyncFnImpl(_),
+                            ) = base.as_derived()
                             {
                                 let base_def = base.peel_derived().full_def(s);
                                 match base_def.kind() {
                                     FullDefKind::Fn(f) => *f.inline(),
                                     FullDefKind::AssocFn(f) => *f.inline(),
                                     FullDefKind::Closure(c) => *c.inline(),
+                                    FullDefKind::CoroutineClosure(c) => *c.inline(),
                                     _ => InlineAttr::None,
                                 }
                             } else {
@@ -786,8 +807,10 @@ pub enum FullDefKind<'tcx> {
     /// Associated function: `impl MyStruct { fn associated() {} }` or `trait Foo { fn associated()
     /// {} }`
     AssocFn(AssocFn<'tcx>),
-    /// A closure or coroutine-closure.
+    /// A closure.
     Closure(Closure<'tcx>),
+    /// A coroutine-closure, i.e. an `async` closure.
+    CoroutineClosure(CoroutineClosure<'tcx>),
     /// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
     /// `gen` block.
     Coroutine(Coroutine<'tcx>),
@@ -1347,7 +1370,7 @@ impl<'tcx> FnPointer<'tcx> {
     }
 }
 
-/// A closure or coroutine-closure.
+/// A closure.
 #[derive(Debug, Clone)]
 pub struct Closure<'tcx> {
     /// `[closure_ty, tupled_args_ty]`: the args of the `Fn*` traits for this closure.
@@ -1382,6 +1405,48 @@ impl<'tcx> Closure<'tcx> {
     ///  `s` must have the closure as owner.
     pub fn tupled_inputs<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Ty<'tcx> {
         self.tupled_inputs.sinto(s)
+    }
+    pub fn upvar_tys(&self) -> &[Ty<'tcx>] {
+        &self.upvar_tys
+    }
+    pub fn inline(&self) -> &InlineAttr {
+        &self.inline
+    }
+}
+
+/// A coroutine-closure, i.e. an `async` closure. Calling it returns a coroutine.
+#[derive(Debug, Clone)]
+pub struct CoroutineClosure<'tcx> {
+    /// `[closure_ty, tupled_args_ty]`: the args of the `AsyncFn*` traits for this
+    /// closure. The signature's bound regions are liberated in these types.
+    fn_trait_args: [ty::Ty<'tcx>; 2],
+    kind: ClosureKind,
+    /// Like closures, coroutine-closures inherit their generics from their parent.
+    param_env: ParamEnv<'tcx>,
+    /// The signature of the closure, e.g. `for<'a, 'env> fn(&'a u8) -> {coroutine}<'env>`. The
+    /// last bound region is the lifetime of the borrow of the closure state that the returned
+    /// coroutine may hold.
+    sig: PolyFnSig<'tcx>,
+    /// The captured variables, which together form the closure's state.
+    upvar_tys: Vec<Ty<'tcx>>,
+    inline: InlineAttr,
+}
+
+impl<'tcx> CoroutineClosure<'tcx> {
+    pub fn param_env(&self) -> &ParamEnv<'tcx> {
+        &self.param_env
+    }
+    pub fn kind(&self) -> &ClosureKind {
+        &self.kind
+    }
+    pub fn sig(&self) -> &PolyFnSig<'tcx> {
+        &self.sig
+    }
+    /// The late-bound regions of the closure, i.e. those of `sig` without the last one.
+    pub fn late_bound(&self) -> Binder<()> {
+        let mut late_bound = self.sig.rebind(());
+        late_bound.bound_vars.pop();
+        late_bound
     }
     pub fn upvar_tys(&self) -> &[Ty<'tcx>] {
         &self.upvar_tys
@@ -1785,6 +1850,55 @@ where
                 upvar_tys: coroutine.upvar_tys().sinto(s),
             })
         }
+        RDefKind::Closure { .. } if let ty::CoroutineClosure(..) = type_of_self().kind() => {
+            let closure_ty = ty::Ty::new_coroutine_closure(tcx, def_id, args_or_default);
+            let closure = args_or_default.as_coroutine_closure();
+            let raw_sig = closure.coroutine_closure_sig();
+            // Add a bound region for the borrow of the closure state, like rustc does for the
+            // ABI of the closure.
+            let env_var = ty::BoundVar::from_usize(raw_sig.bound_vars().len());
+            let env_region = ty::Region::new_bound(
+                tcx,
+                ty::INNERMOST,
+                ty::BoundRegion {
+                    var: env_var,
+                    kind: ty::BoundRegionKind::ClosureEnv,
+                },
+            );
+            let bound_vars =
+                tcx.mk_bound_variable_kinds_from_iter(raw_sig.bound_vars().iter().chain([
+                    ty::BoundVariableKind::Region(ty::BoundRegionKind::ClosureEnv),
+                ]));
+            let sig = raw_sig.skip_binder();
+            let output = sig.to_coroutine_given_kind_and_upvars(
+                tcx,
+                closure.parent_args(),
+                tcx.coroutine_for_closure(def_id),
+                closure.kind(),
+                env_region,
+                closure.tupled_upvars_ty(),
+                closure.coroutine_captures_by_ref_ty(),
+            );
+            let sig = ty::Binder::bind_with_vars(
+                tcx.mk_fn_sig(
+                    sig.tupled_inputs_ty.tuple_fields(),
+                    output,
+                    ty::FnSigKind::dummy(),
+                ),
+                bound_vars,
+            );
+            let input_ty = tcx
+                .liberate_late_bound_regions(def_id, raw_sig)
+                .tupled_inputs_ty;
+            FullDefKind::CoroutineClosure(CoroutineClosure {
+                fn_trait_args: [closure_ty, input_ty],
+                kind: closure.kind().sinto(s),
+                param_env,
+                sig: sig.sinto(s),
+                upvar_tys: closure.upvar_tys().sinto(s),
+                inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
+            })
+        }
         RDefKind::Closure { .. } => {
             let closure_ty = ty::Ty::new_closure(tcx, def_id, args_or_default);
             let closure = args_or_default.as_closure();
@@ -1984,6 +2098,7 @@ impl<'tcx> FullDef<'tcx> {
         Some(match &self.kind {
             FullDefKind::Adt(adt) => adt.rustc_self_ty?,
             FullDefKind::Closure(closure) => closure.fn_trait_args[0],
+            FullDefKind::CoroutineClosure(closure) => closure.fn_trait_args[0],
             FullDefKind::Coroutine(coroutine) => coroutine.self_ty,
             _ => {
                 let def_id = self.def_id().derived_base();
@@ -2055,6 +2170,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::FnPtr(d) => Some(d.param_env()),
             FullDefKind::AssocFn(d) => Some(d.param_env()),
             FullDefKind::Closure(d) => Some(d.param_env()),
+            FullDefKind::CoroutineClosure(d) => Some(d.param_env()),
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
             FullDefKind::Ctor(d) => Some(d.param_env()),

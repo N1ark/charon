@@ -137,6 +137,8 @@ pub enum TypeSource {
     Normal,
     /// The struct that carries the captured variables of a closure.
     Closure { info: ClosureInfo },
+    /// The struct that carries the captured variables of an async closure.
+    AsyncClosure { info: AsyncClosureInfo },
     /// The enum that carries the state of a coroutine's state machine.
     Coroutine { info: CoroutineInfo },
     /// Defines the vtable struct for a trait.
@@ -200,6 +202,27 @@ pub enum ClosureKind {
     Fn,
     FnMut,
     FnOnce,
+}
+
+/// Additional information for async closures. An async closure is a closure that implements the
+/// `AsyncFn*` traits: calling it returns a coroutine, which may borrow the state of the closure.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+pub struct AsyncClosureInfo {
+    #[serde_state(stateless)]
+    pub kind: ClosureKind,
+    /// The `AsyncFnFoo::async_call*` method that contains the closure body.
+    pub closure_body: FunDeclRef,
+    /// The `AsyncFnOnce` implementation of this closure -- always exists.
+    pub async_fn_once_impl: RegionBinder<TraitImplRef>,
+    /// The `AsyncFnMut` implementation of this closure, if any.
+    pub async_fn_mut_impl: Option<RegionBinder<TraitImplRef>>,
+    /// The `AsyncFn` implementation of this closure, if any.
+    pub async_fn_impl: Option<RegionBinder<TraitImplRef>>,
+    /// The signature of the function that this closure represents. It returns the coroutine; the
+    /// last bound region is the lifetime of the borrow of the closure state that this coroutine
+    /// may hold.
+    pub signature: RegionBinder<FunSig>,
 }
 
 /// Additional information for coroutines.

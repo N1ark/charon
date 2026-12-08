@@ -234,7 +234,9 @@ impl<'a> ClosureOutlivesComputer<'a> {
     ) -> Self {
         let closure_tys = type_decls
             .iter()
-            .filter(|decl| decl.src.is_closure() || decl.src.is_coroutine())
+            .filter(|decl| {
+                decl.src.is_closure() || decl.src.is_async_closure() || decl.src.is_coroutine()
+            })
             .map(|decl| (decl.def_id, CycleDetector::Unprocessed))
             .collect();
         Self {

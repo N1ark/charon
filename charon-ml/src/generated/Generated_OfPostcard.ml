@@ -1935,6 +1935,36 @@ and assoc_item_names_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* consts = list_of_postcard trait_item_name_of_postcard ctx st in
      Ok ({ types; methods; consts } : assoc_item_names))
 
+and async_closure_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
+    : (async_closure_info, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* kind = closure_kind_of_postcard ctx st in
+     let* closure_body = fun_decl_ref_of_postcard ctx st in
+     let* async_fn_once_impl =
+       region_binder_of_postcard trait_impl_ref_of_postcard ctx st
+     in
+     let* async_fn_mut_impl =
+       option_of_postcard
+         (region_binder_of_postcard trait_impl_ref_of_postcard)
+         ctx st
+     in
+     let* async_fn_impl =
+       option_of_postcard
+         (region_binder_of_postcard trait_impl_ref_of_postcard)
+         ctx st
+     in
+     let* signature = region_binder_of_postcard fun_sig_of_postcard ctx st in
+     Ok
+       ({
+          kind;
+          closure_body;
+          async_fn_once_impl;
+          async_fn_mut_impl;
+          async_fn_impl;
+          signature;
+        }
+         : async_closure_info))
+
 and attr_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (attr_info, string) result =
   combine_error_msgs st __FUNCTION__
@@ -3678,16 +3708,19 @@ and type_source_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* info = closure_info_of_postcard ctx st in
          Ok (ClosureType info)
      | 2 ->
+         let* info = async_closure_info_of_postcard ctx st in
+         Ok (AsyncClosureType info)
+     | 3 ->
          let* info = coroutine_info_of_postcard ctx st in
          Ok (CoroutineType info)
-     | 3 ->
+     | 4 ->
          let* dyn_predicate = dyn_predicate_of_postcard ctx st in
          let* field_map = list_of_postcard v_table_field_of_postcard ctx st in
          let* supertrait_map =
            list_of_postcard (option_of_postcard field_id_of_postcard) ctx st
          in
          Ok (VTableType (dyn_predicate, field_map, supertrait_map))
-     | 4 ->
+     | 5 ->
          let* _0 = builtin_adt_of_postcard ctx st in
          Ok (BuiltinType _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))

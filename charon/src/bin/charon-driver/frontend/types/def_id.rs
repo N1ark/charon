@@ -225,6 +225,9 @@ pub enum DerivedItemKind {
     /// An impl of the appropriate `Fn*` trait for a closure, function item or function pointer.
     /// The `DefId` is that of the closure or synthetic `FnPtr` `DefId`.
     FnImpl(ClosureKind),
+    /// An impl of the appropriate `AsyncFn*` trait for an async closure. The `DefId` is that of
+    /// the async closure.
+    AsyncFnImpl(ClosureKind),
     /// A built-in impl whose only generated method is a rustc shim.
     ShimImpl(ShimTrait),
     /// The impl of `Coroutine`, `Future`, `Iterator` or `AsyncIterator` for a coroutine.
@@ -277,6 +280,7 @@ impl DerivedItemKind {
             | DerivedItemKind::MarkerImpl
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_)
+            | DerivedItemKind::AsyncFnImpl(_)
             | DerivedItemKind::ShimImpl(_)
             | DerivedItemKind::CoroutineImpl => DefKind::TraitImpl,
         }
@@ -593,11 +597,16 @@ impl rustc_trait_elaboration::ItemId for DefId {
         if let DefIdBase::DerivedItem(_, kind) = &trait_impl.base {
             match (kind, &self.kind) {
                 (
-                    DerivedItemKind::FnImpl(_) | DerivedItemKind::DestructImpl,
+                    DerivedItemKind::FnImpl(_)
+                    | DerivedItemKind::AsyncFnImpl(_)
+                    | DerivedItemKind::DestructImpl,
                     DefKind::Fn(FnKind::Assoc),
                 )
-                | (DerivedItemKind::FnImpl(ClosureKind::FnOnce), DefKind::Ty(TyDefKind::Assoc)) => {
-                }
+                | (
+                    DerivedItemKind::FnImpl(ClosureKind::FnOnce)
+                    | DerivedItemKind::AsyncFnImpl(ClosureKind::FnOnce | ClosureKind::FnMut),
+                    DefKind::Ty(TyDefKind::Assoc),
+                ) => {}
                 (DerivedItemKind::ShimImpl(shim), DefKind::Fn(FnKind::Assoc))
                     if tcx.lang_items().get(shim.method_lang_item()) == self.as_real_def_id() => {}
                 (DerivedItemKind::CoroutineImpl, DefKind::Ty(TyDefKind::Assoc)) => {}
