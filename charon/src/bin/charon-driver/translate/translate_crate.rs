@@ -151,7 +151,7 @@ impl<'tcx> TransItemSource<'tcx> {
                     if decl.kind == front::DefKind::Fn(front::FnKind::Assoc)
             ) && matches!(
                 self.def_id().peel_derived().as_derived(),
-                Some(front::DerivedItemKind::FnImpl(_))
+                Some(front::DerivedItemKind::FnImpl(_) | front::DerivedItemKind::AsyncFnImpl(_))
             ))
     }
 
@@ -1068,8 +1068,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // The late-bound lifetimes of closures are treated separately.
         let late_bound = if let Some(param_env) = def.param_env()
             && let Some(late_bound) = &param_env.late_bound
-            && !matches!(def.kind(), front::FullDefKind::Closure(_))
-        {
+            && !matches!(
+                def.kind(),
+                front::FullDefKind::Closure(_) | front::FullDefKind::CoroutineClosure(_)
+            ) {
             &late_bound.binder
         } else {
             &front::Binder::empty()

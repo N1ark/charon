@@ -372,6 +372,7 @@ impl VisitAst for DepsForItem<'_> {
         // Make the body of a closure/coroutine reachable but don't consider the related type decl to depend on it.
         let body = match src {
             TypeSource::Closure { info } => &info.closure_body,
+            TypeSource::AsyncClosure { info } => &info.closure_body,
             TypeSource::Coroutine { info } => &info.resume,
             _ => return Continue(()),
         };

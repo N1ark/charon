@@ -347,6 +347,30 @@ impl<'tcx> ItemRef<'tcx> {
             .make_derived(s, DerivedItemKind::BuiltinAssocItemImpl(method.sinto(s)))
     }
 
+    /// Refer to the derived item which is the `async_call_*` method of the derived `AsyncFn*` impl.
+    pub fn make_derived_async_fn_call_method<S: UnderOwnerState<'tcx>>(
+        &self,
+        s: &S,
+        kind: ClosureKind,
+    ) -> Self {
+        use rustc_attr_ir::LangItem;
+        let lang_item = match kind {
+            ClosureKind::Fn => LangItem::AsyncFn,
+            ClosureKind::FnMut => LangItem::AsyncFnMut,
+            ClosureKind::FnOnce => LangItem::AsyncFnOnce,
+        };
+        let tcx = s.base().tcx;
+        let trait_id = tcx.require_lang_item(lang_item, rustc_span::DUMMY_SP);
+        let method = tcx
+            .associated_items(trait_id)
+            .in_definition_order()
+            .find(|item| item.is_fn())
+            .unwrap()
+            .def_id;
+        self.make_derived(s, DerivedItemKind::AsyncFnImpl(kind))
+            .make_derived(s, DerivedItemKind::BuiltinAssocItemImpl(method.sinto(s)))
+    }
+
     /// Refer to the derived item which is the resume method of the derived impl of a coroutine.
     pub fn make_derived_coroutine_resume_method<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Self {
         let tcx = s.base().tcx;
@@ -433,9 +457,10 @@ impl<'tcx> ItemRef<'tcx> {
         {
             // We want children of closure items to inherit their late bound lifetimes, but the
             // closure item itself does not take these late bound vars. So instead we use the
-            // `FnOnce` impl, which does. Coroutines don't have late bound vars.
+            // `FnOnce`/`AsyncFnOnce` impl, which does. Coroutines don't have late bound vars.
             let fn_once_impl = match parent.def_id.type_of(s).skip_binder().kind() {
                 ty::Closure(..) => Some(DerivedItemKind::FnImpl(ClosureKind::FnOnce)),
+                ty::CoroutineClosure(..) => Some(DerivedItemKind::AsyncFnImpl(ClosureKind::FnOnce)),
                 _ => None,
             };
             if let Some(fn_once_impl) = fn_once_impl {

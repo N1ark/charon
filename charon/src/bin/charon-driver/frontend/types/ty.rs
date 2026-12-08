@@ -66,6 +66,7 @@ pub enum TyKind<'tcx> {
     FnDef(FnDefTy<'tcx>),
     FnPtr(FnPtrTy<'tcx>),
     Closure(ClosureTy<'tcx>),
+    CoroutineClosure(CoroutineClosureTy<'tcx>),
     Adt(AdtTy<'tcx>),
     Foreign(ForeignTy<'tcx>),
     Array(ArrayTy<'tcx>),
@@ -115,6 +116,11 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TyKind<'tcx>> for ty::TyKind<'tcx>
             }
             Self::Closure(def_id, generics) => {
                 TyKind::Closure(ClosureTy::sfrom(s, *def_id, *generics))
+            }
+            Self::CoroutineClosure(def_id, generics) => {
+                TyKind::CoroutineClosure(CoroutineClosureTy {
+                    item: translate_item_ref(s, *def_id, *generics),
+                })
             }
             Self::Adt(adt_def, generics) => TyKind::Adt(AdtTy {
                 item: translate_item_ref(s, adt_def.did(), *generics),
@@ -234,6 +240,12 @@ impl<'tcx> ClosureTy<'tcx> {
         let item = translate_item_ref(s, def_id, from);
         ClosureTy { item }
     }
+}
+
+/// Reflects [`ty::CoroutineClosureArgs`]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CoroutineClosureTy<'tcx> {
+    pub item: ItemRef<'tcx>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

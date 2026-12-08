@@ -975,7 +975,9 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                         ty::Tuple(_types) => ProjectionElem::Field(None, field_id),
                         // We get there when we access one of the fields of the state captured by a
                         // closure.
-                        ty::Closure(..) => ProjectionElem::Field(None, field_id),
+                        ty::Closure(..) | ty::CoroutineClosure(..) => {
+                            ProjectionElem::Field(None, field_id)
+                        }
                         // An upvar from the coroutine, or one of the locals of the state machine.
                         ty::Coroutine(_, args) => {
                             match place_ty.variant_index {
@@ -1509,7 +1511,8 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                         let akind = AggregateKind::Adt(tref, variant_id, field_id);
                         Ok(Rvalue::Aggregate(akind, operands_t))
                     }
-                    mir::AggregateKind::Closure(def_id, generics) => {
+                    mir::AggregateKind::Closure(def_id, generics)
+                    | mir::AggregateKind::CoroutineClosure(def_id, generics) => {
                         let item =
                             front::translate_item_ref(&self.frontend_state, *def_id, *generics);
                         let tref = self.translate_closure_type_ref(span, &item)?;
@@ -1535,9 +1538,6 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                         // A new coroutine is in its first state, whose only fields are the upvars.
                         let akind = AggregateKind::Adt(tref, Some(VariantId::ZERO), None);
                         Ok(Rvalue::Aggregate(akind, operands_t))
-                    }
-                    mir::AggregateKind::CoroutineClosure(..) => {
-                        raise_error!(self, span, "Coroutine closures are not supported");
                     }
                 }
             }

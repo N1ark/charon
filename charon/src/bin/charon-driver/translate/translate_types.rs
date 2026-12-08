@@ -299,6 +299,9 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let tref = self.translate_closure_type_ref(span, &args.item)?;
                 TyKind::Adt(tref)
             }
+            front::TyKind::CoroutineClosure(closure) => {
+                TyKind::Adt(self.translate_type_decl_ref(span, &closure.item)?)
+            }
 
             front::TyKind::DynTrait(dyn_trait) => {
                 // self.check_no_monomorphize(span)?;
@@ -370,7 +373,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             && tref.generics.has_non_lt_explicits()
             && let front::TyKind::Adt(front::AdtTy { item })
             | front::TyKind::Tuple(front::TupleTy { item })
-            | front::TyKind::Closure(front::ClosureTy { item }) = frontend_ty.kind()
+            | front::TyKind::Closure(front::ClosureTy { item })
+            | front::TyKind::CoroutineClosure(front::CoroutineClosureTy { item }) = frontend_ty.kind()
             // ...instantiated with monomorphic arguments
             && !item.mentions_non_lt_param
             && let tref = tref.clone().replace_regions(|| Region::Erased)

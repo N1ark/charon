@@ -1,74 +1,95 @@
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-error: The frontend panicked when translating `test_crate::consume::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-once.rs:14:30
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:21:5
    |
-14 |     call_once(async move |_| s);
-   |                              ^
+21 |     call_once(f);
+   |     ^^^^^^^^^^^^
 
-error: Unsupported type: "CoroutineClosure(test_crate::consume::{closure#0}, [i32, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, (u8,)) -> ((), std::string::String), bound_vars: [] }, (std::string::String,), Binder { value: fn() -> (std::string::String,), bound_vars: [] }])"
-  --> tests/ui/coroutines/async-closure-once.rs:14:15
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:21:17
    |
-14 |     call_once(async move |_| s);
-   |               ^^^^^^^^^^^^^^^^
+21 |     call_once(f);
+   |                 ^
 
-error: Coroutine closures are not supported
-  --> tests/ui/coroutines/async-closure-once.rs:14:15
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:21:17
    |
-14 |     call_once(async move |_| s);
-   |               ^^^^^^^^^^^^^^^^
+21 |     call_once(f);
+   |                 ^
 
-error: Unsupported type: "CoroutineClosure(test_crate::by_move::{closure#0}, [i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, (u8,)) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
-  --> tests/ui/coroutines/async-closure-once.rs:20:9
+error: Error during trait resolution: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:21:17
    |
-20 |     let f = async move |_| x;
-   |         ^
+21 |     call_once(f);
+   |                 ^
 
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::by_move::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-once.rs:20:28
-   |
-20 |     let f = async move |_| x;
-   |                            ^
-
-error: Coroutine closures are not supported
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
   --> tests/ui/coroutines/async-closure-once.rs:20:13
    |
 20 |     let f = async move |_| x;
    |             ^^^^^^^^^^^^^^^^
 
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::consume::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-once.rs:14:30
-   |
-14 |     call_once(async move |_| s);
-   |                              ^
-
-error: Item `test_crate::consume::{closure#0}::{closure#0}` caused errors; ignoring.
-  --> tests/ui/coroutines/async-closure-once.rs:14:30
-   |
-14 |     call_once(async move |_| s);
-   |                              ^
-
-
-thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
-internal error: entered unreachable code
-error: The frontend panicked when translating `test_crate::by_move::{closure#0}::{closure#0}`.
-  --> tests/ui/coroutines/async-closure-once.rs:20:28
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
    |
 20 |     let f = async move |_| x;
-   |                            ^
+   |             ^^^^^^^^^^^^^^
 
-error: Item `test_crate::by_move::{closure#0}::{closure#0}` caused errors; ignoring.
-  --> tests/ui/coroutines/async-closure-once.rs:20:28
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
    |
 20 |     let f = async move |_| x;
-   |                            ^
+   |             ^^^^^^^^^^^^^^
 
-ERROR Charon failed to translate this code (10 errors)
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+error: Error during trait resolution: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+
+thread 'rustc' panicked at /rustc-dev/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_next_trait_solver/src/solve/normalizes_to.rs:596:87:
+index out of bounds: the len is 2 but the index is 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: Thread panicked when extracting item `test_crate::by_move::{closure#0}::AsyncFnImpl(FnMut)`.
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^^^
+
+error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
+  --> tests/ui/coroutines/async-closure-once.rs:20:13
+   |
+20 |     let f = async move |_| x;
+   |             ^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (15 errors)
