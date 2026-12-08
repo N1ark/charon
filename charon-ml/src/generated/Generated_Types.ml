@@ -1093,6 +1093,9 @@ and builtin_path_elem =
   | PeCoroutine of coroutine_kind
       (** A coroutine, i.e. a [#[coroutine]] closure, an [async] block or a
           [gen] block. *)
+  | PeByMoveCoroutine of coroutine_kind
+      (** The coroutine returned by an async closure called by value: it owns
+          the state of the closure instead of borrowing it. *)
   | PeUse  (** A [use] declaration. *)
   | PeAnonConst  (** An anonymous constant. *)
   | PePromotedConst  (** A constant that rustc promoted out of a body. *)

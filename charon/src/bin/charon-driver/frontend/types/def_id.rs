@@ -100,7 +100,6 @@ pub enum DefKind {
     AdtVariant,
     AdtField,
     Closure,
-    SyntheticCoroutineBody,
     Const(ConstKind),
     Static {
         /// Whether this is an anonymous static generated for a nested allocation.
@@ -148,8 +147,8 @@ impl<S> SInto<S, DefKind> for RDefKind {
             RDefKind::Static { nested, .. } => DefKind::Static { nested },
             RDefKind::Impl { of_trait: true } => DefKind::TraitImpl,
             RDefKind::Impl { of_trait: false } => DefKind::InherentImpl,
-            RDefKind::Closure => DefKind::Closure,
-            RDefKind::SyntheticCoroutineBody => DefKind::SyntheticCoroutineBody,
+            // The synthetic body of a by-move coroutine is just like the coroutine itself.
+            RDefKind::Closure | RDefKind::SyntheticCoroutineBody => DefKind::Closure,
             RDefKind::Macro(_) => DefKind::Macro,
             RDefKind::ExternCrate => DefKind::ExternCrate,
             RDefKind::Use => DefKind::Use,
@@ -1240,8 +1239,7 @@ impl DefId {
             | Mod { _extern: true }
             | GlobalAsm
             | TraitImpl
-            | InherentImpl
-            | SyntheticCoroutineBody => None,
+            | InherentImpl => None,
         }
     }
 

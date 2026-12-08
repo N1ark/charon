@@ -342,6 +342,14 @@ impl<'tcx> TranslateCtx<'tcx> {
                 };
                 Some(PathElem::Builtin(elem, disambiguator))
             }
+            DefPathItem::SyntheticCoroutineBody => {
+                let kind = self
+                    .tcx
+                    .coroutine_kind(def_id.derived_base().real_rust_def_id())
+                    .unwrap();
+                let elem = BuiltinPathElem::ByMoveCoroutine(translate_coroutine_kind(kind));
+                Some(PathElem::Builtin(elem, disambiguator))
+            }
             // Do nothing, functions in `extern` blocks are in the same namespace as the
             // block.
             DefPathItem::ForeignMod => None,

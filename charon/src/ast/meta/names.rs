@@ -62,6 +62,9 @@ pub enum BuiltinPathElem {
     Closure,
     /// A coroutine, i.e. a `#[coroutine]` closure, an `async` block or a `gen` block.
     Coroutine(CoroutineKind),
+    /// The coroutine returned by an async closure called by value: it owns the state of the
+    /// closure instead of borrowing it.
+    ByMoveCoroutine(CoroutineKind),
     /// A `use` declaration.
     Use,
     /// An anonymous constant.
@@ -382,6 +385,10 @@ impl BuiltinPathElem {
             BuiltinPathElem::Coroutine(CoroutineKind::Async) => "async",
             BuiltinPathElem::Coroutine(CoroutineKind::Gen) => "gen",
             BuiltinPathElem::Coroutine(CoroutineKind::AsyncGen) => "async_gen",
+            BuiltinPathElem::ByMoveCoroutine(CoroutineKind::Coroutine) => "by_move_coroutine",
+            BuiltinPathElem::ByMoveCoroutine(CoroutineKind::Async) => "by_move_async",
+            BuiltinPathElem::ByMoveCoroutine(CoroutineKind::Gen) => "by_move_gen",
+            BuiltinPathElem::ByMoveCoroutine(CoroutineKind::AsyncGen) => "by_move_async_gen",
             BuiltinPathElem::Use => "use",
             BuiltinPathElem::AnonConst => "const",
             BuiltinPathElem::PromotedConst => "promoted_const",

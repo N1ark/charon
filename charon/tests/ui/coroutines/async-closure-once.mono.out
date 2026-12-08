@@ -1,45 +1,460 @@
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:21:5
-   |
-21 |     call_once(f);
-   |     ^^^^^^^^^^^^
+# Final LLBC before serialization:
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:21:17
-   |
-21 |     call_once(f);
-   |                 ^
+// Full name: core::future::ResumeTy
+#[lang_item(ResumeTy)]
+pub opaque type ResumeTy
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:21:17
-   |
-21 |     call_once(f);
-   |                 ^
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed
+#[track_caller]
+#[lang_item(PanicAsyncFnResumed)]
+pub fn panic_const_async_fn_resumed() -> !
+= <opaque>
 
-error: Error during trait resolution: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:21:17
-   |
-21 |     call_once(f);
-   |                 ^
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed_panic
+#[track_caller]
+#[lang_item(PanicAsyncFnResumedPanic)]
+pub fn panic_const_async_fn_resumed_panic() -> !
+= <opaque>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:8:1
-   |
- 8 | / fn call_once<T, F: AsyncFnOnce(u8) -> T>(f: F) -> F::CallOnceFuture {
- 9 | |     f(0)
-10 | | }
-   | |_^
+// Full name: core::pin::Pin::<&'_ mut test_crate::by_move::{async}<'_>>
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin::<&'_ mut test_crate::by_move::{async}<'_>>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:20:13
-   |
-20 |     let f = async move |_| x;
-   |             ^^^^^^^^^^^^^^^^
+// Full name: core::pin::Pin::<&'_ mut test_crate::consume::{async}>
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin::<&'_ mut test_crate::consume::{async}>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (u8, &'!0.NamedAnon("__unerased_region_test_crate::by_move::{closure#0}::{closure#0}") u8)] vs [i32, std::future::ResumeTy, (), u8, (u8, u8)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure-once.rs:20:13
-   |
-20 |     let f = async move |_| x;
-   |             ^^^^^^^^^^^^^^
+// Full name: core::pin::Pin::<&'_ mut {by_move_async}>
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin::<&'_ mut {by_move_async}>
 
-ERROR Charon failed to translate this code (7 errors)
+// Full name: core::ptr::non_null::NonNull::<Context::<'_>>
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull::<Context::<'_>>
+
+// Full name: alloc::string::String
+#[lang_item(String)]
+pub opaque type String
+
+// Full name: core::task::poll::Poll::<String>
+#[lang_item(Poll)]
+pub enum Poll::<String> {
+    Ready { _0: String },
+    Pending,
+}
+
+// Full name: core::task::poll::Poll::<u8>
+#[lang_item(Poll)]
+pub enum Poll::<u8> {
+    Ready { _0: u8 },
+    Pending,
+}
+
+// Full name: core::task::wake::Context::<'_>
+#[lang_item(Context)]
+pub opaque type Context::<'_>
+
+struct () {}
+
+// Full name: alloc::string::String::{impl Destruct for String}::drop_glue
+unsafe fn impl_Destruct_for_String::drop_glue<'_0>(_1: &'_0 mut String)
+= <opaque>
+
+struct (_,)::<u8> {
+    _0: u8,
+}
+
+// Full name: test_crate::by_move::{by_move_async}
+enum {by_move_async} {
+    Unresumed { _0: u8, _1: u8 },
+    Returned { _0: u8, _1: u8 },
+    Panicked { _0: u8, _1: u8 },
+}
+
+// Full name: test_crate::by_move::{impl Future for {by_move_async}}::poll
+fn impl_Future_for_by_move_async::poll<'_0, '_1, '_2>(_1: Pin::<&'_ mut {by_move_async}>, _2: &'_1 mut Context::<'_>) -> Poll::<u8>
+{
+    let mut _0: Poll::<u8>; // return
+    let mut _1: Pin::<&'_ mut {by_move_async}>; // arg #1
+    let mut _2: &'1 mut Context::<'_>; // arg #2
+    let mut _: u8; // local
+    let mut _4: u8; // anonymous local
+    let mut _5: &'3 mut {by_move_async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _7: NonNull::<Context::<'_>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_task_context)
+    storage_live(_7)
+    _7 = transmute<NonNull::<Context::<'_>>>(move _2)
+    _task_context = ResumeTy { 0: move _7 }
+    _5 = read _1.0
+    match (*_5) {
+        {by_move_async}::Unresumed => {
+        },
+        {by_move_async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    storage_live(_)
+    _ = copy ((*_5) as variant {by_move_async}::Unresumed)._0
+    _4 = copy ((*_5) as variant {by_move_async}::Unresumed)._1
+    storage_dead(_)
+    _0 = Poll::<u8>::Ready { _0: move _4 }
+    @discriminant((*_5)) = 1
+    storage_dead(_7)
+    storage_dead(_task_context)
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::by_move::{by_move_async}::{impl Destruct for {by_move_async}}::drop_glue
+unsafe fn impl_Destruct_for_by_move_async::drop_glue<'_0>(_1: &'_0 mut {by_move_async})
+{
+    let mut _0: (); // return
+    let mut _1: &'1 mut {by_move_async}; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+}
+
+enum test_crate::consume::{async} {
+    Unresumed { _0: u8, _1: String },
+    Returned { _0: u8, _1: String },
+    Panicked { _0: u8, _1: String },
+}
+
+struct test_crate::consume::{closure} {
+    _0: String,
+}
+
+// Full name: test_crate::consume::{impl AsyncFnOnce<(u8,)> for test_crate::consume::{closure}}::async_call_once
+extern "rust-call" fn {impl AsyncFnOnce<(u8,)> for test_crate::consume::{closure}}::async_call_once(_1: test_crate::consume::{closure}, tupled_args: (u8,)) -> test_crate::consume::{async}
+{
+    let mut _0: test_crate::consume::{async}; // return
+    let mut _1: test_crate::consume::{closure}; // arg #1
+    let mut tupled_args: (u8,); // arg #2
+    let _: u8; // local
+
+    storage_live(_0)
+    storage_live(_)
+    _ = noretag move tupled_args._0
+    _0 = test_crate::consume::{async}::Unresumed { _0: copy _, _1: move _1._0 }
+    storage_dead(_)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::call_once::<String, test_crate::consume::{closure}>
+fn call_once::<String, test_crate::consume::{closure}>(f: test_crate::consume::{closure}) -> test_crate::consume::{async}
+{
+    let mut _0: test_crate::consume::{async}; // return
+    let f: test_crate::consume::{closure}; // arg #1
+    let mut _2: test_crate::consume::{closure}; // anonymous local
+    let mut _3: (u8,); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move f
+    storage_live(_3)
+    _3 = (const 0u8,)
+    _0 = {impl AsyncFnOnce<(u8,)> for test_crate::consume::{closure}}::async_call_once(move _2, move _3)
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+struct test_crate::by_move::{closure} {
+    _0: u8,
+}
+
+// Full name: test_crate::by_move::{impl AsyncFnOnce<(u8,)> for test_crate::by_move::{closure}}::async_call_once
+extern "rust-call" fn {impl AsyncFnOnce<(u8,)> for test_crate::by_move::{closure}}::async_call_once(_1: test_crate::by_move::{closure}, tupled_args: (u8,)) -> {by_move_async}
+{
+    let mut _0: {by_move_async}; // return
+    let mut _1: test_crate::by_move::{closure}; // arg #1
+    let mut tupled_args: (u8,); // arg #2
+    let _3: u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = noretag move tupled_args._0
+    _0 = {by_move_async}::Unresumed { _0: move _3, _1: move _1._0 }
+    storage_dead(_3)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::call_once::<u8, test_crate::by_move::{closure}>
+fn call_once::<u8, test_crate::by_move::{closure}>(f: test_crate::by_move::{closure}) -> {by_move_async}
+{
+    let mut _0: {by_move_async}; // return
+    let f: test_crate::by_move::{closure}; // arg #1
+    let mut _2: test_crate::by_move::{closure}; // anonymous local
+    let mut _3: (u8,); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move f
+    storage_live(_3)
+    _3 = (const 0u8,)
+    _0 = {impl AsyncFnOnce<(u8,)> for test_crate::by_move::{closure}}::async_call_once(move _2, move _3)
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::consume::{async}::{impl Destruct for test_crate::consume::{async}}::drop_glue
+unsafe fn impl_Destruct_for_async::drop_glue<'_0>(_1: &'_0 mut test_crate::consume::{async})
+{
+    let mut _0: (); // return
+    let mut _1: &'1 mut test_crate::consume::{async}; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+    drop[impl_Destruct_for_String::drop_glue<'2>] ((*_1) as variant test_crate::consume::{async}::Unresumed)._1
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::consume
+fn consume(s: String)
+{
+    let mut _0: (); // return
+    let s: String; // arg #1
+    let _2: test_crate::consume::{async}; // anonymous local
+    let mut _3: test_crate::consume::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = test_crate::consume::{closure} { _0: move s }
+    _2 = call_once::<String, test_crate::consume::{closure}>(move _3)
+    ↳⚡ storage_dead(s)
+        unwind_continue
+    storage_dead(_3)
+    drop[impl_Destruct_for_async::drop_glue<'0>] _2
+    ↳⚡ storage_dead(s)
+        unwind_continue
+    storage_dead(_2)
+    _0 = ()
+    storage_dead(s)
+    return
+}
+
+// Full name: test_crate::consume::{impl Future for test_crate::consume::{async}}::poll
+fn {impl Future for test_crate::consume::{async}}::poll<'_0, '_1, '_2>(_1: Pin::<&'_ mut test_crate::consume::{async}>, _2: &'_1 mut Context::<'_>) -> Poll::<String>
+{
+    let mut _0: Poll::<String>; // return
+    let mut _1: Pin::<&'_ mut test_crate::consume::{async}>; // arg #1
+    let mut _2: &'1 mut Context::<'_>; // arg #2
+    let mut _: u8; // local
+    let mut _4: String; // anonymous local
+    let mut _5: &'3 mut test_crate::consume::{async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _7: NonNull::<Context::<'_>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_task_context)
+    storage_live(_7)
+    _7 = transmute<NonNull::<Context::<'_>>>(move _2)
+    _task_context = ResumeTy { 0: move _7 }
+    _5 = read _1.0
+    match (*_5) {
+        test_crate::consume::{async}::Unresumed => {
+        },
+        test_crate::consume::{async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        test_crate::consume::{async}::Panicked => {
+            loop {
+                assert(const false == true) (resumed_after_panic) else panic(panic_const_async_fn_resumed_panic())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+    }
+    storage_live(_)
+    _ = copy ((*_5) as variant test_crate::consume::{async}::Unresumed)._0
+    _4 = move ((*_5) as variant test_crate::consume::{async}::Unresumed)._1
+    storage_dead(_)
+    _0 = Poll::<String>::Ready { _0: move _4 }
+    @discriminant((*_5)) = 1
+    storage_dead(_7)
+    storage_dead(_task_context)
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::by_move
+fn by_move(x: u8)
+{
+    let mut _0: (); // return
+    let x: u8; // arg #1
+    let f: test_crate::by_move::{closure}; // local
+    let _3: {by_move_async}; // anonymous local
+    let mut _4: test_crate::by_move::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(f)
+    f = test_crate::by_move::{closure} { _0: copy x }
+    storage_live(_3)
+    storage_live(_4)
+    _4 = copy f
+    _3 = call_once::<u8, test_crate::by_move::{closure}>(move _4)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_4)
+    drop[impl_Destruct_for_by_move_async::drop_glue<'0>] _3
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    _0 = ()
+    storage_dead(f)
+    storage_dead(x)
+    return
+}
+
+enum test_crate::by_move::{async}<'_0> {
+    Unresumed { _0: u8, _1: &'_0 u8 },
+    Returned { _0: u8, _1: &'_0 u8 },
+    Panicked { _0: u8, _1: &'_0 u8 },
+}
+
+// Full name: test_crate::by_move::{impl AsyncFn<(u8,)> for test_crate::by_move::{closure}}::async_call
+extern "rust-call" fn async_call<'_0>(_1: &'_0 test_crate::by_move::{closure}, tupled_args: (u8,)) -> test_crate::by_move::{async}<'_0>
+{
+    let mut _0: test_crate::by_move::{async}<'1>; // return
+    let mut _1: &'3 test_crate::by_move::{closure}; // arg #1
+    let mut tupled_args: (u8,); // arg #2
+    let _: u8; // local
+    let mut _4: &'5 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_)
+    _ = noretag move tupled_args._0
+    storage_live(_4)
+    _4 = &(*_1)._0
+    _0 = test_crate::by_move::{async}::Unresumed { _0: copy _, _1: move _4 }
+    storage_dead(_4)
+    storage_dead(_)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::by_move::{impl Future for test_crate::by_move::{async}<'_0>}::poll
+fn {impl Future for test_crate::by_move::{async}<'_0>}::poll<'_0, '_1, '_2, '_3>(_1: Pin::<&'_ mut test_crate::by_move::{async}<'_>>, _2: &'_2 mut Context::<'_>) -> Poll::<u8>
+{
+    let mut _0: Poll::<u8>; // return
+    let mut _1: Pin::<&'_ mut test_crate::by_move::{async}<'_>>; // arg #1
+    let mut _2: &'1 mut Context::<'_>; // arg #2
+    let mut _: u8; // local
+    let mut _4: u8; // anonymous local
+    let mut _5: &'6 mut test_crate::by_move::{async}<'_0>; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _7: NonNull::<Context::<'_>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_task_context)
+    storage_live(_7)
+    _7 = transmute<NonNull::<Context::<'_>>>(move _2)
+    _task_context = ResumeTy { 0: move _7 }
+    _5 = read _1.0
+    match (*_5) {
+        test_crate::by_move::{async}::Unresumed => {
+        },
+        test_crate::by_move::{async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    storage_live(_)
+    _ = copy ((*_5) as variant test_crate::by_move::{async}::Unresumed)._0
+    _4 = copy (*((*_5) as variant test_crate::by_move::{async}::Unresumed)._1)
+    storage_dead(_)
+    _0 = Poll::<u8>::Ready { _0: move _4 }
+    @discriminant((*_5)) = 1
+    storage_dead(_7)
+    storage_dead(_task_context)
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+
+

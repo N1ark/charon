@@ -1,4 +1,3 @@
-//@ known-failure
 //@ charon-args=--mir elaborated
 #![feature(async_fn_traits)]
 use std::ops::AsyncFnMut;
