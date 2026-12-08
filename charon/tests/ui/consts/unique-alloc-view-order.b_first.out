@@ -1,0 +1,15 @@
+# Final LLBC before serialization:
+
+struct () {}
+
+// Full name: test_crate::{promoted_const}
+static mut {promoted_const}: [i32; 2usize] = [129408i32, 10024i32]
+
+// Full name: test_crate::A
+pub static mut A: &'static mut [char; 2usize] = cast<&'_ mut [char; 2usize]>(&raw mut {promoted_const})
+
+// Full name: test_crate::B
+pub static B: &'static [i32; 2usize] = &{promoted_const}
+
+
+
