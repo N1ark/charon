@@ -248,8 +248,7 @@ impl Future for test_crate::lending::{closure}::{by_move_async} {
     vtable: lazy
 }
 
-// Full name: test_crate::call
-fn call<'_0, F>(f: &'_0 F) -> TraitClause1::ImpliedClause1::CallRefFuture<'_0>
+fn test_crate::call<'_0, F>(f: &'_0 F) -> TraitClause1::ImpliedClause1::CallRefFuture<'_0>
 where
     TraitClause0: (F: Sized),
     TraitClause1: (F: AsyncFn<()>),
@@ -480,7 +479,7 @@ fn lending(x: u8)
     storage_live(_5)
     _5 = &f
     _4 = &(*_5)
-    _3 = call<'8, test_crate::lending::{closure}>[{built_in impl Sized for test_crate::lending::{closure}}, {impl AsyncFn<()> for test_crate::lending::{closure}}](move _4)
+    _3 = test_crate::call<'8, test_crate::lending::{closure}>[{built_in impl Sized for test_crate::lending::{closure}}, {impl AsyncFn<()> for test_crate::lending::{closure}}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
@@ -718,7 +717,7 @@ fn copies_ref<'_0>(x: &'_0 u8)
     storage_live(_6)
     _6 = &f
     _5 = &(*_6)
-    _4 = call<'122, test_crate::copies_ref::{closure}<'69, '70, '71>>[{built_in impl Sized for test_crate::copies_ref::{closure}<'69, '70, '71>}, {impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}<'69, '70, '71>](move _5)
+    _4 = test_crate::call<'122, test_crate::copies_ref::{closure}<'69, '70, '71>>[{built_in impl Sized for test_crate::copies_ref::{closure}<'69, '70, '71>}, {impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}<'69, '70, '71>](move _5)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_5)

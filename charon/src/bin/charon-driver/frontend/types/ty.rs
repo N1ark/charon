@@ -34,6 +34,7 @@ impl<'tcx> Ty<'tcx> {
     pub fn callable_item(&self) -> Option<&ItemRef<'tcx>> {
         match self.kind() {
             TyKind::Closure(closure) => Some(&closure.item),
+            TyKind::CoroutineClosure(closure) => Some(&closure.item),
             TyKind::FnDef(fn_def) => Some(&fn_def.item),
             TyKind::FnPtr(fn_ptr) => Some(&fn_ptr.item),
             _ => None,

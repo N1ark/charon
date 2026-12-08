@@ -1,4 +1,3 @@
-//@ known-failure
 //@ charon-args=--mir elaborated
 use std::future::Future;
 

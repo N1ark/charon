@@ -2283,6 +2283,9 @@ and async_closure_info_of_json (ctx : of_json_ctx) (js : json) :
           ("async_fn_once_impl", async_fn_once_impl);
           ("async_fn_mut_impl", async_fn_mut_impl);
           ("async_fn_impl", async_fn_impl);
+          ("fn_once_impl", fn_once_impl);
+          ("fn_mut_impl", fn_mut_impl);
+          ("fn_impl", fn_impl);
           ("signature", signature);
         ] ->
         let* kind = closure_kind_of_json ctx kind in
@@ -2300,6 +2303,19 @@ and async_closure_info_of_json (ctx : of_json_ctx) (js : json) :
             (region_binder_of_json trait_impl_ref_of_json)
             ctx async_fn_impl
         in
+        let* fn_once_impl =
+          region_binder_of_json trait_impl_ref_of_json ctx fn_once_impl
+        in
+        let* fn_mut_impl =
+          option_of_json
+            (region_binder_of_json trait_impl_ref_of_json)
+            ctx fn_mut_impl
+        in
+        let* fn_impl =
+          option_of_json
+            (region_binder_of_json trait_impl_ref_of_json)
+            ctx fn_impl
+        in
         let* signature = region_binder_of_json fun_sig_of_json ctx signature in
         Ok
           ({
@@ -2308,6 +2324,9 @@ and async_closure_info_of_json (ctx : of_json_ctx) (js : json) :
              async_fn_once_impl;
              async_fn_mut_impl;
              async_fn_impl;
+             fn_once_impl;
+             fn_mut_impl;
+             fn_impl;
              signature;
            }
             : async_closure_info)

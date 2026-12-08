@@ -1954,6 +1954,19 @@ and async_closure_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
          (region_binder_of_postcard trait_impl_ref_of_postcard)
          ctx st
      in
+     let* fn_once_impl =
+       region_binder_of_postcard trait_impl_ref_of_postcard ctx st
+     in
+     let* fn_mut_impl =
+       option_of_postcard
+         (region_binder_of_postcard trait_impl_ref_of_postcard)
+         ctx st
+     in
+     let* fn_impl =
+       option_of_postcard
+         (region_binder_of_postcard trait_impl_ref_of_postcard)
+         ctx st
+     in
      let* signature = region_binder_of_postcard fun_sig_of_postcard ctx st in
      Ok
        ({
@@ -1962,6 +1975,9 @@ and async_closure_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
           async_fn_once_impl;
           async_fn_mut_impl;
           async_fn_impl;
+          fn_once_impl;
+          fn_mut_impl;
+          fn_impl;
           signature;
         }
          : async_closure_info))

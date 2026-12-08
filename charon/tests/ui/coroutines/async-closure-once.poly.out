@@ -200,8 +200,7 @@ unsafe fn impl_Destruct_for_by_move_async::drop_glue<'_0>(_1: &'_0 mut {by_move_
     }
 }
 
-// Full name: test_crate::call_once
-fn call_once<T, F>(f: F) -> TraitClause2::CallOnceFuture
+fn test_crate::call_once<T, F>(f: F) -> TraitClause2::CallOnceFuture
 where
     TraitClause0: (T: Sized),
     TraitClause1: (F: Sized),
@@ -374,7 +373,7 @@ fn consume(s: String)
     storage_live(_2)
     storage_live(_3)
     _3 = test_crate::consume::{closure} { _0: move s }
-    _2 = call_once<String, test_crate::consume::{closure}>[{built_in impl Sized for String}, {built_in impl Sized for test_crate::consume::{closure}}, {impl AsyncFnOnce<(u8,)> for test_crate::consume::{closure}}](move _3)
+    _2 = test_crate::call_once<String, test_crate::consume::{closure}>[{built_in impl Sized for String}, {built_in impl Sized for test_crate::consume::{closure}}, {impl AsyncFnOnce<(u8,)> for test_crate::consume::{closure}}](move _3)
     ↳⚡ storage_dead(s)
         unwind_continue
     storage_dead(_3)
@@ -438,7 +437,7 @@ fn by_move(x: u8)
     storage_live(_3)
     storage_live(_4)
     _4 = copy f
-    _3 = call_once<u8, test_crate::by_move::{closure}>[{built_in impl Sized for u8}, {built_in impl Sized for test_crate::by_move::{closure}}, {impl AsyncFnOnce<(u8,)> for test_crate::by_move::{closure}}](move _4)
+    _3 = test_crate::call_once<u8, test_crate::by_move::{closure}>[{built_in impl Sized for u8}, {built_in impl Sized for test_crate::by_move::{closure}}, {impl AsyncFnOnce<(u8,)> for test_crate::by_move::{closure}}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)

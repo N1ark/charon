@@ -340,7 +340,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         def: &front::FullDef<'tcx>,
     ) -> Result<AsyncClosureInfo, Error> {
         use ClosureKind::*;
-        use front::DerivedItemKind::AsyncFnImpl;
+        use front::DerivedItemKind::{AsyncFnImpl, FnImpl};
         let closure = def.kind().as_coroutine_closure().unwrap();
         let kind = translate_closure_kind(closure.kind());
 
@@ -365,6 +365,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         } else {
             None
         };
+        let fn_once_impl =
+            self.translate_async_closure_bound_impl_ref(span, def, FnImpl(FnOnce.into()))?;
+        let fn_mut_impl = if matches!(kind, FnMut | Fn) && !closure.has_self_borrows() {
+            Some(self.translate_async_closure_bound_impl_ref(span, def, FnImpl(FnMut.into()))?)
+        } else {
+            None
+        };
+        let fn_impl = if matches!(kind, Fn) && !closure.has_self_borrows() {
+            Some(self.translate_async_closure_bound_impl_ref(span, def, FnImpl(Fn.into()))?)
+        } else {
+            None
+        };
         let signature = self.translate_poly_fun_sig(span, closure.sig())?;
         Ok(AsyncClosureInfo {
             kind,
@@ -372,6 +384,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             async_fn_once_impl,
             async_fn_mut_impl,
             async_fn_impl,
+            fn_once_impl,
+            fn_mut_impl,
+            fn_impl,
             signature,
         })
     }
@@ -426,6 +441,28 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<Body, Error> {
         let base = method_def.this().derived_base(self.frontend_state());
         let def = &self.frontend_def(&base)?;
+        if let front::FullDefKind::CoroutineClosure(closure) = def.kind() {
+            // Rustc implements these with a shim that returns the by-move coroutine, except for
+            // the `FnOnce` impl of a `FnOnce` closure, which is the closure body.
+            let source_kind = translate_closure_kind(closure.kind());
+            let mut body =
+                if let (ClosureKind::FnOnce, ClosureKind::FnOnce) = (target_kind, source_kind) {
+                    self.translate_def_body(span, def)
+                } else {
+                    let method = method_def.kind().as_assoc_fn().unwrap();
+                    let Some(body) = method.shim_body(self.frontend_state()) else {
+                        raise_error!(self, span, "missing shim for async closure");
+                    };
+                    self.translate_body(span, body, &def.source_text(self.tcx))
+                };
+            if let Some(body) = body.as_unstructured_mut() {
+                // The `FnMut` shim takes `&self` instead of `&mut self`. That's fine because it
+                // only copies shared references out of it.
+                body.locals.locals[LocalId::new(1)].ty = signature.inputs[0].clone();
+            }
+            tuple_closure_args(span, &mut body, &signature.inputs[1]);
+            return Ok(body);
+        }
         let callable = Callable::from_def(def).unwrap();
         match callable.kind() {
             CallableKind::Closure(source_kind) => self.translate_closure_method_body(
