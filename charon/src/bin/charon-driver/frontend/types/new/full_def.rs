@@ -1846,10 +1846,16 @@ where
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
             })
         }
-        RDefKind::Closure { .. } if let Some(kind) = tcx.coroutine_kind(def_id) => {
+        RDefKind::Closure { .. } | RDefKind::SyntheticCoroutineBody
+            if let Some(kind) = tcx.coroutine_kind(def_id) =>
+        {
             let coroutine = args_or_default.as_coroutine();
+            // The type of a synthetic by-move body refers to the original coroutine.
+            let ty::Coroutine(coroutine_def_id, _) = *type_of_self().kind() else {
+                unreachable!()
+            };
             FullDefKind::Coroutine(Coroutine {
-                self_ty: ty::Ty::new_coroutine(tcx, def_id, args_or_default),
+                self_ty: ty::Ty::new_coroutine(tcx, coroutine_def_id, args_or_default),
                 kind,
                 resume_ty: coroutine.resume_ty(),
                 param_env,

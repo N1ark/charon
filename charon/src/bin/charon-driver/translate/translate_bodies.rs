@@ -1532,9 +1532,9 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                         Ok(Rvalue::Aggregate(akind, operands_t))
                     }
                     mir::AggregateKind::Coroutine(def_id, generics) => {
-                        let item =
-                            front::translate_item_ref(&self.frontend_state, *def_id, *generics);
-                        let tref = self.translate_type_decl_ref(span, &item)?;
+                        let coroutine =
+                            front::CoroutineTy::sfrom(&self.frontend_state, *def_id, *generics);
+                        let tref = self.translate_type_decl_ref(span, &coroutine.item)?;
                         // A new coroutine is in its first state, whose only fields are the upvars.
                         let akind = AggregateKind::Adt(tref, Some(VariantId::ZERO), None);
                         Ok(Rvalue::Aggregate(akind, operands_t))

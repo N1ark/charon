@@ -181,9 +181,9 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TyKind<'tcx>> for ty::TyKind<'tcx>
                 binder: resolve_for_dyn(s, preds, |_, _| ()),
                 region: region.sinto(s),
             }),
-            Self::Coroutine(def_id, generics) => TyKind::Coroutine(CoroutineTy {
-                item: translate_item_ref(s, *def_id, *generics),
-            }),
+            Self::Coroutine(def_id, generics) => {
+                TyKind::Coroutine(CoroutineTy::sfrom(s, *def_id, *generics))
+            }
             Self::Never => TyKind::Never,
             Self::Alias(_, alias_ty) => Alias::from(s, alias_ty),
             Self::Param(param) => TyKind::Param(param.sinto(s)),
@@ -342,6 +342,35 @@ impl<'tcx> DynTraitTy<'tcx> {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CoroutineTy<'tcx> {
     pub item: ItemRef<'tcx>,
+}
+
+impl<'tcx> CoroutineTy<'tcx> {
+    pub fn sfrom<S>(s: &S, def_id: RDefId, args: ty::GenericArgs<'tcx>) -> Self
+    where
+        S: UnderOwnerState<'tcx>,
+    {
+        let tcx = s.base().tcx;
+        // The coroutine of an async closure has two versions: the one that borrows the state of
+        // the closure, and the one that owns it, returned when calling the closure by value. They
+        // share a `DefId` but not their kind; the latter has its own synthetic body, which we
+        // use as its item.
+        let kind_ty = args.as_coroutine().kind_ty();
+        let def_id = if !kind_ty.is_unit()
+            && let ty::Coroutine(_, identity_args) = *tcx
+                .type_of(def_id)
+                .instantiate_identity()
+                .skip_normalization()
+                .kind()
+            && identity_args.as_coroutine().kind_ty() != kind_ty
+        {
+            tcx.coroutine_by_move_body_def_id(def_id)
+        } else {
+            def_id
+        };
+        CoroutineTy {
+            item: translate_item_ref(s, def_id, args),
+        }
+    }
 }
 
 /// Reflects [`ty::UserSelfTy`]

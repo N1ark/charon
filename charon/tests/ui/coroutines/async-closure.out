@@ -1,127 +1,737 @@
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^^^
+# Final LLBC before serialization:
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::task::wake::Context
+#[lang_item(Context)]
+pub opaque type Context<mut 'a>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::task::poll::Poll
+#[lang_item(Poll)]
+pub enum Poll<T>
+where
+    TraitClause0: (T: Sized),
+{
+    Ready { _0: T },
+    Pending,
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::pin::Pin
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin<Ptr>
+where
+    TraitClause0: (Ptr: Sized),
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::future::future::Future
+#[lang_item(Future)]
+pub trait Future<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Output: Sized)
+    type Output
+    fn poll<'_0_1, '_1_1, '_2_1, Outlives0: (Self: '_0_1), Outlives1: ('_2_1: '_1_1)>;
+    vtable: core::future::future::Future::{vtable}<Self::Output>
+}
 
-error: Error during trait resolution: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+// Full name: core::future::ResumeTy
+#[lang_item(ResumeTy)]
+pub opaque type ResumeTy
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^^^^
+// Full name: core::marker::Tuple
+#[fundamental]
+#[lang_item(Tuple)]
+pub trait Tuple<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+// Full name: core::ops::async_function::AsyncFnOnce
+#[lang_item(AsyncFnOnce)]
+pub trait AsyncFnOnce<Self, Args>
+where
+    TypeConstraint0: Self::ImpliedClause4::Output = Self::Output,
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Args: Sized)
+    proof ImpliedClause2: (Args: Tuple)
+    proof ImpliedClause3: (Self::CallOnceFuture: Sized)
+    proof ImpliedClause4: (Self::CallOnceFuture: Future)
+    proof ImpliedClause5: (Self::Output: Sized)
+    type CallOnceFuture
+    type Output
+    fn async_call_once;
+    vtable: core::ops::async_function::AsyncFnOnce::{vtable}<Args, Self::CallOnceFuture, Self::Output>
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+// Full name: core::ops::async_function::AsyncFnMut
+#[lang_item(AsyncFnMut)]
+pub trait AsyncFnMut<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: AsyncFnOnce<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    type CallRefFuture<'a>
+    where
+        Outlives0: (Self: 'a),
+        TypeConstraint0: Self::CallRefFuture<'_>::ImpliedClause1::Output = Self::ImpliedClause1::Output,
+        proof ImpliedClause0: (Self::CallRefFuture<'a>: Sized),
+        proof ImpliedClause1: (Self::CallRefFuture<'a>: Future);
+    fn async_call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+// Full name: core::ops::async_function::AsyncFn
+#[lang_item(AsyncFn)]
+pub trait AsyncFn<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: AsyncFnMut<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    fn async_call<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed
+#[track_caller]
+#[lang_item(PanicAsyncFnResumed)]
+pub fn panic_const_async_fn_resumed() -> !
+= <opaque>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'{erased} u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+struct () {}
 
-error: Error during trait resolution: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'{erased} u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+enum test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3> {
+    Unresumed { _0: &'_3 u8 },
+    Returned { _0: &'_3 u8 },
+    Panicked { _0: &'_3 u8 },
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^^^
+// Full name: test_crate::copies_ref::{closure}::{impl Future for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}::poll
+fn {impl Future for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}::poll<'_0, '_1, '_2, '_3, '_4, '_5, '_6>(_1: Pin<&'_4 mut test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>>[{built_in impl Sized for &'_4 mut test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}], _2: &'_5 mut Context<'_6>) -> Poll<u8>[{built_in impl Sized for u8}]
+where
+    Outlives0: ('_0: '_4),
+    Outlives1: ('_1: '_4),
+    Outlives2: ('_2: '_4),
+    Outlives3: ('_3: '_4),
+    Outlives4: ('_6: '_5),
+{
+    let mut _0: Poll<u8>[{built_in impl Sized for u8}]; // return
+    let mut _1: Pin<&'24 mut test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>>[{built_in impl Sized for &'24 mut test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}]; // arg #1
+    let mut _2: &'31 mut Context<'32>; // arg #2
+    let mut _3: u8; // anonymous local
+    let mut _4: &'35 mut test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'37>>; // anonymous local
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::lending::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:12:13
-   |
-12 |     let f = async move || x;
-   |             ^^^^^^^^^^^^^
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'38>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        test_crate::copies_ref::{closure}::{by_move_async}::Unresumed => {
+        },
+        test_crate::copies_ref::{closure}::{by_move_async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = copy (*((*_4) as variant test_crate::copies_ref::{closure}::{by_move_async}::Unresumed)._0)
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}") u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^^^^
+// Full name: test_crate::copies_ref::{closure}::{impl Future for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}
+impl<'_0, '_1, '_2, '_3> Future for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3> {
+    proof ImpliedClause0: (test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>: MetaSized) = {built_in impl MetaSized for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}
+    proof ImpliedClause1: (u8: Sized) = {built_in impl Sized for u8}
+    type Output = u8
+    fn poll<'_0_1, '_1_1, '_2_1> = {impl Future for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}::poll<'_0, '_1, '_2, '_3, '_0_1, '_1_1, '_2_1>
+    vtable: lazy
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'{erased} u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+enum test_crate::lending::{closure}::{by_move_async} {
+    Unresumed { _0: u8 },
+    Returned { _0: u8 },
+    Panicked { _0: u8 },
+}
 
-error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), u8, (&'!0.NamedAnon("__unerased_region_test_crate::copies_ref::{closure#0}::{closure#0}") u8,)] vs [i32, std::future::ResumeTy, (), u8, (&'{erased} u8,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
-  --> tests/ui/coroutines/async-closure.rs:18:13
-   |
-18 |     let f = async || *x;
-   |             ^^^^^^^^
+// Full name: test_crate::lending::{closure}::{impl Future for test_crate::lending::{closure}::{by_move_async}}::poll
+fn {impl Future for test_crate::lending::{closure}::{by_move_async}}::poll<'_0, '_1, '_2>(_1: Pin<&'_0 mut test_crate::lending::{closure}::{by_move_async}>[{built_in impl Sized for &'_0 mut test_crate::lending::{closure}::{by_move_async}}], _2: &'_1 mut Context<'_2>) -> Poll<u8>[{built_in impl Sized for u8}]
+where
+    Outlives0: ('_2: '_1),
+{
+    let mut _0: Poll<u8>[{built_in impl Sized for u8}]; // return
+    let mut _1: Pin<&'8 mut test_crate::lending::{closure}::{by_move_async}>[{built_in impl Sized for &'8 mut test_crate::lending::{closure}::{by_move_async}}]; // arg #1
+    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _3: u8; // anonymous local
+    let mut _4: &'17 mut test_crate::lending::{closure}::{by_move_async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'19>>; // anonymous local
 
-ERROR Charon failed to translate this code (21 errors)
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'20>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        test_crate::lending::{closure}::{by_move_async}::Unresumed => {
+        },
+        test_crate::lending::{closure}::{by_move_async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = copy ((*_4) as variant test_crate::lending::{closure}::{by_move_async}::Unresumed)._0
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::lending::{closure}::{impl Future for test_crate::lending::{closure}::{by_move_async}}
+impl Future for test_crate::lending::{closure}::{by_move_async} {
+    proof ImpliedClause0: (test_crate::lending::{closure}::{by_move_async}: MetaSized) = {built_in impl MetaSized for test_crate::lending::{closure}::{by_move_async}}
+    proof ImpliedClause1: (u8: Sized) = {built_in impl Sized for u8}
+    type Output = u8
+    fn poll<'_0_1, '_1_1, '_2_1> = {impl Future for test_crate::lending::{closure}::{by_move_async}}::poll<'_0_1, '_1_1, '_2_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::call
+fn call<'_0, F>(f: &'_0 F) -> TraitClause1::ImpliedClause1::CallRefFuture<'_0>
+where
+    TraitClause0: (F: Sized),
+    TraitClause1: (F: AsyncFn<()>),
+    Outlives0: (F: '_0),
+    TypeConstraint0: TraitClause1::ImpliedClause1::ImpliedClause1::Output = u8,
+{
+    let mut _0: TraitClause1::ImpliedClause1::CallRefFuture<'1>; // return
+    let f: &'3 F; // arg #1
+    let mut _2: &'4 F; // anonymous local
+    let mut _3: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*f)
+    storage_live(_3)
+    _3 = ()
+    _0 = TraitClause1::async_call<'6>(move _2, move _3)
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+enum test_crate::lending::{closure}::{async}<'_0> {
+    Unresumed { _0: &'_0 u8 },
+    Returned { _0: &'_0 u8 },
+    Panicked { _0: &'_0 u8 },
+}
+
+// Full name: test_crate::lending::{closure}::{async}::{impl Destruct for test_crate::lending::{closure}::{async}<'_0>}::drop_glue
+unsafe fn {impl Destruct for test_crate::lending::{closure}::{async}<'_0>}::drop_glue<'_0, '_1>(_1: &'_1 mut test_crate::lending::{closure}::{async}<'_0>)
+where
+    Outlives0: ('_0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'2 mut test_crate::lending::{closure}::{async}<'_0>; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+}
+
+struct test_crate::lending::{closure} {
+    _0: u8,
+}
+
+// Full name: test_crate::lending::{closure}::{impl Future for test_crate::lending::{closure}::{async}<'_0>}::poll
+fn {impl Future for test_crate::lending::{closure}::{async}<'_0>}::poll<'_0, '_1, '_2, '_3>(_1: Pin<&'_1 mut test_crate::lending::{closure}::{async}<'_0>>[{built_in impl Sized for &'_1 mut test_crate::lending::{closure}::{async}<'_0>}], _2: &'_2 mut Context<'_3>) -> Poll<u8>[{built_in impl Sized for u8}]
+where
+    Outlives0: ('_0: '_1),
+    Outlives1: ('_3: '_2),
+{
+    let mut _0: Poll<u8>[{built_in impl Sized for u8}]; // return
+    let mut _1: Pin<&'12 mut test_crate::lending::{closure}::{async}<'_0>>[{built_in impl Sized for &'12 mut test_crate::lending::{closure}::{async}<'_0>}]; // arg #1
+    let mut _2: &'19 mut Context<'20>; // arg #2
+    let mut _3: u8; // anonymous local
+    let mut _4: &'23 mut test_crate::lending::{closure}::{async}<'_0>; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'25>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'26>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        test_crate::lending::{closure}::{async}::Unresumed => {
+        },
+        test_crate::lending::{closure}::{async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = copy (*((*_4) as variant test_crate::lending::{closure}::{async}::Unresumed)._0)
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::lending::{closure}::{impl Future for test_crate::lending::{closure}::{async}<'_0>}
+impl<'_0> Future for test_crate::lending::{closure}::{async}<'_0> {
+    proof ImpliedClause0: (test_crate::lending::{closure}::{async}<'_0>: MetaSized) = {built_in impl MetaSized for test_crate::lending::{closure}::{async}<'_0>}
+    proof ImpliedClause1: (u8: Sized) = {built_in impl Sized for u8}
+    type Output = u8
+    fn poll<'_0_1, '_1_1, '_2_1> = {impl Future for test_crate::lending::{closure}::{async}<'_0>}::poll<'_0, '_0_1, '_1_1, '_2_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::lending::{impl AsyncFnOnce<()> for test_crate::lending::{closure}}::async_call_once
+extern "rust-call" fn {impl AsyncFnOnce<()> for test_crate::lending::{closure}}::async_call_once(_1: test_crate::lending::{closure}, tupled_args: ()) -> test_crate::lending::{closure}::{by_move_async}
+{
+    let mut _0: test_crate::lending::{closure}::{by_move_async}; // return
+    let mut _1: test_crate::lending::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = test_crate::lending::{closure}::{by_move_async}::Unresumed { _0: move _1._0 }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::lending::{impl AsyncFnOnce<()> for test_crate::lending::{closure}}
+impl AsyncFnOnce<()> for test_crate::lending::{closure} {
+    proof ImpliedClause0: (test_crate::lending::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::lending::{closure}}
+    proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause2: ((): Tuple) = {built_in impl Tuple for ()}
+    proof ImpliedClause3: (test_crate::lending::{closure}::{by_move_async}: Sized) = {built_in impl Sized for test_crate::lending::{closure}::{by_move_async}}
+    proof ImpliedClause4: (test_crate::lending::{closure}::{by_move_async}: Future) = {impl Future for test_crate::lending::{closure}::{by_move_async}}
+    proof ImpliedClause5: (u8: Sized) = {built_in impl Sized for u8}
+    type CallOnceFuture = test_crate::lending::{closure}::{by_move_async}
+    type Output = u8
+    fn async_call_once = {impl AsyncFnOnce<()> for test_crate::lending::{closure}}::async_call_once
+    vtable: lazy
+}
+
+// Full name: test_crate::lending::{impl AsyncFn<()> for test_crate::lending::{closure}}::async_call
+extern "rust-call" fn {impl AsyncFn<()> for test_crate::lending::{closure}}::async_call<'_0>(_1: &'_0 test_crate::lending::{closure}, tupled_args: ()) -> test_crate::lending::{closure}::{async}<'_0>
+{
+    let mut _0: test_crate::lending::{closure}::{async}<'1>; // return
+    let mut _1: &'3 test_crate::lending::{closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+    let mut _3: &'5 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*_1)._0
+    _0 = test_crate::lending::{closure}::{async}::Unresumed { _0: move _3 }
+    storage_dead(_3)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::lending::{impl AsyncFnMut<()> for test_crate::lending::{closure}}::async_call_mut
+extern "rust-call" fn {impl AsyncFnMut<()> for test_crate::lending::{closure}}::async_call_mut<'_0>(state: &'_0 mut test_crate::lending::{closure}, args: ()) -> test_crate::lending::{closure}::{async}<'_0>
+{
+    let mut _0: test_crate::lending::{closure}::{async}<'_0>; // return
+    let mut state: &'_0 mut test_crate::lending::{closure}; // arg #1
+    let mut args: (); // arg #2
+    let mut _3: &'0 test_crate::lending::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*state)
+    _0 = {impl AsyncFn<()> for test_crate::lending::{closure}}::async_call<'2>(move _3, move args)
+    ↳⚡ storage_dead(_3)
+        storage_dead(args)
+        storage_dead(state)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(args)
+    storage_dead(state)
+    return
+}
+
+// Full name: test_crate::lending::{impl AsyncFnMut<()> for test_crate::lending::{closure}}
+impl AsyncFnMut<()> for test_crate::lending::{closure} {
+    proof ImpliedClause0: (test_crate::lending::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::lending::{closure}}
+    proof ImpliedClause1: (test_crate::lending::{closure}: AsyncFnOnce<()>) = {impl AsyncFnOnce<()> for test_crate::lending::{closure}}
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    type CallRefFuture<'a> = test_crate::lending::{closure}::{async}<'a>
+    where
+        Outlives0: (test_crate::lending::{closure}: 'a),
+        proof ImpliedClause0: (test_crate::lending::{closure}::{async}<'a>: Sized) = {built_in impl Sized for test_crate::lending::{closure}::{async}<'a>},
+        proof ImpliedClause1: (test_crate::lending::{closure}::{async}<'a>: Future) = {impl Future for test_crate::lending::{closure}::{async}<'_0>}<'_>;
+    fn async_call_mut<'_0_1> = {impl AsyncFnMut<()> for test_crate::lending::{closure}}::async_call_mut<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::lending::{impl AsyncFn<()> for test_crate::lending::{closure}}
+impl AsyncFn<()> for test_crate::lending::{closure} {
+    proof ImpliedClause0: (test_crate::lending::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::lending::{closure}}
+    proof ImpliedClause1: (test_crate::lending::{closure}: AsyncFnMut<()>) = {impl AsyncFnMut<()> for test_crate::lending::{closure}}
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    fn async_call<'_0_1> = {impl AsyncFn<()> for test_crate::lending::{closure}}::async_call<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::lending
+fn lending(x: u8)
+{
+    let mut _0: (); // return
+    let x: u8; // arg #1
+    let f: test_crate::lending::{closure}; // local
+    let _3: test_crate::lending::{closure}::{async}<'1>; // anonymous local
+    let mut _4: &'3 test_crate::lending::{closure}; // anonymous local
+    let _5: &'4 test_crate::lending::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(f)
+    f = test_crate::lending::{closure} { _0: copy x }
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &f
+    _4 = &(*_5)
+    _3 = call<'8, test_crate::lending::{closure}>[{built_in impl Sized for test_crate::lending::{closure}}, {impl AsyncFn<()> for test_crate::lending::{closure}}](move _4)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_4)
+    drop[{impl Destruct for test_crate::lending::{closure}::{async}<'_0>}::drop_glue<'11, '12>] _3
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_3)
+    _0 = ()
+    storage_dead(f)
+    storage_dead(x)
+    return
+}
+
+enum test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3> {
+    Unresumed { _0: &'_3 u8 },
+    Returned { _0: &'_3 u8 },
+    Panicked { _0: &'_3 u8 },
+}
+
+// Full name: test_crate::copies_ref::{closure}::{async}::{impl Destruct for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}::drop_glue
+unsafe fn {impl Destruct for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}::drop_glue<'_0, '_1, '_2, '_3, '_4>(_1: &'_4 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>)
+where
+    Outlives0: ('_0: '_4),
+    Outlives1: ('_1: '_4),
+    Outlives2: ('_2: '_4),
+    Outlives3: ('_3: '_4),
+{
+    let mut _0: (); // return
+    let mut _1: &'5 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+}
+
+struct test_crate::copies_ref::{closure}<'_0, '_1, '_2> {
+    _0: &'_1 u8,
+}
+
+// Full name: test_crate::copies_ref::{closure}::{impl Future for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}::poll
+fn {impl Future for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}::poll<'_0, '_1, '_2, '_3, '_4, '_5, '_6>(_1: Pin<&'_4 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>>[{built_in impl Sized for &'_4 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}], _2: &'_5 mut Context<'_6>) -> Poll<u8>[{built_in impl Sized for u8}]
+where
+    Outlives0: ('_0: '_4),
+    Outlives1: ('_1: '_4),
+    Outlives2: ('_2: '_4),
+    Outlives3: ('_3: '_4),
+    Outlives4: ('_6: '_5),
+{
+    let mut _0: Poll<u8>[{built_in impl Sized for u8}]; // return
+    let mut _1: Pin<&'24 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>>[{built_in impl Sized for &'24 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}]; // arg #1
+    let mut _2: &'31 mut Context<'32>; // arg #2
+    let mut _3: u8; // anonymous local
+    let mut _4: &'35 mut test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'37>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'38>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        test_crate::copies_ref::{closure}::{async}::Unresumed => {
+        },
+        test_crate::copies_ref::{closure}::{async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = copy (*((*_4) as variant test_crate::copies_ref::{closure}::{async}::Unresumed)._0)
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::copies_ref::{closure}::{impl Future for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}
+impl<'_0, '_1, '_2, '_3> Future for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3> {
+    proof ImpliedClause0: (test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>: MetaSized) = {built_in impl MetaSized for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}
+    proof ImpliedClause1: (u8: Sized) = {built_in impl Sized for u8}
+    type Output = u8
+    fn poll<'_0_1, '_1_1, '_2_1> = {impl Future for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}::poll<'_0, '_1, '_2, '_3, '_0_1, '_1_1, '_2_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::copies_ref::{impl AsyncFnOnce<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call_once
+extern "rust-call" fn {impl AsyncFnOnce<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call_once<'_0, '_1, '_2>(_1: test_crate::copies_ref::{closure}<'_0, '_1, '_2>, tupled_args: ()) -> test_crate::copies_ref::{closure}::{by_move_async}<'_, '_, '_, '_1>
+{
+    let mut _0: test_crate::copies_ref::{closure}::{by_move_async}<'4, '5, '6, '7>; // return
+    let mut _1: test_crate::copies_ref::{closure}<'_0, '_1, '_2>; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = test_crate::copies_ref::{closure}::{by_move_async}::Unresumed { _0: move _1._0 }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::copies_ref::{impl AsyncFnOnce<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}
+impl<'_0, '_1, '_2> AsyncFnOnce<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2> {
+    proof ImpliedClause0: (test_crate::copies_ref::{closure}<'_0, '_1, '_2>: MetaSized) = {built_in impl MetaSized for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}
+    proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause2: ((): Tuple) = {built_in impl Tuple for ()}
+    proof ImpliedClause3: (test_crate::copies_ref::{closure}::{by_move_async}<'_, '_, '_, '_1>: Sized) = {built_in impl Sized for test_crate::copies_ref::{closure}::{by_move_async}<'_, '_, '_, '_1>}
+    proof ImpliedClause4: (test_crate::copies_ref::{closure}::{by_move_async}<'_, '_, '_, '_1>: Future) = {impl Future for test_crate::copies_ref::{closure}::{by_move_async}<'_0, '_1, '_2, '_3>}<'_, '_, '_, '_>
+    proof ImpliedClause5: (u8: Sized) = {built_in impl Sized for u8}
+    type CallOnceFuture = test_crate::copies_ref::{closure}::{by_move_async}<'_, '_, '_, '_1>
+    type Output = u8
+    fn async_call_once = {impl AsyncFnOnce<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call_once<'_0, '_1, '_2>
+    vtable: lazy
+}
+
+// Full name: test_crate::copies_ref::{impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call
+extern "rust-call" fn {impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call<'_0, '_1, '_2, '_3>(_1: &'_3 test_crate::copies_ref::{closure}<'_0, '_1, '_2>, tupled_args: ()) -> test_crate::copies_ref::{closure}::{async}<'_, '_, '_, '_2>
+where
+    Outlives0: ('_0: '_3),
+    Outlives1: ('_1: '_3),
+    Outlives2: ('_2: '_3),
+{
+    let mut _0: test_crate::copies_ref::{closure}::{async}<'4, '5, '6, '7>; // return
+    let mut _1: &'12 test_crate::copies_ref::{closure}<'_0, '_1, '_2>; // arg #1
+    let mut tupled_args: (); // arg #2
+    let mut _3: &'14 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*(*_1)._0)
+    _0 = test_crate::copies_ref::{closure}::{async}::Unresumed { _0: move _3 }
+    storage_dead(_3)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::copies_ref::{impl AsyncFnMut<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call_mut
+extern "rust-call" fn {impl AsyncFnMut<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call_mut<'_0, '_1, '_2, '_3>(state: &'_3 mut test_crate::copies_ref::{closure}<'_0, '_1, '_2>, args: ()) -> test_crate::copies_ref::{closure}::{async}<'_, '_, '_, '_2>
+where
+    Outlives0: ('_0: '_3),
+    Outlives1: ('_1: '_3),
+    Outlives2: ('_2: '_3),
+{
+    let mut _0: test_crate::copies_ref::{closure}::{async}<'0, '1, '2, '_2>; // return
+    let mut state: &'_3 mut test_crate::copies_ref::{closure}<'_0, '_1, '_2>; // arg #1
+    let mut args: (); // arg #2
+    let mut _3: &'3 test_crate::copies_ref::{closure}<'_0, '_1, '_2>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*state)
+    _0 = {impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call<'_0, '_1, '_2, '5>(move _3, move args)
+    ↳⚡ storage_dead(_3)
+        storage_dead(args)
+        storage_dead(state)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(args)
+    storage_dead(state)
+    return
+}
+
+// Full name: test_crate::copies_ref::{impl AsyncFnMut<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}
+impl<'_0, '_1, '_2> AsyncFnMut<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2> {
+    proof ImpliedClause0: (test_crate::copies_ref::{closure}<'_0, '_1, '_2>: MetaSized) = {built_in impl MetaSized for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}
+    proof ImpliedClause1: (test_crate::copies_ref::{closure}<'_0, '_1, '_2>: AsyncFnOnce<()>) = {impl AsyncFnOnce<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}<'_0, '_1, '_2>
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    type CallRefFuture<'a> = test_crate::copies_ref::{closure}::{async}<'_, '_, '_, '_2>
+    where
+        Outlives0: (test_crate::copies_ref::{closure}<'_0, '_1, '_2>: 'a),
+        proof ImpliedClause0: (test_crate::copies_ref::{closure}::{async}<'_, '_, '_, '_2>: Sized) = {built_in impl Sized for test_crate::copies_ref::{closure}::{async}<'_, '_, '_, '_2>},
+        proof ImpliedClause1: (test_crate::copies_ref::{closure}::{async}<'_, '_, '_, '_2>: Future) = {impl Future for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}<'_, '_, '_, '_>;
+    fn async_call_mut<'_0_1> = {impl AsyncFnMut<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call_mut<'_0, '_1, '_2, '_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::copies_ref::{impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}
+impl<'_0, '_1, '_2> AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2> {
+    proof ImpliedClause0: (test_crate::copies_ref::{closure}<'_0, '_1, '_2>: MetaSized) = {built_in impl MetaSized for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}
+    proof ImpliedClause1: (test_crate::copies_ref::{closure}<'_0, '_1, '_2>: AsyncFnMut<()>) = {impl AsyncFnMut<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}<'_0, '_1, '_2>
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    fn async_call<'_0_1> = {impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}::async_call<'_0, '_1, '_2, '_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::copies_ref
+fn copies_ref<'_0>(x: &'_0 u8)
+{
+    let mut _0: (); // return
+    let x: &'1 u8; // arg #1
+    let f: test_crate::copies_ref::{closure}<'5, '6, '7>; // local
+    let mut _3: &'8 u8; // anonymous local
+    let _4: test_crate::copies_ref::{closure}::{async}<'13, '14, '15, '16>; // anonymous local
+    let mut _5: &'21 test_crate::copies_ref::{closure}<'22, '23, '24>; // anonymous local
+    let _6: &'25 test_crate::copies_ref::{closure}<'26, '27, '28>; // anonymous local
+
+    storage_live(_0)
+    storage_live(f)
+    storage_live(_3)
+    _3 = &(*x)
+    f = test_crate::copies_ref::{closure} { _0: move _3 }
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_6)
+    _6 = &f
+    _5 = &(*_6)
+    _4 = call<'122, test_crate::copies_ref::{closure}<'69, '70, '71>>[{built_in impl Sized for test_crate::copies_ref::{closure}<'69, '70, '71>}, {impl AsyncFn<()> for test_crate::copies_ref::{closure}<'_0, '_1, '_2>}<'69, '70, '71>](move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    drop[{impl Destruct for test_crate::copies_ref::{closure}::{async}<'_0, '_1, '_2, '_3>}::drop_glue<'131, '132, '133, '134, '135>] _4
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_6)
+    storage_dead(_4)
+    _0 = ()
+    storage_dead(f)
+    storage_dead(x)
+    return
+}
+
+
+

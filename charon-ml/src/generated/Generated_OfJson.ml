@@ -2545,6 +2545,9 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("Coroutine", _0) ] ->
         let* _0 = coroutine_kind_of_json ctx _0 in
         Ok (PeCoroutine _0)
+    | `Assoc [ ("ByMoveCoroutine", _0) ] ->
+        let* _0 = coroutine_kind_of_json ctx _0 in
+        Ok (PeByMoveCoroutine _0)
     | `String "Use" -> Ok PeUse
     | `String "AnonConst" -> Ok PeAnonConst
     | `String "PromotedConst" -> Ok PePromotedConst
