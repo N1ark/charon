@@ -639,11 +639,16 @@ impl VisitAst for TypeCheckVisitor<'_> {
                     &target,
                 );
 
-                let types_match = types.elem_count() == tdecl.types.elem_count();
+                // We don't record the values of generic associated types in built-in impls.
+                let expected_types = tdecl
+                    .types
+                    .iter()
+                    .filter(|assoc_ty| !assoc_ty.params.has_explicits());
+                let types_match = types.elem_count() == expected_types.clone().count();
                 if !types_match {
                     let args_fmt = &self.val_fmt_ctx();
                     let target = target.with_ctx(args_fmt);
-                    let a = tdecl.types.iter().map(|t| t.name()).format(", ");
+                    let a = expected_types.map(|t| t.name()).format(", ");
                     let b = types
                         .iter()
                         .map(|assoc_ty| assoc_ty.value.with_ctx(args_fmt))

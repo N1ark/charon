@@ -113,8 +113,8 @@ impl TransformPass for Transform {
                     for assoc_ty in types.iter_mut() {
                         for tref in std::mem::take(&mut assoc_ty.implied_trait_refs) {
                             // Note: this assumes that we listed the types in the same order as in
-                            // the trait decl, which we do. And that builtin assoc types are never
-                            // GATs, which they so far aren't.
+                            // the trait decl, which we do. And that builtin trait refs don't give
+                            // values for GATs, which they don't.
                             parent_trait_refs.push(tref);
                         }
                     }

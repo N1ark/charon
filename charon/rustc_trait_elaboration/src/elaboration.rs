@@ -613,6 +613,9 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                     .associated_items(trait_def_id)
                     .in_definition_order()
                     .filter(|assoc| matches!(assoc.kind, AssocKind::Type { .. }))
+                    // We don't record the values of generic associated types (e.g.
+                    // `AsyncFnMut::CallRefFuture<'a>`), as they would need a binder.
+                    .filter(|assoc| tcx.generics_of(assoc.def_id).own_params.is_empty())
                     .filter_map(|assoc| {
                         let ty = Ty::new_projection(
                             tcx,
