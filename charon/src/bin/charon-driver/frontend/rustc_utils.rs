@@ -619,9 +619,9 @@ pub fn match_region_args<'tcx, T: Relate<ty::TyCtxt<'tcx>>>(
         where
             T: Relate<ty::TyCtxt<'tcx>>,
         {
-            if a.bound_vars().len() != b.bound_vars().len() {
-                return Err(ty::error::TypeError::Mismatch);
-            }
+            // We don't compare the bound vars: we only look for placeholders, and erasing regions
+            // may have removed unused bound vars on one side (e.g. in the by-ref captures of async
+            // closures).
             self.depth += 1;
             let result = self.relate(a.skip_binder(), b.skip_binder());
             self.depth -= 1;
