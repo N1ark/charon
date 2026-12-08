@@ -620,7 +620,7 @@ impl rustc_trait_elaboration::ItemId for DefId {
             let item = trait_impl
                 .clone()
                 .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone()));
-            // These items don't have early params of their own.
+            // The own generics of these items are those of the item declaration.
             return Some((item, impl_generics, true));
         }
         match self.base {
@@ -943,6 +943,35 @@ impl DefId {
             DefIdBase::Synthetic(synthetic) => {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
             }
+            // Built-in associated items take the own generics of their declaration (e.g. the
+            // lifetime of `AsyncFnMut::CallRefFuture<'a>`).
+            DefIdBase::DerivedItem(_, DerivedItemKind::BuiltinAssocItemImpl(decl)) => {
+                let parent = self.typing_parent(s).unwrap();
+                let parent_count = parent.generics_of(s).count();
+                s.with_item_cache(self, |cache| {
+                    if let Some(generics) = &cache.virtual_generics {
+                        return generics.clone();
+                    }
+                    let own_params = decl
+                        .generics_of(s)
+                        .own_params
+                        .iter()
+                        .cloned()
+                        .enumerate()
+                        .map(|(i, mut param)| {
+                            param.index = parent_count as u32 + i as u32;
+                            param
+                        })
+                        .collect_vec();
+                    let generics = GenericParams {
+                        parent: Some(parent),
+                        parent_count,
+                        own_params: Box::leak(own_params.into_boxed_slice()),
+                    };
+                    cache.virtual_generics = Some(generics.clone());
+                    generics
+                })
+            }
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
@@ -1006,6 +1035,14 @@ impl DefId {
                     ty::GenericArgs::default()
                 }
             }
+            DefIdBase::DerivedItem(base, DerivedItemKind::BuiltinAssocItemImpl(_)) => {
+                let own_params = self.generics_of(s).own_params;
+                tcx.mk_args_from_iter(
+                    base.identity_args(s)
+                        .iter()
+                        .chain(own_params.iter().map(|param| tcx.mk_param_from_def(param))),
+                )
+            }
             DefIdBase::DerivedItem(def_id, _) => def_id.identity_args(s),
             DefIdBase::Synthetic(synthetic) => synthetic.identity_args(s),
             DefIdBase::Alloc(..) => ty::GenericArgs::default(),
@@ -1022,7 +1059,7 @@ impl DefId {
         s: &impl BaseState<'tcx>,
     ) -> (ty::GenericArgs<'tcx>, Vec<ty::PlaceholderRegion<'tcx>>) {
         let this = self.derived_base();
-        let args = this.identity_args(s);
+        let args = self.identity_args(s);
         // Only typeck children have erased regions in their identity args.
         if this.is_typeck_child(s) {
             let name = rustc_span::Symbol::intern(&format!("__unerased_region_{this:?}"));
@@ -1151,14 +1188,15 @@ impl DefId {
                     .impl_trait_ref(s)
                     .instantiate_identity()
                     .skip_normalization();
+                // Add the own generics of the associated type, if it is generic.
+                let own_args = self
+                    .identity_args(s)
+                    .iter()
+                    .skip(parent.generics_of(s).count());
+                let args = tcx.mk_args_from_iter(trait_ref.args.iter().chain(own_args));
                 ty::EarlyBinder::bind(
                     tcx,
-                    ty::Ty::new_projection(
-                        tcx,
-                        ty::IsRigid::No,
-                        decl.real_rust_def_id(),
-                        trait_ref.args,
-                    ),
+                    ty::Ty::new_projection(tcx, ty::IsRigid::No, decl.real_rust_def_id(), args),
                 )
             }
             DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),
