@@ -498,7 +498,11 @@ where
                         },
                         has_value: true,
                     };
-                    let param_env = ParamEnv::empty(s, Some(parent));
+                    // The item may have generics of its own, e.g. for GATs.
+                    let param_env = ParamEnv {
+                        generics: def_id.generics_of(s).sinto(s),
+                        ..ParamEnv::empty(s, Some(parent))
+                    };
                     match decl_def.kind() {
                         FullDefKind::AssocFn(method_decl) => {
                             let rustc_sig = substitute(
@@ -538,18 +542,20 @@ where
                             })
                         }
                         FullDefKind::AssocTy(_) => {
+                            let own_args =
+                                this.rustc_args(s).iter().skip(parent.rustc_args(s).len());
+                            let args = tcx.mk_args_from_iter(
+                                timpl.rustc_trait_ref.args.iter().chain(own_args),
+                            );
                             let value = ty::Ty::new_projection(
                                 tcx,
                                 ty::IsRigid::No,
                                 decl_def_id.real_rust_def_id(),
-                                timpl.rustc_trait_ref.args,
+                                args,
                             )
                             .sinto(s);
-                            let implied_trait_proofs = solve_item_implied_traits(
-                                s,
-                                decl_def_id.clone(),
-                                timpl.rustc_trait_ref.args,
-                            );
+                            let implied_trait_proofs =
+                                solve_item_implied_traits(s, decl_def_id.clone(), args);
                             FullDefKind::AssocTy(AssocTy {
                                 def_id: def_id.clone(),
                                 param_env,

@@ -46,16 +46,6 @@ error: Error during trait resolution: Inferred arguments don't match their defin
 8 |     async move || x
   |     ^^^^^^^^^^^^^
 
-
-thread 'rustc' panicked at /rustc-dev/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_next_trait_solver/src/solve/normalizes_to.rs:596:87:
-index out of bounds: the len is 2 but the index is 2
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-error: Thread panicked when extracting item `test_crate::wrap::{closure#0}::AsyncFnImpl(FnMut)`.
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^
-
 error: Inferred arguments don't match their definition: [i16, std::future::ResumeTy, (), T/#0, (&'!0.NamedAnon("__unerased_region_test_crate::wrap::{closure#0}::{closure#0}") T/#0,)] vs [i32, std::future::ResumeTy, (), T/#0, (T/#0,)]: Sorts(ExpectedFound { expected: i16, found: i32 })
  --> tests/ui/coroutines/async-closure-generic.rs:8:5
   |
@@ -68,4 +58,4 @@ error: Inferred arguments don't match their definition: [i16, std::future::Resum
 8 |     async move || x
   |     ^^^^^^^^^^^^^
 
-ERROR Charon failed to translate this code (11 errors)
+ERROR Charon failed to translate this code (10 errors)
