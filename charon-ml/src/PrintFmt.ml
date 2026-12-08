@@ -994,11 +994,22 @@ and pp_trait_ref_kind (env : fmt_env) (implements : trait_decl_ref option)
       if types <> [] then
         Format.fprintf fmt " where %a"
           (pp_sep_list ", "
-             (fun fmt (type_id, (assoc_ty : trait_assoc_ty_impl)) ->
+             (fun fmt (type_id, (bound_ty : trait_assoc_ty_impl binder)) ->
                let name =
                  GAstUtils.get_assoc_type_name env.crate implements.id type_id
                in
-               Format.fprintf fmt "%s  = %a" name (pp_ty env) assoc_ty.value))
+               let env =
+                 fmt_env_push_generics_and_preds env bound_ty.binder_params
+               in
+               let params, _ =
+                 generic_params_to_strings env bound_ty.binder_params
+               in
+               let params =
+                 if params = [] then ""
+                 else "<" ^ String.concat ", " params ^ ">"
+               in
+               Format.fprintf fmt "%s%s  = %a" name params (pp_ty env)
+                 bound_ty.binder_value.value))
           types;
       pp_string fmt "}"
   | Clause (id, args) ->

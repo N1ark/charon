@@ -1068,9 +1068,10 @@ impl UpdateItemBody<'_> {
                 types,
                 ..
             } => match path.pop_first_parent() {
-                None => types
-                    .get(path.type_id)
-                    .map(|assoc_ty| assoc_ty.value.clone()),
+                None => {
+                    let assoc_ty = types.get(path.type_id)?.get_if_binds_nothing()?;
+                    Some(assoc_ty.value)
+                }
                 Some((parent_clause_id, sub_path)) => {
                     let parent_ref = &parent_trait_refs[parent_clause_id];
                     self.lookup_path_on_trait_ref(&sub_path, &parent_ref.clone().erase())
@@ -1276,7 +1277,7 @@ impl VisitAstMut for UpdateItemBody<'_> {
             if let Some(decl_modifs) = self.item_modifications.get(&target) {
                 assert!(decl_modifs.required_extra_assoc_types().count() == 0);
                 if decl_modifs.add_type_params {
-                    types.clear();
+                    types.retain(|_, assoc_ty| assoc_ty.binds_anything());
                 }
             }
         }

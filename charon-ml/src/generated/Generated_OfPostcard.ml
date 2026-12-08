@@ -1367,7 +1367,8 @@ and trait_ref_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
            (fun ctx st ->
              Result.map AssocTypeId.map_of_indexed_list
                (opt_indexed_map_of_postcard assoc_type_id_of_postcard
-                  trait_assoc_ty_impl_of_postcard ctx st))
+                  (binder_of_postcard trait_assoc_ty_impl_of_postcard)
+                  ctx st))
              ctx st
          in
          let* vtable = option_of_postcard global_decl_ref_of_postcard ctx st in

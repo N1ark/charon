@@ -372,14 +372,24 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         } else {
                             let tdecl_id = trait_decl_ref.skip_binder.id;
                             let mut type_map = IndexMap::new();
-                            for (def_id, ty, trait_proofs) in types {
+                            for assoc_ty in types {
                                 let assoc_type_id =
-                                    self.translate_assoc_type_id(tdecl_id, def_id)?;
-                                let assoc_ty = TraitAssocTyImpl {
-                                    value: self.translate_ty(span, ty)?,
-                                    implied_trait_refs: self
-                                        .translate_trait_proofs(span, trait_proofs)?,
-                                };
+                                    self.translate_assoc_type_id(tdecl_id, &assoc_ty.def_id)?;
+                                let binder_kind = BinderKind::TraitType(tdecl_id, assoc_type_id);
+                                let assoc_ty = self.inside_binder(binder_kind, |ctx| {
+                                    for param in &assoc_ty.params {
+                                        ctx.push_generic_param(param)?;
+                                    }
+                                    ctx.register_predicates(
+                                        &assoc_ty.predicates,
+                                        PredicateOrigin::WhereClauseOnType,
+                                    )?;
+                                    Ok(TraitAssocTyImpl {
+                                        value: ctx.translate_ty(span, &assoc_ty.value)?,
+                                        implied_trait_refs: ctx
+                                            .translate_trait_proofs(span, &assoc_ty.proofs)?,
+                                    })
+                                })?;
                                 type_map.set_slot_extend(assoc_type_id, assoc_ty);
                             }
                             type_map

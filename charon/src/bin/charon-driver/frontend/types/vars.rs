@@ -118,7 +118,7 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, Vec<GenericArg<'tcx>>> for ty::Gen
 /// Reflects [`ty::GenericParamDef`]
 #[derive(AdtInto)]
 #[args(< S: UnderOwnerState<'tcx>>, from: ty::GenericParamDef, state: S as s)]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct GenericParamDef<'tcx> {
     pub name: Symbol,
     pub def_id: DefId,
@@ -172,7 +172,7 @@ pub struct GenericParamDef<'tcx> {
 }
 
 /// Reflects [`ty::GenericParamDefKind`]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum GenericParamDefKind<'tcx> {
     Lifetime,
     Type {

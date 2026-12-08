@@ -646,7 +646,7 @@ impl VisitAst for TypeCheckVisitor<'_> {
                     let a = tdecl.types.iter().map(|t| t.name()).format(", ");
                     let b = types
                         .iter()
-                        .map(|assoc_ty| assoc_ty.value.with_ctx(args_fmt))
+                        .map(|assoc_ty| assoc_ty.skip_binder.value.with_ctx(args_fmt))
                         .format(", ");
                     self.error(format!(
                         "Mismatched types in builtin trait ref:\

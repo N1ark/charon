@@ -128,8 +128,9 @@ pub enum TraitRefKind {
         /// implied predicates on the trait declaration. E.g. since `FnMut: FnOnce`, a built-in `T:
         /// FnMut` impl would have a `TraitRef` for `T: FnOnce`.
         parent_trait_refs: IndexVec<TraitClauseId, PolyTraitRef>,
-        /// The values of the associated types for this trait.
-        types: IndexMap<AssocTypeId, TraitAssocTyImpl>,
+        /// Exactly like the same field on `TraitImpl`: the values of the associated types for this
+        /// trait.
+        types: IndexMap<AssocTypeId, Binder<TraitAssocTyImpl>>,
         /// The vtable value for this builtin implementation, if we generated one.
         vtable: Option<GlobalDeclRef>,
     },

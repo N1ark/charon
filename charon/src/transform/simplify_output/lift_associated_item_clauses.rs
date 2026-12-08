@@ -73,8 +73,9 @@ impl TransformPass for Transform {
         }
 
         // Update trait refs.
-        ctx.translated.dyn_visit_mut(|trkind: &mut TraitRefKind| {
+        ctx.translated.dyn_visit_mut(|tref: &mut TraitRefContents| {
             use TraitRefKind::*;
+            let trkind = &mut tref.kind;
             match trkind {
                 ItemClause { .. } => take_mut::take(trkind, |trkind| {
                     let ItemClause {
@@ -110,12 +111,16 @@ impl TransformPass for Transform {
                     types,
                     ..
                 } => {
-                    for assoc_ty in types.iter_mut() {
-                        for tref in std::mem::take(&mut assoc_ty.implied_trait_refs) {
-                            // Note: this assumes that we listed the types in the same order as in
-                            // the trait decl, which we do. And that builtin assoc types are never
-                            // GATs, which they so far aren't.
-                            parent_trait_refs.push(tref);
+                    // Like for trait impls above.
+                    for (type_id, assoc_ty) in types.iter_mut_indexed() {
+                        if let Some(m) = trait_item_clause_ids.get(tref.trait_decl_ref.id)
+                            && m.get(type_id).is_some()
+                        {
+                            for trait_ref in mem::take(&mut assoc_ty.skip_binder.implied_trait_refs)
+                            {
+                                let trait_ref = trait_ref.move_from_under_binder().unwrap();
+                                parent_trait_refs.push(trait_ref);
+                            }
                         }
                     }
                 }

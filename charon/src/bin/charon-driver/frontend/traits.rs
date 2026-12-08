@@ -73,7 +73,7 @@ pub enum TraitProofKind<'tcx> {
         /// `T: FnOnce`.
         proofs: Vec<TraitProof<'tcx>>,
         /// The values of the associated types for this trait.
-        types: Vec<(DefId, Ty<'tcx>, Vec<TraitProof<'tcx>>)>,
+        types: Vec<BuiltinAssocTy<'tcx>>,
     },
     /// A predicate implied by `base` by following `path`.
     Derived {
@@ -82,6 +82,29 @@ pub enum TraitProofKind<'tcx> {
     },
     /// An error happened while resolving traits.
     Error(String),
+}
+
+/// The value of an associated type in a built-in impl, under a binder for the own generics of the
+/// associated type.
+#[derive(AdtInto)]
+#[args(< S: UnderOwnerState<'tcx> >, from: elaboration::BuiltinAssocTy<'tcx, DefId>, state: S as s)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BuiltinAssocTy<'tcx> {
+    /// The associated type declaration.
+    pub def_id: DefId,
+    /// The own generic parameters of the associated type.
+    #[value(
+        elaboration::builtin_assoc_ty_own_params(s.base().tcx, self.def_id)
+            .map(|param| param.sinto(s))
+            .collect()
+    )]
+    pub params: Vec<GenericParamDef<'tcx>>,
+    /// The required predicates of the associated type.
+    pub predicates: GenericPredicates<'tcx>,
+    /// The value of the associated type.
+    pub value: Ty<'tcx>,
+    /// The trait proofs required to satisfy the implied predicates on the associated type.
+    pub proofs: Vec<TraitProof<'tcx>>,
 }
 
 impl<'tcx> TraitProofKind<'tcx> {

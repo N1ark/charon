@@ -127,7 +127,7 @@ pub struct ItemPredicate<'tcx, Id = DefId> {
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ItemPredicates<'tcx, Id = DefId> {
     direction: PredicateDirection,
     next_id: usize,

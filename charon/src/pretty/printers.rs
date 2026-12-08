@@ -2580,7 +2580,11 @@ impl Pretty for TraitRef {
                     if !types.is_empty() {
                         " where ",
                         for (type_id, assoc_ty) in types.iter_indexed() join with ", " {
-                            c.assoc_type_name(out, trait_id, type_id), "  = ", assoc_ty.value,
+                            let c = &c.push_params(&assoc_ty.params);
+                            c.assoc_type_name(out, trait_id, type_id),
+                            if assoc_ty.params.has_explicits() {
+                                "<", assoc_ty.params.pretty_params(c, out), ">",
+                            }, "  = ", assoc_ty.skip_binder.value,
                         },
                     }, "}",
                 }

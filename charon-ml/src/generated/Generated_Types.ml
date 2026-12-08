@@ -870,7 +870,7 @@ and trait_ref_kind =
   | BuiltinOrAuto of
       builtin_impl_data
       * poly_trait_ref list
-      * trait_assoc_ty_impl assoc_type_id_map
+      * trait_assoc_ty_impl binder assoc_type_id_map
       * global_decl_ref option
       (** A trait implementation that is computed by the compiler, such as for
           built-in trait [Sized]. This morally points to an invisible [impl]
@@ -888,7 +888,8 @@ and trait_ref_kind =
             [TraitRef]s required to satisfy the implied predicates on the trait
             declaration. E.g. since [FnMut: FnOnce], a built-in [T: FnMut] impl
             would have a [TraitRef] for [T: FnOnce].
-          - [types]: The values of the associated types for this trait.
+          - [types]: Exactly like the same field on [TraitImpl]: the values of
+            the associated types for this trait.
           - [vtable]: The vtable value for this builtin implementation, if we
             generated one. *)
   | Dyn  (** The automatically-generated implementation for [dyn Trait]. *)

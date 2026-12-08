@@ -192,6 +192,38 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             })
             .map(|pred| pred.with_self_ty(tcx, self_ty));
         let predicates = ItemPredicates::new_unmapped(DUMMY_SP, predicates);
+        let mut searcher = self.with_extra_predicates(state, &predicates);
+        let val = f(&mut searcher, self_ty);
+        let predicates = predicates
+            .iter()
+            .map(|predicate| {
+                let erased_clause = erase_free_regions(tcx, predicate.clause);
+                let projection_trait_proof = erased_clause.as_projection_clause().map(|proj| {
+                    let alias_ty = proj.skip_binder().projection_term.expect_ty();
+                    let trait_ref = proj.rebind(alias_ty.trait_ref(tcx));
+                    searcher.resolve(state, &trait_ref)
+                });
+                DynPredicate {
+                    predicate,
+                    projection_trait_proof,
+                }
+            })
+            .collect();
+
+        DynBinder {
+            existential_ty,
+            predicates,
+            val,
+        }
+    }
+
+    /// A searcher for the current environment extended with the given predicates.
+    fn with_extra_predicates(
+        &self,
+        state: &Id::State<'tcx>,
+        predicates: &ItemPredicates<'tcx, Id>,
+    ) -> Self {
+        let tcx = self.elab_ctx.tcx;
         // Erase regions for the purpose of trait solving.
         let mut erased_predicates = predicates.clone();
         for predicate in erased_predicates.iter_mut() {
@@ -209,29 +241,8 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                 .iter()
                 .chain(erased_predicates.iter().map(|pred| pred.clause)),
         );
-        let val = f(&mut searcher, self_ty);
-        let predicates = predicates
-            .iter()
-            .zip(erased_predicates.iter())
-            .map(|(predicate, erased_predicate)| {
-                let projection_trait_proof =
-                    erased_predicate.clause.as_projection_clause().map(|proj| {
-                        let alias_ty = proj.skip_binder().projection_term.expect_ty();
-                        let trait_ref = proj.rebind(alias_ty.trait_ref(tcx));
-                        searcher.resolve(state, &trait_ref)
-                    });
-                DynPredicate {
-                    predicate,
-                    projection_trait_proof,
-                }
-            })
-            .collect();
-
-        DynBinder {
-            existential_ty,
-            predicates,
-            val,
-        }
+        searcher.has_no_concrete_clauses = !searcher.has_concrete_clauses();
+        searcher
     }
 
     fn resolve_dyn_trait(
@@ -614,13 +625,22 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                     .in_definition_order()
                     .filter(|assoc| matches!(assoc.kind, AssocKind::Type { .. }))
                     .filter_map(|assoc| {
-                        let ty = Ty::new_projection(
-                            tcx,
-                            ty::IsRigid::No,
-                            assoc.def_id,
-                            erased_tref.skip_binder().args,
+                        // We work in an environment extended with the own generics of the
+                        // associated type and its predicates.
+                        let assoc_id = Id::from_rust_def_id(state, assoc.def_id);
+                        let args = tcx.mk_args_from_iter(
+                            erased_tref.skip_binder().args.iter().chain(
+                                builtin_assoc_ty_own_params(tcx, assoc.def_id)
+                                    .map(|param| tcx.mk_param_from_def(&param)),
+                            ),
                         );
-                        let ty = crate::erase_and_norm(tcx, self.typing_env, Unnormalized::new(ty));
+                        let predicates =
+                            ItemPredicates::required(self.elab_ctx, state, assoc_id.clone())
+                                .instantiate(tcx, args);
+                        let mut searcher = self.with_extra_predicates(state, &predicates);
+                        let ty = Ty::new_projection(tcx, ty::IsRigid::No, assoc.def_id, args);
+                        let ty =
+                            crate::erase_and_norm(tcx, searcher.typing_env, Unnormalized::new(ty));
                         if let TyKind::Alias(_is_rigid, alias_ty) = ty.kind()
                             && match alias_ty.kind {
                                 ty::AliasTyKind::Projection { def_id }
@@ -639,12 +659,14 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                             // itself.
                             return None;
                         }
-                        let trait_proofs = self.resolve_item_implied_predicates(
-                            state,
-                            Id::from_rust_def_id(state, assoc.def_id),
-                            erased_tref.skip_binder().args,
-                        );
-                        Some((assoc.def_id, ty, trait_proofs))
+                        let proofs =
+                            searcher.resolve_item_implied_predicates(state, assoc_id, args);
+                        Some(BuiltinAssocTy {
+                            def_id: assoc.def_id,
+                            predicates,
+                            value: ty,
+                            proofs,
+                        })
                     })
                     .collect();
                 TraitProofKind::Builtin {

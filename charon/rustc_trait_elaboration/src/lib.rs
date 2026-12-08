@@ -106,6 +106,39 @@ pub struct DynBinder<'tcx, T, Id: ItemId = DefId> {
     pub val: T,
 }
 
+/// The value of an associated type in a built-in impl. The associated type may have generics of its
+/// own (e.g. `AsyncFnMut::CallRefFuture<'a>`), which this binds: like for `DynBinder`, we pretend
+/// they are extra parameters in the environment, see [`builtin_assoc_ty_own_params`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BuiltinAssocTy<'tcx, Id: ItemId = DefId> {
+    /// The associated type declaration.
+    pub def_id: DefId,
+    /// The required predicates of the associated type.
+    pub predicates: ItemPredicates<'tcx, Id>,
+    /// The value of the associated type.
+    pub value: ty::Ty<'tcx>,
+    /// The trait proofs required to satisfy the implied predicates on the associated type.
+    pub proofs: Vec<TraitProof<'tcx, Id>>,
+}
+
+/// The own generic parameters of an associated type, as bound by a [`BuiltinAssocTy`]. Their
+/// indices must not clash with the owner's parameters, and must also not depend on the owner (see
+/// [`PredicateSearcher::resolve_for_dyn`]).
+pub fn builtin_assoc_ty_own_params(
+    tcx: ty::TyCtxt<'_>,
+    def_id: DefId,
+) -> impl Iterator<Item = ty::GenericParamDef> {
+    tcx.generics_of(def_id)
+        .own_params
+        .iter()
+        .enumerate()
+        .map(|(i, param)| ty::GenericParamDef {
+            // `u32::MAX` is taken by the type of `dyn` binders.
+            index: u32::MAX - 1 - i as u32,
+            ..param.clone()
+        })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TraitProofKind<'tcx, Id: ItemId = DefId> {
     /// A concrete `impl Trait for Type {}` item.
@@ -134,7 +167,7 @@ pub enum TraitProofKind<'tcx, Id: ItemId = DefId> {
         /// `T: FnOnce`.
         proofs: Vec<TraitProof<'tcx, Id>>,
         /// The values of the associated types for this trait.
-        types: Vec<(DefId, ty::Ty<'tcx>, Vec<TraitProof<'tcx, Id>>)>,
+        types: Vec<BuiltinAssocTy<'tcx, Id>>,
     },
     /// A predicate implied by `base` by following `path`.
     Derived {

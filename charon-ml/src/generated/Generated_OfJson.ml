@@ -1589,7 +1589,8 @@ and trait_ref_kind_of_json (ctx : of_json_ctx) (js : json) :
           (fun ctx js ->
             Result.map AssocTypeId.map_of_indexed_list
               (opt_indexed_map_of_json assoc_type_id_of_json
-                 trait_assoc_ty_impl_of_json ctx js))
+                 (binder_of_json trait_assoc_ty_impl_of_json)
+                 ctx js))
             ctx types
         in
         let* vtable = option_of_json global_decl_ref_of_json ctx vtable in
