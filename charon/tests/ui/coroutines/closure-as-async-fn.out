@@ -1,0 +1,11 @@
+
+thread 'rustc' panicked at /rustc-dev/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_next_trait_solver/src/solve/normalizes_to.rs:596:87:
+index out of bounds: the len is 2 but the index is 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: The frontend panicked when translating `call::<{closure@tests/ui/coroutines/closure-as-async-fn.rs:10:10: 10:12}>`.
+  --> tests/ui/coroutines/closure-as-async-fn.rs:10:5
+   |
+10 |     call(|| async {});
+   |     ^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (1 errors)

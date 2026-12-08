@@ -1,21 +1,74 @@
-error: Unsupported type: "CoroutineClosure(test_crate::mk::{closure#0}, [i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), ()), bound_vars: [] }, (), Binder { value: fn(), bound_vars: [Region(BrEnv)] }])"
- --> tests/ui/coroutines/async-closure.rs:5:1
-  |
-5 | / fn mk() -> impl AsyncFn() {
-6 | |     async || {}
-7 | | }
-  | |_^
+error: Unsupported type: "CoroutineClosure(test_crate::lending::{closure#0}, [i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (u8,), Binder { value: fn() -> (&'^0 u8,), bound_vars: [Region(BrAnon)] }])"
+  --> tests/ui/coroutines/async-closure.rs:12:9
+   |
+12 |     let f = async move || x;
+   |         ^
 
-error: Unsupported type: "CoroutineClosure(test_crate::mk::{closure#0}, [i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), ()), bound_vars: [] }, (), Binder { value: fn(), bound_vars: [] }])"
- --> tests/ui/coroutines/async-closure.rs:5:12
-  |
-5 | fn mk() -> impl AsyncFn() {
-  |            ^^^^^^^^^^^^^^
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
+internal error: entered unreachable code
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: The frontend panicked when translating `test_crate::lending::{closure#0}::{closure#0}`.
+  --> tests/ui/coroutines/async-closure.rs:12:27
+   |
+12 |     let f = async move || x;
+   |                           ^
 
 error: Coroutine closures are not supported
- --> tests/ui/coroutines/async-closure.rs:6:5
-  |
-6 |     async || {}
-  |     ^^^^^^^^^^^
+  --> tests/ui/coroutines/async-closure.rs:12:13
+   |
+12 |     let f = async move || x;
+   |             ^^^^^^^^^^^^^^^
 
-ERROR Charon failed to translate this code (3 errors)
+error: Unsupported type: "CoroutineClosure(test_crate::copies_ref::{closure#0}, [i8, Binder { value: extern \"RustCall\" fn(std::future::ResumeTy, ()) -> ((), u8), bound_vars: [] }, (&'{erased} u8,), Binder { value: fn() -> (&'{erased} u8,), bound_vars: [] }])"
+  --> tests/ui/coroutines/async-closure.rs:18:9
+   |
+18 |     let f = async || *x;
+   |         ^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
+internal error: entered unreachable code
+error: The frontend panicked when translating `test_crate::copies_ref::{closure#0}::{closure#0}`.
+  --> tests/ui/coroutines/async-closure.rs:18:22
+   |
+18 |     let f = async || *x;
+   |                      ^^
+
+error: Coroutine closures are not supported
+  --> tests/ui/coroutines/async-closure.rs:18:13
+   |
+18 |     let f = async || *x;
+   |             ^^^^^^^^^^^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
+internal error: entered unreachable code
+error: The frontend panicked when translating `test_crate::lending::{closure#0}::{closure#0}`.
+  --> tests/ui/coroutines/async-closure.rs:12:27
+   |
+12 |     let f = async move || x;
+   |                           ^
+
+error: Item `test_crate::lending::{closure#0}::{closure#0}` caused errors; ignoring.
+  --> tests/ui/coroutines/async-closure.rs:12:27
+   |
+12 |     let f = async move || x;
+   |                           ^
+
+
+thread 'rustc' panicked at src/bin/charon-driver/frontend/rustc_utils.rs:474:22:
+internal error: entered unreachable code
+error: The frontend panicked when translating `test_crate::copies_ref::{closure#0}::{closure#0}`.
+  --> tests/ui/coroutines/async-closure.rs:18:22
+   |
+18 |     let f = async || *x;
+   |                      ^^
+
+error: Item `test_crate::copies_ref::{closure#0}::{closure#0}` caused errors; ignoring.
+  --> tests/ui/coroutines/async-closure.rs:18:22
+   |
+18 |     let f = async || *x;
+   |                      ^^
+
+ERROR Charon failed to translate this code (10 errors)
