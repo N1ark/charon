@@ -1,336 +1,265 @@
-error: Error during trait resolution: Could not find a clause for `Binder { value: <T as std::marker::Sized>, bound_vars: [] }` in the item parameters
- --> tests/ui/coroutines/async-closure-generic.rs:1:1
-  |
-1 | //@ revisions=poly,mono
-  | ^
+# Final LLBC before serialization:
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <T as std::marker::Sized>, bound_vars: [] }` in the item parameters
- --> tests/ui/coroutines/async-closure-generic.rs:1:1
-  |
-1 | //@ revisions=poly,mono
-  | ^
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <T as std::marker::Sized>, bound_vars: [] }` in the item parameters
- --> tests/ui/coroutines/async-closure-generic.rs:8:20
-  |
-8 |     async move || x
-  |                    ^
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: impl_Future_for_by_move_async::poll
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::FunDeclRef
-         charon_lib::ast::items::type_decl::CoroutineInfo
-         charon_lib::ast::items::type_decl::TypeSource
-         charon_lib::ast::items::type_decl::TypeDecl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:1:1
-  |
-1 | //@ revisions=poly,mono
-  | ^
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: impl_Future_for_by_move_async
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TraitImplRef
-         charon_lib::ast::items::type_decl::CoroutineInfo
-         charon_lib::ast::items::type_decl::TypeSource
-         charon_lib::ast::items::type_decl::TypeDecl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:1:1
-  |
-1 | //@ revisions=poly,mono
-  | ^
+// Full name: core::clone::impls::{impl Clone for u8}::clone
+pub fn impl_Clone_for_u8::clone<'_0>(_1: &'_0 u8) -> u8
+= <opaque>
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 2):
-         0: 
-         1: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::clone::impls::{impl Clone for u8}
+impl "impl_Clone_for_u8" Clone for u8 {
+    proof ImpliedClause0: (u8: Sized) = {built_in impl Sized for u8}
+    fn clone<'_0_1> = impl_Clone_for_u8::clone<'_0_1>
+    non-dyn-compatible
+}
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TypeVarId, charon_lib::ast::type_level::types::Ty>
-         charon_lib::ast::type_level::GenericArgs
-         alloc::boxed::Box<charon_lib::ast::type_level::GenericArgs>
-         charon_lib::ast::items::item_ids::GlobalDeclRef
-         core::option::Option<charon_lib::ast::items::item_ids::GlobalDeclRef>
-         charon_lib::ast::type_level::trait_proofs::TraitRefKind
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::type_level::trait_proofs::TraitRefKind
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 4):
-         0: 
-         1: 
-         2: 
-         3: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::future::ResumeTy
+#[lang_item(ResumeTy)]
+pub opaque type ResumeTy
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TypeVarId, charon_lib::ast::type_level::types::Ty>
-         charon_lib::ast::type_level::GenericArgs
-         alloc::boxed::Box<charon_lib::ast::type_level::GenericArgs>
-         charon_lib::ast::items::item_ids::TraitDeclRef
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::type_level::trait_proofs::TraitRefKind
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 4):
-         0: 
-         1: 
-         2: 
-         3: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::marker::Copy
+#[lang_item(Copy)]
+#[diagnostic_item("Copy")]
+pub trait Copy<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Clone)
+    non-dyn-compatible
+}
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TypeVarId, charon_lib::ast::type_level::types::Ty>
-         charon_lib::ast::type_level::GenericArgs
-         alloc::boxed::Box<charon_lib::ast::type_level::GenericArgs>
-         charon_lib::ast::items::item_ids::TraitDeclRef
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 3):
-         0: 
-         1: 
-         2: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::marker::{impl Copy for u8}
+impl "impl_Copy_for_u8" Copy for u8 {
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    proof ImpliedClause1: (u8: Clone) = impl_Clone_for_u8
+    non-dyn-compatible
+}
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: impl_Future_for_by_move_async
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TraitImplRef
-         charon_lib::ast::type_level::trait_proofs::TraitRefKind
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 3):
-         0: 
-         1: 
-         2: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed
+#[track_caller]
+#[lang_item(PanicAsyncFnResumed)]
+pub fn panic_const_async_fn_resumed() -> !
+= <opaque>
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TypeVarId, charon_lib::ast::type_level::types::Ty>
-         charon_lib::ast::type_level::GenericArgs
-         alloc::boxed::Box<charon_lib::ast::type_level::GenericArgs>
-         charon_lib::ast::items::item_ids::TraitDeclRef
-         charon_lib::ast::type_level::trait_proofs::TraitRefContents
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::trait_proofs::TraitRefContents>>
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 3):
-         0: 
-         1: 
-         2: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::pin::Pin
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin<Ptr>
+where
+    TraitClause0: (Ptr: Sized),
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ast::items::fun_decl::FunSig
-         alloc::boxed::Box<charon_lib::ast::items::fun_decl::FunSig>
-         charon_lib::ast::items::fun_decl::FunDecl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ast::bodies::Local
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::bodies::LocalId, charon_lib::ast::bodies::Local>
-         charon_lib::ast::bodies::Locals
-         charon_lib::ast::bodies::GExprBody<charon_lib::ids::index_vec::IndexVec<charon_lib::ast::bodies::unstructured::BlockId, charon_lib::ast::bodies::unstructured::BlockData>>
-         charon_lib::ast::bodies::Body
-         charon_lib::ast::items::fun_decl::FunDecl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^^^
+// Full name: core::task::poll::Poll
+#[lang_item(Poll)]
+pub enum Poll<T>
+where
+    TraitClause0: (T: Sized),
+{
+    Ready { _0: T },
+    Pending,
+}
 
-error: Type error after translation:
-       Mismatched trait clauses:
-       target: {by_move_async}
-       expected: [TraitClause0: (T: Sized), TraitClause1: (T: Copy)]
-            got: []
-       Visitor stack:
-         charon_lib::ast::items::item_ids::TypeDeclRef
-         charon_lib::ast::type_level::types::TyKind
-         charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>
-         charon_lib::utils::hash_cons::HashConsed<charon_lib::ast::type_level::type_info::WithCachedTypeInfo<charon_lib::ast::type_level::types::TyKind>>
-         charon_lib::ast::type_level::types::Ty
-         charon_lib::ast::bodies::places::Place
-         charon_lib::ast::bodies::unstructured::StatementKind
-         charon_lib::ast::bodies::unstructured::Statement
-         alloc::vec::Vec<charon_lib::ast::bodies::unstructured::Statement>
-         charon_lib::ast::bodies::unstructured::BlockData
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::bodies::unstructured::BlockId, charon_lib::ast::bodies::unstructured::BlockData>
-         charon_lib::ast::bodies::GExprBody<charon_lib::ids::index_vec::IndexVec<charon_lib::ast::bodies::unstructured::BlockId, charon_lib::ast::bodies::unstructured::BlockData>>
-         charon_lib::ast::bodies::Body
-         charon_lib::ast::items::fun_decl::FunDecl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl7)>
- --> tests/ui/coroutines/async-closure-generic.rs:8:5
-  |
-8 |     async move || x
-  |     ^^^^^^^^^^^^^
+// Full name: core::task::wake::Context
+#[lang_item(Context)]
+pub opaque type Context<mut 'a>
 
-ERROR Charon failed to translate this code (14 errors)
+struct () {}
+
+// Full name: test_crate::wrap::{closure}
+struct {closure}<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+{
+    _0: T,
+}
+
+// Full name: test_crate::wrap
+fn wrap<T>(x: T) -> {closure}<T>[TraitClause0, TraitClause1]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+{
+    let mut _0: {closure}<T>[TraitClause0, TraitClause1]; // return
+    let x: T; // arg #1
+
+    storage_live(_0)
+    _0 = {closure} { _0: copy x }
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::wrap::{closure}::{async}
+enum {async}<'_0, T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+    Outlives0: (T: '_0),
+{
+    Unresumed { _0: &'_0 T },
+    Returned { _0: &'_0 T },
+    Panicked { _0: &'_0 T },
+}
+
+// Full name: test_crate::wrap::{impl AsyncFn<()> for {closure}<T>[TraitClause0, TraitClause1]}::async_call
+extern "rust-call" fn async_call<'_0, T>(_1: &'_0 {closure}<T>[TraitClause0, TraitClause1], tupled_args: ()) -> {async}<'_0, T>[TraitClause0, TraitClause1]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+    Outlives0: (T: '_0),
+{
+    let mut _0: {async}<'1, T>[TraitClause0, TraitClause1]; // return
+    let mut _1: &'3 {closure}<T>[TraitClause0, TraitClause1]; // arg #1
+    let mut tupled_args: (); // arg #2
+    let mut _3: &'5 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*_1)._0
+    _0 = {async}::Unresumed { _0: move _3 }
+    storage_dead(_3)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::wrap::{closure}::{impl Future for {async}<'_0, T>[TraitClause0, TraitClause1]}::poll
+fn impl_Future_for_async::poll<'_0, '_1, '_2, '_3, T>(_1: Pin<&'_1 mut {async}<'_0, T>[TraitClause0, TraitClause1]>[{built_in impl Sized for &'_1 mut {async}<'_0, T>[TraitClause0, TraitClause1]}], _2: &'_2 mut Context<'_3>) -> Poll<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+    Outlives0: (T: '_0),
+    Outlives1: ('_0: '_1),
+    Outlives2: (T: '_1),
+    Outlives3: ('_3: '_2),
+{
+    let mut _0: Poll<T>[TraitClause0]; // return
+    let mut _1: Pin<&'12 mut {async}<'_0, T>[TraitClause0, TraitClause1]>[{built_in impl Sized for &'12 mut {async}<'_0, T>[TraitClause0, TraitClause1]}]; // arg #1
+    let mut _2: &'19 mut Context<'20>; // arg #2
+    let mut _3: T; // anonymous local
+    let mut _4: &'23 mut {async}<'_0, T>[TraitClause0, TraitClause1]; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'25>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'26>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        {async}::Unresumed => {
+        },
+        {async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = copy (*((*_4) as variant {async}::Unresumed)._0)
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::wrap::{closure}::{async}::{impl Destruct for {async}<'_0, T>[TraitClause0, TraitClause1]}::drop_glue
+unsafe fn drop_glue<'_0, '_1, T>(_1: &'_1 mut {async}<'_0, T>[TraitClause0, TraitClause1])
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Copy),
+    Outlives0: (T: '_0),
+    Outlives1: ('_0: '_1),
+    Outlives2: (T: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'2 mut {async}<'_0, T>[TraitClause0, TraitClause1]; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+}
+
+// Full name: test_crate::use_wrap
+fn use_wrap()
+{
+    let mut _0: (); // return
+    let _1: {async}<'1, u8>[{built_in impl Sized for u8}, impl_Copy_for_u8]; // anonymous local
+    let mut _2: &'3 {closure}<u8>[{built_in impl Sized for u8}, impl_Copy_for_u8]; // anonymous local
+    let _3: {closure}<u8>[{built_in impl Sized for u8}, impl_Copy_for_u8]; // anonymous local
+    let mut _4: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = wrap<u8>[{built_in impl Sized for u8}, impl_Copy_for_u8](const 0u8)
+    ↳⚡ unwind_continue
+    _2 = &_3
+    storage_live(_4)
+    _4 = ()
+    _1 = async_call<'7, u8>[{built_in impl Sized for u8}, impl_Copy_for_u8](move _2, move _4)
+    ↳⚡ unwind_continue
+    storage_dead(_4)
+    storage_dead(_2)
+    drop[drop_glue<'10, '11, u8>[{built_in impl Sized for u8}, impl_Copy_for_u8]] _1
+    ↳⚡ unwind_continue
+    storage_dead(_3)
+    storage_dead(_1)
+    _0 = ()
+    return
+}
+
+
+
