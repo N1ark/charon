@@ -1076,6 +1076,17 @@ and async_closure_info = {
       (** The [AsyncFnMut] implementation of this closure, if any. *)
   async_fn_impl : trait_impl_ref region_binder option;
       (** The [AsyncFn] implementation of this closure, if any. *)
+  fn_once_impl : trait_impl_ref region_binder;
+      (** The [FnOnce] implementation of this closure -- always exists. It
+          returns the coroutine that owns the state of the closure. *)
+  fn_mut_impl : trait_impl_ref region_binder option;
+      (** The [FnMut] implementation of this closure, if any. It exists if the
+          closure kind allows it and the coroutine doesn't borrow the state of
+          the closure. *)
+  fn_impl : trait_impl_ref region_binder option;
+      (** The [Fn] implementation of this closure, if any. It exists if the
+          closure kind allows it and the coroutine doesn't borrow the state of
+          the closure. *)
   signature : fun_sig region_binder;
       (** The signature of the function that this closure represents. It returns
           the coroutine; the last bound region is the lifetime of the borrow of

@@ -348,6 +348,7 @@ where
                             };
                             trait_args.push(match base_def.kind() {
                                 FullDefKind::Closure(c) => c.fn_trait_args[1],
+                                FullDefKind::CoroutineClosure(c) => c.fn_trait_args[1],
                                 FullDefKind::Fn(Fn { rustc_sig, .. })
                                 | FullDefKind::AssocFn(AssocFn { rustc_sig, .. })
                                 | FullDefKind::Ctor(Ctor { rustc_sig, .. })
@@ -396,7 +397,8 @@ where
                             def_id: base.clone(),
                         });
                     }
-                    if let DerivedItemKind::AsyncFnImpl(_) = derived_kind
+                    if let DerivedItemKind::FnImpl(_) | DerivedItemKind::AsyncFnImpl(_) =
+                        derived_kind
                         && let FullDefKind::CoroutineClosure(closure) = base_def.kind()
                     {
                         param_env.late_bound = Some(LateBinder {
@@ -1423,7 +1425,7 @@ impl<'tcx> Closure<'tcx> {
 /// A coroutine-closure, i.e. an `async` closure. Calling it returns a coroutine.
 #[derive(Debug, Clone)]
 pub struct CoroutineClosure<'tcx> {
-    /// `[closure_ty, tupled_args_ty]`: the args of the `AsyncFn*` traits for this
+    /// `[closure_ty, tupled_args_ty]`: the args of the `AsyncFn*` and `Fn*` traits for this
     /// closure. The signature's bound regions are liberated in these types.
     fn_trait_args: [ty::Ty<'tcx>; 2],
     kind: ClosureKind,
@@ -1435,6 +1437,9 @@ pub struct CoroutineClosure<'tcx> {
     sig: PolyFnSig<'tcx>,
     /// The captured variables, which together form the closure's state.
     upvar_tys: Vec<Ty<'tcx>>,
+    /// Whether the returned coroutine borrows the state of the closure. If not, the closure
+    /// implements the `Fn*` traits allowed by its kind; otherwise only `FnOnce`.
+    has_self_borrows: bool,
     inline: InlineAttr,
 }
 
@@ -1456,6 +1461,9 @@ impl<'tcx> CoroutineClosure<'tcx> {
     }
     pub fn upvar_tys(&self) -> &[Ty<'tcx>] {
         &self.upvar_tys
+    }
+    pub fn has_self_borrows(&self) -> bool {
+        self.has_self_borrows
     }
     pub fn inline(&self) -> &InlineAttr {
         &self.inline
@@ -1908,6 +1916,7 @@ where
                 param_env,
                 sig: sig.sinto(s),
                 upvar_tys: closure.upvar_tys().sinto(s),
+                has_self_borrows: closure.has_self_borrows(),
                 inline: tcx.codegen_fn_attrs(def_id).inline.sinto(s),
             })
         }

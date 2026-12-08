@@ -219,6 +219,15 @@ pub struct AsyncClosureInfo {
     pub async_fn_mut_impl: Option<RegionBinder<TraitImplRef>>,
     /// The `AsyncFn` implementation of this closure, if any.
     pub async_fn_impl: Option<RegionBinder<TraitImplRef>>,
+    /// The `FnOnce` implementation of this closure -- always exists. It returns the coroutine
+    /// that owns the state of the closure.
+    pub fn_once_impl: RegionBinder<TraitImplRef>,
+    /// The `FnMut` implementation of this closure, if any. It exists if the closure kind allows
+    /// it and the coroutine doesn't borrow the state of the closure.
+    pub fn_mut_impl: Option<RegionBinder<TraitImplRef>>,
+    /// The `Fn` implementation of this closure, if any. It exists if the closure kind allows it
+    /// and the coroutine doesn't borrow the state of the closure.
+    pub fn_impl: Option<RegionBinder<TraitImplRef>>,
     /// The signature of the function that this closure represents. It returns the coroutine; the
     /// last bound region is the lifetime of the borrow of the closure state that this coroutine
     /// may hold.

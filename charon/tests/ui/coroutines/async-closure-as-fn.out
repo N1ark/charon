@@ -1,46 +1,415 @@
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::marker::MetaSized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:242:1
+# Final LLBC before serialization:
 
-note: the error occurred when translating `core::ops::function::FnOnce::{impl core::ops::function::FnOnce<Args> for Self}`, which is (transitively) used at the following location(s):
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:242:1
+// Full name: core::task::wake::Context
+#[lang_item(Context)]
+pub opaque type Context<mut 'a>
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Tuple>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:242:1
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::FnOnce<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:242:1
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::marker::MetaSized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:163:1
+// Full name: core::task::poll::Poll
+#[lang_item(Poll)]
+pub enum Poll<T>
+where
+    TraitClause0: (T: Sized),
+{
+    Ready { _0: T },
+    Pending,
+}
 
-note: the error occurred when translating `core::ops::function::FnMut::{impl core::ops::function::FnMut<Args> for Self}`, which is (transitively) used at the following location(s):
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::FnOnce<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:163:1
+// Full name: core::pin::Pin
+#[fundamental]
+#[lang_item(Pin)]
+pub opaque type Pin<Ptr>
+where
+    TraitClause0: (Ptr: Sized),
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:163:1
+// Full name: core::future::future::Future
+#[lang_item(Future)]
+pub trait Future<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Output: Sized)
+    type Output
+    fn poll<'_0_1, '_1_1, '_2_1, Outlives0: (Self: '_0_1), Outlives1: ('_2_1: '_1_1)>;
+    vtable: core::future::future::Future::{vtable}<Self::Output>
+}
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Tuple>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:163:1
+// Full name: core::future::ResumeTy
+#[lang_item(ResumeTy)]
+pub opaque type ResumeTy
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::FnOnce<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:163:1
+struct () {}
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::marker::MetaSized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:76:1
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
 
-note: the error occurred when translating `core::ops::function::Fn::{impl core::ops::function::Fn<Args> for Self}`, which is (transitively) used at the following location(s):
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::FnMut<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:76:1
+// Full name: core::marker::Tuple
+#[fundamental]
+#[lang_item(Tuple)]
+pub trait Tuple<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:76:1
+// Full name: core::ops::function::FnOnce
+#[fundamental]
+#[lang_item(FnOnce)]
+pub trait FnOnce<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Args: Sized)
+    proof ImpliedClause2: (Args: Tuple)
+    proof ImpliedClause3: (Self::Output: Sized)
+    type Output
+    fn call_once;
+    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+}
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Args as std::marker::Tuple>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:76:1
+// Full name: core::ops::function::FnMut
+#[fundamental]
+#[lang_item(FnMut)]
+pub trait FnMut<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: FnOnce<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+}
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <Self as std::ops::FnOnce<Args>>, bound_vars: [] }` in the current context: `Unimplemented`
- --> /rustc/library/core/src/ops/function.rs:76:1
+// Full name: core::ops::function::Fn
+#[fundamental]
+#[lang_item(Fn)]
+pub trait Fn<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: FnMut<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    fn call<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+}
 
-ERROR Charon failed to translate this code (14 errors)
+// Full name: core::panicking::panic_const::panic_const_async_fn_resumed
+#[track_caller]
+#[lang_item(PanicAsyncFnResumed)]
+pub fn panic_const_async_fn_resumed() -> !
+= <opaque>
+
+// Full name: core::panicking::panic_in_cleanup
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: core::ptr::non_null::NonNull
+#[rustc_nonnull_optimization_guaranteed]
+#[lang_item(NonNull)]
+pub opaque type NonNull<T>
+
+// Full name: test_crate::not_lending::{closure}::{by_move_async}
+enum {by_move_async} {
+    Unresumed,
+    Returned,
+    Panicked,
+}
+
+// Full name: test_crate::not_lending::{closure}::{impl Future for {by_move_async}}::poll
+fn impl_Future_for_by_move_async::poll<'_0, '_1, '_2>(_1: Pin<&'_0 mut {by_move_async}>[{built_in impl Sized for &'_0 mut {by_move_async}}], _2: &'_1 mut Context<'_2>) -> Poll<i32>[{built_in impl Sized for i32}]
+where
+    Outlives0: ('_2: '_1),
+{
+    let mut _0: Poll<i32>[{built_in impl Sized for i32}]; // return
+    let mut _1: Pin<&'8 mut {by_move_async}>[{built_in impl Sized for &'8 mut {by_move_async}}]; // arg #1
+    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _3: i32; // anonymous local
+    let mut _4: &'17 mut {by_move_async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'19>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'20>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        {by_move_async}::Unresumed => {
+        },
+        {by_move_async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = const 0i32
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::not_lending::{closure}::{impl Future for {by_move_async}}
+impl "impl_Future_for_by_move_async" Future for {by_move_async} {
+    proof ImpliedClause0: ({by_move_async}: MetaSized) = {built_in impl MetaSized for {by_move_async}}
+    proof ImpliedClause1: (i32: Sized) = {built_in impl Sized for i32}
+    type Output = i32
+    fn poll<'_0_1, '_1_1, '_2_1> = impl_Future_for_by_move_async::poll<'_0_1, '_1_1, '_2_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::not_lending::{closure}::{by_move_async}::{impl Destruct for {by_move_async}}::drop_glue
+unsafe fn drop_glue<'_0>(_1: &'_0 mut {by_move_async})
+{
+    let mut _0: (); // return
+    let mut _1: &'1 mut {by_move_async}; // arg #1
+    let mut _2: u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = @discriminant((*_1))
+    _0 = ()
+    switch move _2 {
+        0u32 => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+        _ => {
+            storage_dead(_2)
+            storage_dead(_1)
+            return
+        },
+    }
+}
+
+fn test_crate::call<F, T1>(f: T1) -> F
+where
+    TraitClause0: (F: Sized),
+    TraitClause1: (T1: Sized),
+    TraitClause2: (F: Future),
+    TraitClause3: (T1: Fn<()>),
+    TypeConstraint0: TraitClause3::ImpliedClause1::ImpliedClause1::Output = F,
+{
+    let mut _0: F; // return
+    let f: T1; // arg #1
+    let mut _2: &'1 T1; // anonymous local
+    let mut _3: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &f
+    storage_live(_3)
+    _3 = ()
+    _0 = TraitClause3::call<'3>(move _2, move _3)
+    ↳⚡ drop[{built_in impl Destruct for T1}::drop_glue<'4>] f
+        ↳⚡ storage_dead(f)
+            unwind_terminate(in_cleanup)
+        storage_dead(f)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    drop[{built_in impl Destruct for T1}::drop_glue<'5>] f
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::not_lending::{closure}
+struct {closure} {}
+
+// Full name: test_crate::not_lending::{impl Fn<()> for {closure}}::call
+extern "rust-call" fn impl_Fn_unit_for_closure::call<'_0>(_1: &'_0 {closure}, tupled_args: ()) -> {by_move_async}
+{
+    let mut _0: {by_move_async}; // return
+    let _1: &'_0 {closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = {by_move_async}::Unresumed {  }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::not_lending::{impl FnOnce<()> for {closure}}::call_once
+extern "rust-call" fn call_once(_1: {closure}, tupled_args: ()) -> {by_move_async}
+{
+    let mut _0: {by_move_async}; // return
+    let _1: {closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = {by_move_async}::Unresumed {  }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::not_lending::{impl FnOnce<()> for {closure}}
+impl "impl_FnOnce_unit_for_closure" FnOnce<()> for {closure} {
+    proof ImpliedClause0: ({closure}: MetaSized) = {built_in impl MetaSized for {closure}}
+    proof ImpliedClause1: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause2: ((): Tuple) = {built_in impl Tuple for ()}
+    proof ImpliedClause3: ({by_move_async}: Sized) = {built_in impl Sized for {by_move_async}}
+    type Output = {by_move_async}
+    fn call_once = call_once
+    vtable: lazy
+}
+
+// Full name: test_crate::not_lending::{impl FnMut<()> for {closure}}::call_mut
+extern "rust-call" fn call_mut<'_0>(_1: &'_0 mut {closure}, tupled_args: ()) -> {by_move_async}
+{
+    let mut _0: {by_move_async}; // return
+    let _1: &'_0 mut {closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = {by_move_async}::Unresumed {  }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::not_lending::{impl FnMut<()> for {closure}}
+impl "impl_FnMut_unit_for_closure" FnMut<()> for {closure} {
+    proof ImpliedClause0: ({closure}: MetaSized) = {built_in impl MetaSized for {closure}}
+    proof ImpliedClause1: ({closure}: FnOnce<()>) = impl_FnOnce_unit_for_closure
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    fn call_mut<'_0_1> = call_mut<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::not_lending::{impl Fn<()> for {closure}}
+impl "impl_Fn_unit_for_closure" Fn<()> for {closure} {
+    proof ImpliedClause0: ({closure}: MetaSized) = {built_in impl MetaSized for {closure}}
+    proof ImpliedClause1: ({closure}: FnMut<()>) = impl_FnMut_unit_for_closure
+    proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause3: ((): Tuple) = {built_in impl Tuple for ()}
+    fn call<'_0_1> = impl_Fn_unit_for_closure::call<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::not_lending
+fn not_lending()
+{
+    let mut _0: (); // return
+    let _1: {by_move_async}; // anonymous local
+    let mut _2: {closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    storage_live(_2)
+    _2 = {closure} {  }
+    _1 = test_crate::call<{by_move_async}, {closure}>[{built_in impl Sized for {by_move_async}}, {built_in impl Sized for {closure}}, impl_Future_for_by_move_async, impl_Fn_unit_for_closure](move _2)
+    ↳⚡ unwind_continue
+    storage_dead(_2)
+    drop[drop_glue<'0>] _1
+    ↳⚡ unwind_continue
+    storage_dead(_1)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::not_lending::{closure}::{async}
+enum {async} {
+    Unresumed,
+    Returned,
+    Panicked,
+}
+
+// Full name: test_crate::not_lending::{impl AsyncFn<()> for {closure}}::async_call
+extern "rust-call" fn async_call<'_0>(_1: &'_0 {closure}, tupled_args: ()) -> {async}
+{
+    let mut _0: {async}; // return
+    let mut _1: &'1 {closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = {async}::Unresumed {  }
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::not_lending::{closure}::{impl Future for {async}}::poll
+fn impl_Future_for_async::poll<'_0, '_1, '_2>(_1: Pin<&'_0 mut {async}>[{built_in impl Sized for &'_0 mut {async}}], _2: &'_1 mut Context<'_2>) -> Poll<i32>[{built_in impl Sized for i32}]
+where
+    Outlives0: ('_2: '_1),
+{
+    let mut _0: Poll<i32>[{built_in impl Sized for i32}]; // return
+    let mut _1: Pin<&'8 mut {async}>[{built_in impl Sized for &'8 mut {async}}]; // arg #1
+    let mut _2: &'15 mut Context<'16>; // arg #2
+    let mut _3: i32; // anonymous local
+    let mut _4: &'17 mut {async}; // anonymous local
+    let mut _task_context: ResumeTy; // local
+    let mut _6: NonNull<Context<'19>>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_task_context)
+    storage_live(_6)
+    _6 = transmute<NonNull<Context<'20>>>(move _2)
+    _task_context = ResumeTy { 0: move _6 }
+    _4 = read _1.0
+    match (*_4) {
+        {async}::Unresumed => {
+        },
+        {async}::Returned => {
+            loop {
+                assert(const false == true) (resumed_after_return) else panic(panic_const_async_fn_resumed())
+                ↳⚡ unwind_continue
+                continue 0
+            }
+        },
+        _ => {
+            undefined_behavior
+        },
+    }
+    _3 = const 0i32
+    _0 = Poll::Ready { _0: move _3 }
+    @discriminant((*_4)) = 1
+    storage_dead(_6)
+    storage_dead(_task_context)
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+
+
