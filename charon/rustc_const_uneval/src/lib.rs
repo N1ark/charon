@@ -62,6 +62,25 @@ pub struct ConstReader<'tcx> {
     pub typing_env: ty::TypingEnv<'tcx>,
     pub config: Config,
     pub state: ReaderState<'tcx>,
+    /// The static whose value we're reading, if any.
+    owner: Option<DefId>,
+}
+
+impl<'tcx> ConstReader<'tcx> {
+    pub fn new(
+        tcx: TyCtxt<'tcx>,
+        typing_env: ty::TypingEnv<'tcx>,
+        config: Config,
+        state: ReaderState<'tcx>,
+    ) -> Self {
+        ConstReader {
+            tcx,
+            typing_env,
+            config,
+            state,
+            owner: None,
+        }
+    }
 }
 
 /// A constant that we can ask rustc to evaluate.

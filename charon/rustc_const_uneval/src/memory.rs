@@ -19,12 +19,45 @@ impl<'tcx> ConstReader<'tcx> {
         let tcx = self.tcx;
         match tcx.global_alloc(alloc_id) {
             GlobalAlloc::Function { instance } => AllocTarget::Fn(FnTarget::new(instance, None)),
-            GlobalAlloc::Static(def_id)
-                if let DefKind::Static { nested: false, .. } = tcx.def_kind(def_id) =>
-            {
-                AllocTarget::Global(GlobalRef::Static(def_id))
+            GlobalAlloc::Static(def_id) => {
+                match tcx.def_kind(def_id) {
+                    // easy case: statics are known by their ID
+                    DefKind::Static { nested: false, .. } => {
+                        AllocTarget::Global(GlobalRef::Static(def_id))
+                    }
+                    // we view a nested static at the type its parent static points to it as.
+                    DefKind::Static { nested: true, .. } => {
+                        let parent = tcx.parent(def_id);
+                        let is_under_owner = self.owner == Some(parent);
+                        let key = AllocKey::Unique(alloc_id);
+                        if !is_under_owner && !self.state.0.borrow().globals.contains_key(&key) {
+                            // We are not under the static's owner and it's type isn't known, so
+                            // we need to get the type it's parent knows it as.
+                            // To do this, we force a read of the parent; this will then register
+                            // this nested static at the right type!
+                            let reader = ConstReader {
+                                typing_env: ty::TypingEnv::post_analysis_no_rigid_aliases(
+                                    tcx, parent,
+                                ),
+                                state: self.state.clone(),
+                                owner: Some(parent),
+                                ..*self
+                            };
+                            let src = ConstSource::Global(GlobalRef::Static(parent));
+                            // We can ignore this, we just want the side-effect to happen
+                            let _ = reader.read(rustc_span::DUMMY_SP, src, ReadMode::Structured);
+                        }
+                        // By now:
+                        // - either we are in the parent, so we need to register with the given type
+                        // - or we are not in the parent and want to use the type decided by it
+                        let ty = ty.filter(|_| is_under_owner);
+                        let (alloc_id, _) = self.state.register(tcx, alloc_id, ty);
+                        AllocTarget::Global(GlobalRef::Alloc(alloc_id))
+                    }
+                    _ => unreachable!("unexpected static kind"),
+                }
             }
-            GlobalAlloc::Static(_) | GlobalAlloc::Memory(_) => {
+            GlobalAlloc::Memory(_) => {
                 AllocTarget::Global(GlobalRef::Alloc(self.state.register(tcx, alloc_id, ty).0))
             }
             GlobalAlloc::VTable(ty, preds) => AllocTarget::VTable(ty, preds),
