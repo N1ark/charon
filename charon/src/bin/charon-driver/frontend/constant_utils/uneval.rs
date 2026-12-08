@@ -125,12 +125,12 @@ fn const_reader<'tcx, S: UnderOwnerState<'tcx>>(s: &S) -> ConstReader<'tcx> {
 }
 
 /// The global standing for `self`.
-impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, ItemRef<'tcx>> for GlobalRef {
+impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, ItemRef<'tcx>> for GlobalRef<'tcx> {
     fn sinto(&self, s: &S) -> ItemRef<'tcx> {
         match *self {
             GlobalRef::Static(did) => translate_item_ref(s, did, Default::default()),
-            GlobalRef::Alloc(alloc_id) => {
-                let def_id = DefId::make_anon_alloc(s, alloc_id);
+            GlobalRef::Alloc(alloc_id, ty) => {
+                let def_id = DefId::make_anon_alloc(s, alloc_id, ty);
                 ItemRef::dummy_without_generics(s, def_id)
             }
         }

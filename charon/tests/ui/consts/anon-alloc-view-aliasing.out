@@ -20,7 +20,7 @@ static test_crate::{promoted_const}: u32 = 7u32
 
 static test_crate::{promoted_const#1}: u32 = 11u32
 
-static test_crate::{promoted_const#2}: u32 = 13u32
+static test_crate::{promoted_const#2}: [u8; 4usize] = [13u8, 0u8, 0u8, 0u8]
 
 static test_crate::{promoted_const#3}: MaybeUninit<[u8; 8usize]> = RawMemory(&test_crate::{promoted_const#2}[0], &test_crate::{promoted_const#2}[1], &test_crate::{promoted_const#2}[2], &test_crate::{promoted_const#2}[3], &test_crate::{promoted_const#2}[4], &test_crate::{promoted_const#2}[5], &test_crate::{promoted_const#2}[6], &test_crate::{promoted_const#2}[7])
 
@@ -42,7 +42,7 @@ unsafe impl "impl_Sync_for_P" Sync for P {
 pub static S: P = P { _0: &test_crate::{promoted_const#1}, _1: cast<*const u8>(&raw const test_crate::{promoted_const#1}) }
 
 // Full name: test_crate::NESTED
-pub const NESTED: (&'static u32, &'static &'static u32) = (&test_crate::{promoted_const#2}, cast<&'_ &'_ u32>(&raw const test_crate::{promoted_const#3}))
+pub const NESTED: (&'static u32, &'static &'static u32) = (cast<&'_ u32>(&raw const test_crate::{promoted_const#2}), cast<&'_ &'_ u32>(&raw const test_crate::{promoted_const#3}))
 
 
 

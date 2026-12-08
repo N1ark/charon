@@ -16,29 +16,37 @@ enum Evaluated<'tcx> {
     Value(mir::ConstValue, Ty<'tcx>),
 }
 
-impl GlobalRef {
+impl<'tcx> GlobalRef<'tcx> {
     /// The mutability of this global.
-    pub fn mutability(self, tcx: TyCtxt<'_>) -> mir::Mutability {
+    pub fn mutability(self, tcx: TyCtxt<'tcx>) -> mir::Mutability {
         match self {
             GlobalRef::Static(def_id) => tcx.static_mutability(def_id).unwrap(),
-            GlobalRef::Alloc(_) => self.memory(tcx).unwrap().inner().mutability,
+            GlobalRef::Alloc(..) => self.memory(tcx).unwrap().inner().mutability,
         }
     }
 
     /// The memory of this global. Returns `None` for a static whose evaluation fails, or that has
     /// no initializer (in an `extern` block).
-    pub fn memory<'tcx>(self, tcx: TyCtxt<'tcx>) -> Option<interpret::ConstAllocation<'tcx>> {
-        let def_id = match self {
-            GlobalRef::Static(def_id) if tcx.is_foreign_item(def_id) => return None,
-            GlobalRef::Static(def_id) => def_id,
-            GlobalRef::Alloc(alloc_id) => match tcx.global_alloc(alloc_id) {
-                interpret::GlobalAlloc::Memory(alloc) => return Some(alloc),
-                // A nested static.
-                interpret::GlobalAlloc::Static(def_id) => def_id,
-                alloc => unreachable!("unexpected GlobalRef::Alloc: {alloc:?}"),
-            },
-        };
-        tcx.eval_static_initializer(def_id).ok()
+    pub fn memory(self, tcx: TyCtxt<'tcx>) -> Option<interpret::ConstAllocation<'tcx>> {
+        match self {
+            GlobalRef::Static(def_id) if tcx.is_foreign_item(def_id) => None,
+            GlobalRef::Static(def_id) => tcx.eval_static_initializer(def_id).ok(),
+            GlobalRef::Alloc(alloc_id, _) => alloc_memory(tcx, alloc_id),
+        }
+    }
+}
+
+/// The memory of the anonymous allocation `alloc_id`. Returns `None` for a nested static whose
+/// evaluation fails.
+pub(crate) fn alloc_memory<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    alloc_id: interpret::AllocId,
+) -> Option<interpret::ConstAllocation<'tcx>> {
+    match tcx.global_alloc(alloc_id) {
+        interpret::GlobalAlloc::Memory(alloc) => Some(alloc),
+        // A nested static.
+        interpret::GlobalAlloc::Static(def_id) => tcx.eval_static_initializer(def_id).ok(),
+        alloc => unreachable!("unexpected anonymous allocation: {alloc:?}"),
     }
 }
 
@@ -52,47 +60,36 @@ impl<'tcx> ReaderState<'tcx> {
         ty: Option<Ty<'tcx>>,
     ) -> (interpret::AllocId, Ty<'tcx>) {
         let allocs = &mut *self.0.borrow_mut();
-        let key = *allocs.keys.entry(alloc_id).or_insert_with(|| {
-            let interpret::GlobalAlloc::Memory(alloc) = tcx.global_alloc(alloc_id) else {
-                return AllocKey::Unique(alloc_id);
-            };
-            if alloc.inner().mutability.is_mut() {
-                return AllocKey::Unique(alloc_id);
-            }
-            AllocKey::Deduplicatable(tcx.with_stable_hashing_context(|mut hcx| {
-                let mut hasher = StableHasher::new();
-                // this hashes the contents of the allocation
-                alloc_id.stable_hash(&mut hcx, &mut hasher);
-                hasher.finish()
-            }))
-        });
-        *allocs.globals.entry(key).or_insert_with(|| {
+        let view_ty = 'view: {
             if let Some(ty) = ty
                 && ConstReader::ty_covers_alloca(tcx, alloc_id, ty)
             {
-                return (alloc_id, ty);
+                break 'view ty;
             }
-            let size = GlobalRef::Alloc(alloc_id)
-                .memory(tcx)
-                .unwrap()
-                .inner()
-                .size();
+            let size = alloc_memory(tcx, alloc_id).unwrap().inner().size();
             let bytes = Ty::new_array(tcx, tcx.types.u8, size.bytes());
             // try avoiding `MaybeUninit<[u8; N]>` if `[u8; N]` suffices
             if ConstReader::ty_covers_alloca(tcx, alloc_id, bytes) {
-                return (alloc_id, bytes);
+                break 'view bytes;
             }
             let maybe_uninit = tcx.require_lang_item(LangItem::MaybeUninit, rustc_span::DUMMY_SP);
-            let maybe_uninit =
-                Ty::new_adt(tcx, tcx.adt_def(maybe_uninit), tcx.mk_args(&[bytes.into()]));
-            (alloc_id, maybe_uninit)
-        })
-    }
-
-    /// The type at which we view the allocation `alloc_id`. If no type has been decided,
-    /// picks the default: `[u8; N]` or `MaybeUninit<[u8; N]>`.
-    pub fn ty_or_default(&self, tcx: TyCtxt<'tcx>, alloc_id: interpret::AllocId) -> Ty<'tcx> {
-        self.register(tcx, alloc_id, None).1
+            Ty::new_adt(tcx, tcx.adt_def(maybe_uninit), tcx.mk_args(&[bytes.into()]))
+        };
+        let key = match tcx.global_alloc(alloc_id) {
+            interpret::GlobalAlloc::Memory(alloc) if !alloc.inner().mutability.is_mut() => {
+                let hash = *allocs.hashes.entry(alloc_id).or_insert_with(|| {
+                    tcx.with_stable_hashing_context(|mut hcx| {
+                        let mut hasher = StableHasher::new();
+                        // this hashes the contents of the allocation
+                        alloc_id.stable_hash(&mut hcx, &mut hasher);
+                        hasher.finish()
+                    })
+                });
+                AllocKey::Deduplicatable(hash, view_ty)
+            }
+            _ => AllocKey::Unique(alloc_id),
+        };
+        *allocs.globals.entry(key).or_insert((alloc_id, view_ty))
     }
 }
 
@@ -266,7 +263,7 @@ impl<'tcx> ConstReader<'tcx> {
     }
 
     /// The type at which we read a global.
-    pub fn global_ty(&self, global: GlobalRef) -> Ty<'tcx> {
+    pub fn global_ty(&self, global: GlobalRef<'tcx>) -> Ty<'tcx> {
         let tcx = self.tcx;
         match global {
             GlobalRef::Static(def_id) => self.normalize(
@@ -274,7 +271,7 @@ impl<'tcx> ConstReader<'tcx> {
                     .instantiate_identity()
                     .skip_normalization(),
             ),
-            GlobalRef::Alloc(alloc_id) => self.state.ty_or_default(tcx, alloc_id),
+            GlobalRef::Alloc(_, ty) => ty,
         }
     }
 
@@ -296,14 +293,24 @@ impl<'tcx> ConstReader<'tcx> {
         let (ecx, op) =
             const_eval::mk_eval_cx_for_const_val(self.tcx.at(span), self.typing_env, val, ty)
                 .ok_or(ReadError::NotLoadable)?;
-        let read = match mode {
-            ReadMode::Structured => self.read_op(&ecx, op),
-            ReadMode::Bytes => self.read_raw_bytes(&ecx, &op).map(|bytes| Const {
+        let read = |reader: &Self| match mode {
+            ReadMode::Structured => reader.read_op(&ecx, op.clone()),
+            ReadMode::Bytes => reader.read_raw_bytes(&ecx, &op).map(|bytes| Const {
                 ty,
                 kind: ConstKind::Memory(bytes),
             }),
         };
-        Ok(read.report_err()?)
+        let reader = self.with_views(self.decide_views(val, read)?);
+        Ok(read(&reader).report_err()?)
+    }
+
+    /// This reader, with the given views for the value being read.
+    pub(crate) fn with_views(&self, views: Views<'tcx>) -> Self {
+        ConstReader {
+            state: self.state.clone(),
+            views,
+            ..*self
+        }
     }
 
     pub(crate) fn normalize(&self, ty: Ty<'tcx>) -> Ty<'tcx> {

@@ -545,17 +545,14 @@ where
             lang_item = base_def.lang_item;
             diagnostic_item = base_def.diagnostic_item;
         }
-        &DefIdBase::Alloc(alloc_id) => {
+        &DefIdBase::Alloc(index) => {
+            let (alloc_id, ty) = s.with_global_cache(|cache| cache.anon_allocs[index]);
             kind = FullDefKind::Static(Static {
                 param_env: ParamEnv::empty(s, None),
                 safety: Safety::Safe,
-                mutability: GlobalRef::Alloc(alloc_id).mutability(tcx),
+                mutability: GlobalRef::Alloc(alloc_id, ty).mutability(tcx),
                 thread_local: false,
-                ty: def_id
-                    .type_of(s)
-                    .instantiate_identity()
-                    .skip_normalization()
-                    .sinto(s),
+                ty: ty.sinto(s),
             });
             source_span = None;
             lang_item = Default::default();
@@ -1959,8 +1956,9 @@ impl<'tcx> FullDef<'tcx> {
                 let src = ConstSource::Global(GlobalRef::Static(def_id));
                 (src, tcx.def_span(def_id))
             }
-            (FullDefKind::Static(_), &DefIdBase::Alloc(alloc_id)) => {
-                let src = ConstSource::Global(GlobalRef::Alloc(alloc_id));
+            (FullDefKind::Static(_), &DefIdBase::Alloc(index)) => {
+                let (alloc_id, ty) = s.with_global_cache(|cache| cache.anon_allocs[index]);
+                let src = ConstSource::Global(GlobalRef::Alloc(alloc_id, ty));
                 (src, rustc_span::DUMMY_SP)
             }
             _ => return None,

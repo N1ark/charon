@@ -41,6 +41,7 @@ impl<'tcx> ConstReader<'tcx> {
                                 ),
                                 state: self.state.clone(),
                                 owner: Some(parent),
+                                views: Default::default(),
                                 ..*self
                             };
                             let src = ConstSource::Global(GlobalRef::Static(parent));
@@ -51,18 +52,106 @@ impl<'tcx> ConstReader<'tcx> {
                         // - either we are in the parent, so we need to register with the given type
                         // - or we are not in the parent and want to use the type decided by it
                         let ty = ty.filter(|_| is_under_owner);
-                        let (alloc_id, _) = self.state.register(tcx, alloc_id, ty);
-                        AllocTarget::Global(GlobalRef::Alloc(alloc_id))
+                        let (alloc_id, ty) = self.state.register(tcx, alloc_id, ty);
+                        AllocTarget::Global(GlobalRef::Alloc(alloc_id, ty))
                     }
                     _ => unreachable!("unexpected static kind"),
                 }
             }
             GlobalAlloc::Memory(_) => {
-                AllocTarget::Global(GlobalRef::Alloc(self.state.register(tcx, alloc_id, ty).0))
+                let ty = match &self.views {
+                    Views::Decided(decided) => decided.get(&alloc_id).copied().unwrap_or(ty),
+                    Views::Collect(agreed) => {
+                        if let Some(ty) = ty
+                            && Self::ty_covers_alloca(tcx, alloc_id, ty)
+                        {
+                            let mut agreed = agreed.borrow_mut();
+                            let agreed = agreed.entry(alloc_id).or_insert(Some(ty));
+                            if *agreed != Some(ty) {
+                                *agreed = None;
+                            }
+                        }
+                        ty
+                    }
+                };
+                let (alloc_id, ty) = self.state.register(tcx, alloc_id, ty);
+                AllocTarget::Global(GlobalRef::Alloc(alloc_id, ty))
             }
             GlobalAlloc::VTable(ty, preds) => AllocTarget::VTable(ty, preds),
             GlobalAlloc::TypeId { ty } => AllocTarget::TypeId(ty),
         }
+    }
+
+    /// Decide the [`Views`] of the anonymous allocations that `val` points to. `read` reads `val`
+    /// with the given reader.
+    pub(crate) fn decide_views(
+        &self,
+        val: mir::ConstValue,
+        read: impl Fn(&Self) -> InterpResult<'tcx, Const<'tcx>>,
+    ) -> Result<Views<'tcx>, ReadError<'tcx>> {
+        let tcx = self.tcx;
+        // Without globals for anonymous allocations, their views don't matter.
+        if !self.config.anon_allocs_as_globals {
+            return Ok(Views::default());
+        }
+        let provenances = |alloc: interpret::ConstAllocation<'tcx>| {
+            let provs = alloc.inner().provenance().provenances();
+            provs.map(|prov| prov.alloc_id()).collect::<Vec<_>>()
+        };
+        // The allocations `val` points to directly, once per pointer (or pointer fragment).
+        let pointees = match val {
+            mir::ConstValue::Scalar(interpret::Scalar::Ptr(ptr, _)) => {
+                vec![ptr.provenance.alloc_id()]
+            }
+            mir::ConstValue::Slice { alloc_id, .. } => vec![alloc_id],
+            mir::ConstValue::Indirect { alloc_id, .. } => {
+                provenances(tcx.global_alloc(alloc_id).unwrap_memory())
+            }
+            mir::ConstValue::Scalar(interpret::Scalar::Int(_)) | mir::ConstValue::ZeroSized => {
+                vec![]
+            }
+        };
+        // The allocations pointed to by the anonymous allocations we reach get the default view.
+        let mut decided = FxHashMap::default();
+        let mut seen = rustc_data_structures::fx::FxHashSet::default();
+        let mut todo = pointees.clone();
+        while let Some(alloc_id) = todo.pop() {
+            let is_anon = match tcx.global_alloc(alloc_id) {
+                GlobalAlloc::Memory(_) => true,
+                GlobalAlloc::Static(def_id) => {
+                    matches!(tcx.def_kind(def_id), DefKind::Static { nested: true, .. })
+                }
+                _ => false,
+            };
+            if is_anon
+                && seen.insert(alloc_id)
+                && let Some(alloc) = eval::alloc_memory(tcx, alloc_id)
+            {
+                for pointee in provenances(alloc) {
+                    decided.insert(pointee, None);
+                    todo.push(pointee);
+                }
+            }
+        }
+        // The other allocations with several pointers to them get the type these agree on, which
+        // we find by reading `val` once beforehand.
+        let mut once = rustc_data_structures::fx::FxHashSet::default();
+        let shared: Vec<_> = pointees
+            .into_iter()
+            .filter(|&alloc_id| !once.insert(alloc_id) && !decided.contains_key(&alloc_id))
+            .collect();
+        if !shared.is_empty() {
+            let collector = self.with_views(Views::Collect(Default::default()));
+            read(&collector).report_err()?;
+            let Views::Collect(agreed) = collector.views else {
+                unreachable!()
+            };
+            let agreed = agreed.into_inner();
+            for alloc_id in shared {
+                decided.insert(alloc_id, agreed.get(&alloc_id).copied().flatten());
+            }
+        }
+        Ok(Views::Decided(decided))
     }
 
     /// Read the raw bytes of an evaluated operand, keeping track of uninitialized bytes and pointer

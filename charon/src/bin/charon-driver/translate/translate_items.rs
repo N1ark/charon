@@ -715,9 +715,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         };
         let ty = self.translate_ty(span, ty)?;
 
-        let (size, align) = if let front::DefIdBase::Alloc(alloc_id) = def.def_id().base {
+        let (size, align) = if let front::DefIdBase::Alloc(index) = def.def_id().base {
             let tcx = self.t_ctx.tcx;
-            let alloc = rustc_const_uneval::GlobalRef::Alloc(alloc_id)
+            let (alloc_id, ty) = self
+                .frontend_state()
+                .with_global_cache(|cache| cache.anon_allocs[index]);
+            let alloc = rustc_const_uneval::GlobalRef::Alloc(alloc_id, ty)
                 .memory(tcx)
                 .unwrap()
                 .inner();

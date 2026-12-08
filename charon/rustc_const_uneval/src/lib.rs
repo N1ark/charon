@@ -41,19 +41,44 @@ pub struct ReaderState<'tcx>(std::rc::Rc<std::cell::RefCell<Allocs<'tcx>>>);
 struct Allocs<'tcx> {
     /// The global we emit for the anonymous allocations of each key: the allocation it stands
     /// for, and the type at which we view it.
-    globals: FxHashMap<AllocKey, (interpret::AllocId, Ty<'tcx>)>,
-    /// Cache of the key of each allocation, to avoid rehashing possibly large contents.
-    keys: FxHashMap<interpret::AllocId, AllocKey>,
+    globals: FxHashMap<AllocKey<'tcx>, (interpret::AllocId, Ty<'tcx>)>,
+    /// Cache of the hash of the contents of immutable allocations, to avoid rehashing possibly
+    /// large contents.
+    hashes: FxHashMap<interpret::AllocId, rustc_data_structures::fingerprint::Fingerprint>,
 }
 
 /// What identifies the global of an anonymous allocation.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum AllocKey {
+enum AllocKey<'tcx> {
     /// A unique allocation whose identity is itself.
     Unique(interpret::AllocId),
-    /// Immutable anon consts are identified by their content. This lets us deduplicate anon consts
-    /// that have the same contents, which is sound given they have no guarantee of address identity.
-    Deduplicatable(rustc_data_structures::fingerprint::Fingerprint),
+    /// Immutable anon consts are identified by their content and the type we view them at. This
+    /// lets us deduplicate anon consts that have the same contents, which is sound given they have
+    /// no guarantee of address identity. Within one value, [`Views`] ensures all the pointers to an
+    /// allocation agree on its type.
+    Deduplicatable(rustc_data_structures::fingerprint::Fingerprint, Ty<'tcx>),
+}
+
+/// The types at which we view the anonymous allocations that the value being read points to.
+///
+/// All the pointers to an allocation within one value must point to the same global, even if they
+/// view it at different types. Typed views (see [`ConstReader::ty_covers_alloca`]) never contain
+/// pointers, so the pointers inside anonymous globals carry no type: an allocation that another
+/// anonymous allocation points to gets the default view, which is what the global of that other
+/// allocation sees. Otherwise, we use the type all the pointers to it agree on, if any.
+enum Views<'tcx> {
+    /// The type at which we view these allocations, `None` for the default view. Other allocations
+    /// have at most one pointer to them, and we view them at its type.
+    Decided(FxHashMap<interpret::AllocId, Option<Ty<'tcx>>>),
+    /// We are reading the value only to collect the types of the pointers to each allocation: the
+    /// type they agree on so far, or `None` if they disagree.
+    Collect(std::cell::RefCell<FxHashMap<interpret::AllocId, Option<Ty<'tcx>>>>),
+}
+
+impl Default for Views<'_> {
+    fn default() -> Self {
+        Views::Decided(Default::default())
+    }
 }
 
 /// Evaluates and reads constants in a given typing environment.
@@ -64,6 +89,8 @@ pub struct ConstReader<'tcx> {
     pub state: ReaderState<'tcx>,
     /// The static whose value we're reading, if any.
     owner: Option<DefId>,
+    /// The views of the anonymous allocations the value being read points to.
+    views: Views<'tcx>,
 }
 
 impl<'tcx> ConstReader<'tcx> {
@@ -79,6 +106,7 @@ impl<'tcx> ConstReader<'tcx> {
             config,
             state,
             owner: None,
+            views: Default::default(),
         }
     }
 }
@@ -98,7 +126,7 @@ pub enum ConstSource<'tcx> {
         promoted: mir::Promoted,
     },
     /// The contents of a global, viewed at type [`ConstReader::global_ty`].
-    Global(GlobalRef),
+    Global(GlobalRef<'tcx>),
     /// A type-system constant, e.g. an array length or an inline `const {}` block.
     TyConst(ty::AliasConst<'tcx>),
     /// An already-evaluated type-system constant.
@@ -270,12 +298,13 @@ pub enum Byte<'tcx> {
 
 /// A global allocation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum GlobalRef {
+pub enum GlobalRef<'tcx> {
     /// A static item.
     Static(DefId),
     /// An allocation without a corresponding static item: a referenced constant, a `str` literal,
-    /// or a promoted static (e.g. the `[1, 2]` in `static S: &[u8] = &[1, 2]`).
-    Alloc(interpret::AllocId),
+    /// or a promoted static (e.g. the `[1, 2]` in `static S: &[u8] = &[1, 2]`), viewed at the
+    /// given type.
+    Alloc(interpret::AllocId, Ty<'tcx>),
 }
 
 /// The function a function pointer points to.
@@ -330,7 +359,7 @@ pub enum AllocTarget<'tcx> {
     /// A function.
     Fn(FnTarget<'tcx>),
     /// A global.
-    Global(GlobalRef),
+    Global(GlobalRef<'tcx>),
     /// A vtable. It's UB to read a vtable's data, so these are only reachable as provenance.
     VTable(Ty<'tcx>, &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>),
     /// The allocation backing a `TypeId`.

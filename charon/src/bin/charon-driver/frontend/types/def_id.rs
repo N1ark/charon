@@ -192,8 +192,8 @@ pub enum DefIdBase {
     /// types.
     Synthetic(SyntheticItem),
     /// A global standing for an anonymous const-eval allocation (e.g. the `[42]` in `&[42]`), so
-    /// that pointers to the same memory stay aliased.
-    Alloc(RAllocId),
+    /// that pointers to the same memory stay aliased. This is an index into `GlobalCache::anon_allocs`
+    Alloc(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -759,10 +759,14 @@ impl DefId {
     }
 
     /// The global standing for an anonymous allocation.
-    pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(s: &S, alloc_id: RAllocId) -> Self {
-        s.with_global_cache(|cache| cache.anon_allocs.insert(alloc_id));
+    pub fn make_anon_alloc<'tcx, S: BaseState<'tcx>>(
+        s: &S,
+        alloc_id: RAllocId,
+        ty: ty::Ty<'tcx>,
+    ) -> Self {
+        let (index, _) = s.with_global_cache(|cache| cache.anon_allocs.insert_full((alloc_id, ty)));
         let contents = DefIdContents {
-            base: DefIdBase::Alloc(alloc_id),
+            base: DefIdBase::Alloc(index),
             kind: DefKind::Static { nested: true },
         };
         contents.make_def_id(s)
@@ -847,12 +851,10 @@ impl DefId {
                 disambiguator: 0,
                 data: DefPathItem::TypeNs(Symbol::intern(&synthetic.name())),
             },
-            DefIdBase::Alloc(alloc_id) => DisambiguatedDefPathItem {
+            DefIdBase::Alloc(index) => DisambiguatedDefPathItem {
                 data: DefPathItem::PromotedConst,
                 // Number anonymous allocations in the order we encountered them.
-                disambiguator: s.with_global_cache(|cache| {
-                    cache.anon_allocs.get_index_of(alloc_id).unwrap() as u32
-                }),
+                disambiguator: *index as u32,
             },
         }
     }
@@ -1145,9 +1147,10 @@ impl DefId {
             DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),
             DefIdBase::Synthetic(synthetic) => synthetic.type_of(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.type_of(s),
-            DefIdBase::Alloc(alloc_id) => s.with_global_cache(|cache| {
-                ty::EarlyBinder::bind(tcx, cache.const_reader_state.ty_or_default(tcx, *alloc_id))
-            }),
+            DefIdBase::Alloc(index) => {
+                let (_, ty) = s.with_global_cache(|cache| cache.anon_allocs[*index]);
+                ty::EarlyBinder::bind(tcx, ty)
+            }
         }
     }
 }
@@ -1296,7 +1299,7 @@ impl std::fmt::Debug for DefId {
                 write!(f, "{def_id:?}::promoted#{}", promoted.as_u32())
             }
             DefIdBase::Synthetic(item) => write!(f, "{}", item.name()),
-            DefIdBase::Alloc(alloc_id) => write!(f, "{alloc_id:?}"),
+            DefIdBase::Alloc(index) => write!(f, "alloc#{index}"),
             DefIdBase::ImplAssocItem(id) => {
                 write!(f, "{:?}::{:?}", id.trait_impl_id, id.item_decl_id)
             }
