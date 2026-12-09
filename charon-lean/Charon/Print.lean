@@ -753,7 +753,7 @@ partial def Assert.fmt (ctx : Ctx) (a : Assert) : String :=
     | some kind => s!" ({BuiltinAssertKind.fmt kind})"
     | none => ""
 
-partial def AbortKind.fmt (ctx : Ctx) : AbortKind → String
+partial def AbortKind.fmt (_ctx : Ctx) : AbortKind → String
   | .Panic => "panic"
   | .UndefinedBehavior => "undefined_behavior"
   | .UnwindTerminate .Abi => "unwind_terminate(abi)"
