@@ -102,6 +102,11 @@ impl TypeCheckVisitor<'_> {
     /// Compare two types for equality. Because we can't use the full power of rustc's type
     /// equality, we err on the side of accepting.
     fn match_tys(&mut self, a: &Ty, b: &Ty) -> Result<(), TypeError> {
+        // Matching a value against itself can't fail or unify anything. This avoids walking
+        // hash-consed values as trees, which is exponential on nested types.
+        if a == b {
+            return Ok(());
+        }
         match (a.kind(), b.kind()) {
             (TyKind::Adt(a), TyKind::Adt(b)) if a.id == b.id => {
                 self.match_generics(&a.generics, &b.generics)?
@@ -166,6 +171,10 @@ impl TypeCheckVisitor<'_> {
         a: &PolyTraitDeclRef,
         b: &PolyTraitDeclRef,
     ) -> Result<(), TypeError> {
+        // See `match_tys`.
+        if a == b {
+            return Ok(());
+        }
         self.match_trait_decl_refs(&a.clone().erase(), &b.clone().erase())
     }
 
@@ -246,6 +255,14 @@ impl TypeCheckVisitor<'_> {
         &mut self,
         tref: &PolyTraitRef,
     ) -> Result<(), TypeError> {
+        // Erasing walks the whole proof, so we skip it for the kinds that we don't check.
+        if let TraitRefKind::BuiltinOrAuto { .. }
+        | TraitRefKind::Dyn
+        | TraitRefKind::SelfId
+        | TraitRefKind::Unknown(_) = tref.0.skip_binder.kind
+        {
+            return Ok(());
+        }
         self.match_trait_ref_against_itself(&tref.clone().erase())
     }
 
@@ -254,6 +271,10 @@ impl TypeCheckVisitor<'_> {
         a: &PolyTraitRef,
         b: &PolyTraitRef,
     ) -> Result<(), TypeError> {
+        // See `match_tys`.
+        if a == b {
+            return Ok(());
+        }
         self.match_poly_trait_decl_refs(&a.pred(), &b.pred())
     }
 
