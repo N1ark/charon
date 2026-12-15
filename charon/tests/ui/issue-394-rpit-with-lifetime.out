@@ -143,8 +143,8 @@ impl<'a> "impl_FnMut_unit_for_closure" FnMut<()> for {closure}<'a> {
 // Full name: test_crate::sparse_transitions
 fn sparse_transitions<'a>() -> FromFn<{closure}<'a>>[{built_in impl Sized for {closure}<'a>}]
 {
-    let mut _0: FromFn<{closure}<'8>>[{built_in impl Sized for {closure}<'8>}]; // return
-    let mut _1: {closure}<'12>; // anonymous local
+    let mut _0: FromFn<{closure}<'10>>[{built_in impl Sized for {closure}<'10>}]; // return
+    let mut _1: {closure}<'14>; // anonymous local
 
     storage_live(_0)
     storage_live(_1)

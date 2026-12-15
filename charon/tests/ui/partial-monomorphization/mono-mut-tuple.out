@@ -152,24 +152,24 @@ fn call<'a, T>(x: (&'a mut u32, T)) -> (&'a mut u32, T)
 where
     TraitClause0: (T: Sized),
 {
-    let mut _0: (&'8 mut u32, T); // return
-    let x: (&'12 mut u32, T); // arg #1
-    let mut _2: (&'16 mut u32, T); // anonymous local
+    let mut _0: (&'10 mut u32, T); // return
+    let x: (&'14 mut u32, T); // arg #1
+    let mut _2: (&'18 mut u32, T); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = move x
-    _0 = id::<(&_ mut _, _)><'60, u32, T>[{built_in impl Sized::<(&_ mut _, _)><'60, T>[{built_in impl Sized::<&_ mut _><'60> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'60> for u32}](move _2)
-    ↳⚡ conditional_drop[drop_glue::<_, &_ mut _, _><'135, '128, u32, T>[{built_in impl Sized::<&_ mut _><'128> for u32}]] _2
+    _0 = id::<(&_ mut _, _)><'58, u32, T>[{built_in impl Sized::<(&_ mut _, _)><'58, T>[{built_in impl Sized::<&_ mut _><'58> for u32}] for u32}, {built_in impl Sized::<&_ mut _><'58> for u32}](move _2)
+    ↳⚡ conditional_drop[drop_glue::<_, &_ mut _, _><'106, '98, u32, T>[{built_in impl Sized::<&_ mut _><'98> for u32}]] _2
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue::<_, &_ mut _, _><'175, '168, u32, T>[{built_in impl Sized::<&_ mut _><'168> for u32}]] x
+        conditional_drop[drop_glue::<_, &_ mut _, _><'124, '116, u32, T>[{built_in impl Sized::<&_ mut _><'116> for u32}]] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue::<_, &_ mut _, _><'155, '148, u32, T>[{built_in impl Sized::<&_ mut _><'148> for u32}]] x
+    conditional_drop[drop_glue::<_, &_ mut _, _><'115, '107, u32, T>[{built_in impl Sized::<&_ mut _><'107> for u32}]] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

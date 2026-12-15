@@ -277,7 +277,7 @@ fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consum
     storage_dead(_3)
     storage_dead(_2)
     _0 = unsize_cast<Box<(dyn Consume + '16)>[{built_in impl MetaSized for (dyn Consume + '18)}, {built_in impl Sized for Global}],  at []>(move _1)
-    conditional_drop[drop_glue<'33, (dyn Consume + '28), Global>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}]] _1
+    conditional_drop[drop_glue<'31, (dyn Consume + '25), Global>[{built_in impl MetaSized for (dyn Consume + '25)}, {built_in impl Sized for Global}]] _1
     ↳⚡ unwind_continue
     storage_dead(_1)
     return
@@ -307,7 +307,7 @@ fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized 
     storage_dead(_4)
     storage_dead(_3)
     _0 = unsize_cast<Box<(dyn Consume + '16)>[{built_in impl MetaSized for (dyn Consume + '18)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[drop_glue<'33, (dyn Consume + '28), Global>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}]] _2
+    conditional_drop[drop_glue<'31, (dyn Consume + '25), Global>[{built_in impl MetaSized for (dyn Consume + '25)}, {built_in impl Sized for Global}]] _2
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -343,8 +343,8 @@ fn main()
     _3 = &(*x) with_metadata(read x.metadata)
     storage_live(_10)
     _10 = vtable_lookup<method_read>(read _3.metadata)
-    _v_2 = (read _10)<'29>(move _3)
-    ↳⚡ conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+    _v_2 = (read _10)<'28>(move _3)
+    ↳⚡ conditional_drop[drop_glue<'41, (dyn Consume + '35), Global>[{built_in impl MetaSized for (dyn Consume + '35)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -362,7 +362,7 @@ fn main()
     _7 = &mut n
     _6 = &raw mut (*_7)
     p = mk_ptr(move _6)
-    ↳⚡ conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+    ↳⚡ conditional_drop[drop_glue<'41, (dyn Consume + '35), Global>[{built_in impl MetaSized for (dyn Consume + '35)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -377,12 +377,12 @@ fn main()
     _9 = &(*p) with_metadata(read p.metadata)
     storage_live(_11)
     _11 = vtable_lookup<method_read>(read _9.metadata)
-    _v_8 = (read _11)<'51>(move _9)
-    ↳⚡ conditional_drop[drop_glue<'66, (dyn Consume + '61), Global>[{built_in impl MetaSized for (dyn Consume + '61)}, {built_in impl Sized for Global}]] p
+    _v_8 = (read _11)<'47>(move _9)
+    ↳⚡ conditional_drop[drop_glue<'54, (dyn Consume + '48), Global>[{built_in impl MetaSized for (dyn Consume + '48)}, {built_in impl Sized for Global}]] p
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+        conditional_drop[drop_glue<'41, (dyn Consume + '35), Global>[{built_in impl MetaSized for (dyn Consume + '35)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -393,8 +393,8 @@ fn main()
     fake_read(_v_8)
     _0 = ()
     storage_dead(_v_8)
-    conditional_drop[drop_glue<'81, (dyn Consume + '76), Global>[{built_in impl MetaSized for (dyn Consume + '76)}, {built_in impl Sized for Global}]] p
-    ↳⚡ conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+    conditional_drop[drop_glue<'61, (dyn Consume + '55), Global>[{built_in impl MetaSized for (dyn Consume + '55)}, {built_in impl Sized for Global}]] p
+    ↳⚡ conditional_drop[drop_glue<'41, (dyn Consume + '35), Global>[{built_in impl MetaSized for (dyn Consume + '35)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -404,7 +404,7 @@ fn main()
     storage_dead(p)
     storage_dead(n)
     storage_dead(_v_2)
-    conditional_drop[drop_glue<'96, (dyn Consume + '91), Global>[{built_in impl MetaSized for (dyn Consume + '91)}, {built_in impl Sized for Global}]] x
+    conditional_drop[drop_glue<'68, (dyn Consume + '62), Global>[{built_in impl MetaSized for (dyn Consume + '62)}, {built_in impl Sized for Global}]] x
     ↳⚡ storage_dead(_11)
         storage_dead(_10)
         unwind_continue

@@ -22,6 +22,4 @@ note: the error occurred when translating `alloc::boxed::Box::{impl core::marker
   |
 4 |     f();
   |       -
-5 | }
-  | -
 ERROR Charon failed to translate this code (3 errors)

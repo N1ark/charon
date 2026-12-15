@@ -341,13 +341,13 @@ pub fn call_box(x: Box<(dyn T + 'static), Global>[{built_in impl MetaSized for (
     storage_live(_3)
     _3 = vtable_lookup<method_by_box>(read _2._0.pointer.pointer.metadata)
     _0 = (read _3)(move _2)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'31, (dyn T + '26), Global>[{built_in impl MetaSized for (dyn T + '26)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'28, (dyn T + '22), Global>[{built_in impl MetaSized for (dyn T + '22)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Box::drop_glue<'61, (dyn T + '56), Global>[{built_in impl MetaSized for (dyn T + '56)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
+        conditional_drop[impl_Destruct_for_Box::drop_glue<'42, (dyn T + '36), Global>[{built_in impl MetaSized for (dyn T + '36)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'46, (dyn T + '41), Global>[{built_in impl MetaSized for (dyn T + '41)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'35, (dyn T + '29), Global>[{built_in impl MetaSized for (dyn T + '29)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
     ↳⚡ unwind_continue
     return
 }
@@ -366,13 +366,13 @@ pub fn call_rc(x: Rc<(dyn T + 'static), Global>[{built_in impl MetaSized for (dy
     storage_live(_3)
     _3 = vtable_lookup<method_by_rc>(read _2.ptr.pointer.metadata)
     _0 = (read _3)(move _2)
-    ↳⚡ conditional_drop[impl_Destruct_for_Rc::drop_glue<'31, (dyn T + '26), Global>[{built_in impl MetaSized for (dyn T + '26)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_Rc::drop_glue<'28, (dyn T + '22), Global>[{built_in impl MetaSized for (dyn T + '22)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Rc::drop_glue<'61, (dyn T + '56), Global>[{built_in impl MetaSized for (dyn T + '56)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
+        conditional_drop[impl_Destruct_for_Rc::drop_glue<'42, (dyn T + '36), Global>[{built_in impl MetaSized for (dyn T + '36)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Rc::drop_glue<'46, (dyn T + '41), Global>[{built_in impl MetaSized for (dyn T + '41)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
+    conditional_drop[impl_Destruct_for_Rc::drop_glue<'35, (dyn T + '29), Global>[{built_in impl MetaSized for (dyn T + '29)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
     ↳⚡ unwind_continue
     return
 }
@@ -391,13 +391,13 @@ pub fn call_arc(x: Arc<(dyn T + 'static), Global>[{built_in impl MetaSized for (
     storage_live(_3)
     _3 = vtable_lookup<method_by_arc>(read _2.ptr.pointer.metadata)
     _0 = (read _3)(move _2)
-    ↳⚡ conditional_drop[impl_Destruct_for_Arc::drop_glue<'31, (dyn T + '26), Global>[{built_in impl MetaSized for (dyn T + '26)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_Arc::drop_glue<'28, (dyn T + '22), Global>[{built_in impl MetaSized for (dyn T + '22)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Arc::drop_glue<'61, (dyn T + '56), Global>[{built_in impl MetaSized for (dyn T + '56)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
+        conditional_drop[impl_Destruct_for_Arc::drop_glue<'42, (dyn T + '36), Global>[{built_in impl MetaSized for (dyn T + '36)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Arc::drop_glue<'46, (dyn T + '41), Global>[{built_in impl MetaSized for (dyn T + '41)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
+    conditional_drop[impl_Destruct_for_Arc::drop_glue<'35, (dyn T + '29), Global>[{built_in impl MetaSized for (dyn T + '29)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] x
     ↳⚡ unwind_continue
     return
 }
@@ -406,8 +406,8 @@ pub fn call_arc(x: Arc<(dyn T + 'static), Global>[{built_in impl MetaSized for (
 pub fn call_pin_mut<'_0>(x: Pin<&'_0 mut (dyn T + '_0)>[{built_in impl Sized for &'_0 mut (dyn T + '_0)}])
 {
     let mut _0: (); // return
-    let x: Pin<&'20 mut (dyn T + '21)>[{built_in impl Sized for &'20 mut (dyn T + '27)}]; // arg #1
-    let mut _2: Pin<&'28 mut (dyn T + '29)>[{built_in impl Sized for &'28 mut (dyn T + '35)}]; // anonymous local
+    let x: Pin<&'21 mut (dyn T + '22)>[{built_in impl Sized for &'21 mut (dyn T + '28)}]; // arg #1
+    let mut _2: Pin<&'29 mut (dyn T + '30)>[{built_in impl Sized for &'29 mut (dyn T + '36)}]; // anonymous local
     let mut _3: fn<'_0_1>(Pin<&'_0_1 mut (dyn T)>[{built_in impl Sized for &'_0_1 mut (dyn T)}]); // anonymous local
 
     storage_live(_0)
@@ -425,8 +425,8 @@ pub fn call_pin_mut<'_0>(x: Pin<&'_0 mut (dyn T + '_0)>[{built_in impl Sized for
 pub fn call_pin_box(x: Pin<Box<(dyn T + 'static), Global>[{built_in impl MetaSized for (dyn T + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + 'static), Global>[{built_in impl MetaSized for (dyn T + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}])
 {
     let mut _0: (); // return
-    let x: Pin<Box<(dyn T + '36), Global>[{built_in impl MetaSized for (dyn T + '38)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '45), Global>[{built_in impl MetaSized for (dyn T + '47)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]; // arg #1
-    let mut _2: Pin<Box<(dyn T + '48), Global>[{built_in impl MetaSized for (dyn T + '50)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '57), Global>[{built_in impl MetaSized for (dyn T + '59)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]; // anonymous local
+    let x: Pin<Box<(dyn T + '33), Global>[{built_in impl MetaSized for (dyn T + '35)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '42), Global>[{built_in impl MetaSized for (dyn T + '44)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]; // arg #1
+    let mut _2: Pin<Box<(dyn T + '45), Global>[{built_in impl MetaSized for (dyn T + '47)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '54), Global>[{built_in impl MetaSized for (dyn T + '56)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]; // anonymous local
     let mut _3: fn(Pin<Box<(dyn T), Global>[{built_in impl MetaSized for (dyn T)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T), Global>[{built_in impl MetaSized for (dyn T)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]); // anonymous local
 
     storage_live(_0)
@@ -435,13 +435,13 @@ pub fn call_pin_box(x: Pin<Box<(dyn T + 'static), Global>[{built_in impl MetaSiz
     storage_live(_3)
     _3 = vtable_lookup<method_by_pin_box>(read _2.pointer._0.pointer.pointer.metadata)
     _0 = (read _3)(move _2)
-    ↳⚡ conditional_drop[impl_Destruct_for_Pin::drop_glue<'143, Box<(dyn T + '113), Global>[{built_in impl MetaSized for (dyn T + '115)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '113), Global>[{built_in impl MetaSized for (dyn T + '115)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]] _2
+    ↳⚡ conditional_drop[impl_Destruct_for_Pin::drop_glue<'109, Box<(dyn T + '85), Global>[{built_in impl MetaSized for (dyn T + '87)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '85), Global>[{built_in impl MetaSized for (dyn T + '87)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]] _2
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Pin::drop_glue<'301, Box<(dyn T + '271), Global>[{built_in impl MetaSized for (dyn T + '273)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '271), Global>[{built_in impl MetaSized for (dyn T + '273)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]] x
+        conditional_drop[impl_Destruct_for_Pin::drop_glue<'159, Box<(dyn T + '135), Global>[{built_in impl MetaSized for (dyn T + '137)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '135), Global>[{built_in impl MetaSized for (dyn T + '137)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Pin::drop_glue<'222, Box<(dyn T + '192), Global>[{built_in impl MetaSized for (dyn T + '194)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '192), Global>[{built_in impl MetaSized for (dyn T + '194)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]] x
+    conditional_drop[impl_Destruct_for_Pin::drop_glue<'134, Box<(dyn T + '110), Global>[{built_in impl MetaSized for (dyn T + '112)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn T + '110), Global>[{built_in impl MetaSized for (dyn T + '112)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}]] x
     ↳⚡ unwind_continue
     return
 }

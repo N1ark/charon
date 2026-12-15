@@ -51,13 +51,13 @@ static B: &'static u32 = &S0.b
 fn main()
 {
     let mut _0: (); // return
-    let mut _1: (&'16 u32, &'17 u32, &'18 u32); // anonymous local
-    let mut _2: &'25 u32; // anonymous local
-    let mut _3: &'28 &'29 u32; // anonymous local
-    let mut _4: &'30 u32; // anonymous local
-    let mut _5: &'31 &'32 u32; // anonymous local
-    let mut _6: &'33 u32; // anonymous local
-    let mut _7: &'34 &'35 u32; // anonymous local
+    let mut _1: (&'15 u32, &'16 u32, &'17 u32); // anonymous local
+    let mut _2: &'24 u32; // anonymous local
+    let mut _3: &'27 &'28 u32; // anonymous local
+    let mut _4: &'29 u32; // anonymous local
+    let mut _5: &'30 &'31 u32; // anonymous local
+    let mut _6: &'32 u32; // anonymous local
+    let mut _7: &'33 &'34 u32; // anonymous local
 
     storage_live(_0)
     storage_live(_1)

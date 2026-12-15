@@ -171,7 +171,7 @@ fn use_hrtb_alias()
 
     storage_live(_0)
     storage_live(_1)
-    _1 = takes_hrtb_alias<Struct>[{built_in impl Sized for Struct}, impl_HrtbAlias_for_T<Struct>[{built_in impl MetaSized for Struct}, for<'a> impl_Borrowed_for_Struct<'1>]]()
+    _1 = takes_hrtb_alias<Struct>[{built_in impl Sized for Struct}, impl_HrtbAlias_for_T<Struct>[{built_in impl MetaSized for Struct}, for<'a> impl_Borrowed_for_Struct<'3>]]()
     ↳⚡ unwind_continue
     storage_dead(_1)
     _0 = ()

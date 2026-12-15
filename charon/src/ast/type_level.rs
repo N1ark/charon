@@ -734,6 +734,10 @@ impl<T> RegionBinder<T> {
         T: TyVisitable,
     {
         assert_eq!(args.regions.len(), self.regions.len());
+        if args.regions.is_empty() {
+            // Shifting is cached across calls, unlike substitution.
+            return self.no_bound_vars();
+        }
         let args = GenericArgs::new_lifetimes(args.regions);
         self.skip_binder.substitute_inner_binder(&args)
     }

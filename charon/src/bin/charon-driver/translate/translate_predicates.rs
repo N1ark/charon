@@ -125,7 +125,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         bound_trait_ref: &front::Binder<front::TraitRef<'tcx>>,
     ) -> Result<PolyTraitDeclRef, Error> {
-        self.translate_region_binder(span, bound_trait_ref, move |ctx, trait_ref| {
+        self.translate_trait_ref_binder(span, bound_trait_ref, move |ctx, trait_ref| {
             ctx.translate_trait_ref(span, trait_ref)
         })
     }
@@ -269,18 +269,34 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         trait_proof: &front::TraitProof<'tcx>,
     ) -> Result<PolyTraitRef, Error> {
-        let trait_decl_ref = self.translate_poly_trait_ref(span, &trait_proof.pred)?;
-
-        match self.translate_trait_proof_aux(span, trait_proof, trait_decl_ref.clone()) {
-            Ok(res) => Ok(res),
-            Err(err) => {
-                register_error!(self, span, "Error during trait resolution: {}", &err.msg);
-                Ok(PolyTraitRef::new(
-                    TraitRefKind::Unknown(err.msg),
-                    trait_decl_ref,
-                ))
-            }
+        let mut tref = if let Some(tref) = self
+            .innermost_binder()
+            .trait_proof_trans_cache
+            .get(trait_proof)
+            .cloned()
+        {
+            tref
+        } else {
+            let trait_decl_ref = self.translate_poly_trait_ref(span, &trait_proof.pred)?;
+            let tref =
+                match self.translate_trait_proof_aux(span, trait_proof, trait_decl_ref.clone()) {
+                    Ok(res) => res,
+                    Err(err) => {
+                        register_error!(self, span, "Error during trait resolution: {}", &err.msg);
+                        PolyTraitRef::new(TraitRefKind::Unknown(err.msg), trait_decl_ref)
+                    }
+                };
+            self.innermost_binder_mut().trait_proof_trans_cache.insert(
+                trait_proof.clone(),
+                tref.clone().replace_erased_regions(|| Region::Erased),
+            );
+            tref
+        };
+        if let Some(v) = &mut self.lifetime_freshener {
+            // We might be reusing a value from cache: we must refresh the erased & body regions.
+            tref = tref.replace_erased_regions(|| Region::Body(v.push(())));
         }
+        Ok(tref)
     }
 
     pub(crate) fn translate_trait_proof_aux(
@@ -389,7 +405,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                             }
                             type_map
                         };
-                        let vtable = self.translate_region_binder(span, tref, |ctx, tref| {
+                        let vtable = self.translate_trait_ref_binder(span, tref, |ctx, tref| {
                             ctx.translate_vtable_instance_ref_no_enqueue(
                                 span,
                                 tref,

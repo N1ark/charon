@@ -130,7 +130,7 @@ fn test() -> &'static (dyn for<'a, 'b> Borrowed<'a, 'b> + 'static)
     let _4: &'11 (); // anonymous local
     let mut _5: &'12 (); // anonymous local
     let mut _6: &'13 (); // anonymous local
-    let mut _7: &'29 (); // anonymous local
+    let mut _7: &'33 (); // anonymous local
     let mut _8: (); // anonymous local
 
     storage_live(_6)
@@ -148,10 +148,10 @@ fn test() -> &'static (dyn for<'a, 'b> Borrowed<'a, 'b> + 'static)
     _5 = move _6
     _4 = &(*_5)
     _3 = &(*_4)
-    _2 = unsize_cast<&'14 (dyn for<'a, 'b> Borrowed<'a, 'b> + '15), &impl_Borrowed_for_unit::{vtable}<'20, '21>>(move _3)
+    _2 = unsize_cast<&'14 (dyn for<'a, 'b> Borrowed<'a, 'b> + '15), &impl_Borrowed_for_unit::{vtable}<'22, '23>>(move _3)
     storage_dead(_3)
     _1 = &(*_2) with_metadata(read _2.metadata)
-    _0 = unsize_cast<&'25 (dyn for<'a, 'b> Borrowed<'a, 'b> + '26),  at []>(move _1)
+    _0 = unsize_cast<&'27 (dyn for<'a, 'b> Borrowed<'a, 'b> + '28),  at []>(move _1)
     storage_dead(_4)
     storage_dead(_2)
     storage_dead(_1)

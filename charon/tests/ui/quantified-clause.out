@@ -178,8 +178,8 @@ where
 // Full name: test_crate::f
 pub fn f<'a>(_1: &'a ()) -> Option<(&'a u8,)>[{built_in impl Sized for (&'a u8,)}]
 {
-    let mut _0: Option<(&'12 u8,)>[{built_in impl Sized for (&'12 u8,)}]; // return
-    let mut _1: &'17 (); // arg #1
+    let mut _0: Option<(&'11 u8,)>[{built_in impl Sized for (&'11 u8,)}]; // return
+    let mut _1: &'16 (); // arg #1
 
     storage_live(_0)
     _0 = Option::None {  }
@@ -270,7 +270,7 @@ where
 
     storage_live(_0)
     storage_live(_1)
-    _1 = needs_parent<T>[TraitClause0, TraitClause1::ImpliedClause1<'1>]()
+    _1 = needs_parent<T>[TraitClause0, TraitClause1::ImpliedClause1<'2>]()
     ↳⚡ unwind_continue
     storage_dead(_1)
     _0 = ()

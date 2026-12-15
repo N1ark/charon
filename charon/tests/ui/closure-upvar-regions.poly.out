@@ -247,14 +247,14 @@ pub fn captured_generic_closure<'a>(x: &'a u8) -> test_crate::captured_generic_c
 {
     let mut _0: test_crate::captured_generic_closure::{closure}<'3, '4, '5>; // return
     let x: &'7 u8; // arg #1
-    let inner: test_crate::generic_closure::{closure}<&'18 u8>[{built_in impl Sized for &'18 u8}, impl_Copy_for_ref<'18, u8>]; // local
-    let mut _3: &'24 u8; // anonymous local
+    let inner: test_crate::generic_closure::{closure}<&'21 u8>[{built_in impl Sized for &'21 u8}, impl_Copy_for_ref<'21, u8>]; // local
+    let mut _3: &'27 u8; // anonymous local
 
     storage_live(_0)
     storage_live(inner)
     storage_live(_3)
     _3 = copy x
-    inner = generic_closure<&'38 u8>[{built_in impl Sized for &'38 u8}, impl_Copy_for_ref<'38, u8>](move _3)
+    inner = generic_closure<&'36 u8>[{built_in impl Sized for &'36 u8}, impl_Copy_for_ref<'36, u8>](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -276,7 +276,7 @@ where
     let mut _1: &'6 test_crate::captured_generic_closure::{closure}<'a, '_1, '_2>; // arg #1
     let mut tupled_args: (); // arg #2
     let _3: &'7 u8; // anonymous local
-    let mut _4: &'25 test_crate::generic_closure::{closure}<&'26 u8>[{built_in impl Sized for &'26 u8}, impl_Copy_for_ref<'26, u8>]; // anonymous local
+    let mut _4: &'28 test_crate::generic_closure::{closure}<&'29 u8>[{built_in impl Sized for &'29 u8}, impl_Copy_for_ref<'29, u8>]; // anonymous local
     let mut _5: (); // anonymous local
 
     storage_live(_0)
@@ -285,7 +285,7 @@ where
     _4 = &(*_1)._0
     storage_live(_5)
     _5 = ()
-    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'67, &'49 u8>[{built_in impl Sized for &'49 u8}, impl_Copy_for_ref<'49, u8>](move _4, move _5)
+    _3 = {impl Fn<()> for test_crate::generic_closure::{closure}<T>[TraitClause0, TraitClause1]}::call<'62, &'48 u8>[{built_in impl Sized for &'48 u8}, impl_Copy_for_ref<'48, u8>](move _4, move _5)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue
@@ -333,7 +333,7 @@ extern "rust-call" fn {impl Fn<(&'_0 u8,)> for test_crate::captured_fn_ptr::{clo
     _5 = copy (*_1)._0
     storage_live(_6)
     _6 = &(*x)
-    _4 = (move _5)<'18>(move _6)
+    _4 = (move _5)<'27>(move _6)
     ↳⚡ storage_dead(x)
         storage_dead(tupled_args)
         storage_dead(_1)
@@ -385,7 +385,7 @@ where
     _4 = copy (*_1)._0
     storage_live(_5)
     _5 = &(*x)
-    _0 = (move _4)<'39>(move _5)
+    _0 = (move _4)<'57>(move _5)
     ↳⚡ storage_dead(x)
         storage_dead(tupled_args)
         storage_dead(_1)
@@ -555,7 +555,7 @@ where
     TraitClause0: (T: Sized),
     TraitClause1: (T: WithLifetimeItem<'a>),
 {
-    let mut _0: test_crate::lifetime_assoc_closure::{closure}<'4, '5, '6, T>[TraitClause0, TraitClause1]; // return
+    let mut _0: test_crate::lifetime_assoc_closure::{closure}<'5, '6, '7, T>[TraitClause0, TraitClause1]; // return
     let x: TraitClause1::Item; // arg #1
 
     storage_live(_0)
@@ -575,7 +575,7 @@ where
     Outlives3: (T: '_3),
 {
     let mut _0: TraitClause1::Item; // return
-    let mut _1: &'8 test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]; // arg #1
+    let mut _1: &'9 test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]; // arg #1
     let mut tupled_args: (); // arg #2
 
     storage_live(_0)
@@ -601,10 +601,10 @@ where
     TraitClause1: (T: WithLifetimeItem<'a>),
     TypeConstraint0: TraitClause1::Item = &'a (),
 {
-    let mut _0: test_crate::captured_lifetime_assoc_closure::{closure}<'5, '6, '7, '8, T>[TraitClause0, TraitClause1]; // return
-    let x: &'11 (); // arg #1
-    let inner: test_crate::lifetime_assoc_closure::{closure}<'16, '17, '18, T>[TraitClause0, TraitClause1]; // local
-    let mut _3: &'20 (); // anonymous local
+    let mut _0: test_crate::captured_lifetime_assoc_closure::{closure}<'6, '7, '8, '9, T>[TraitClause0, TraitClause1]; // return
+    let x: &'12 (); // arg #1
+    let inner: test_crate::lifetime_assoc_closure::{closure}<'17, '18, '19, T>[TraitClause0, TraitClause1]; // local
+    let mut _3: &'21 (); // anonymous local
 
     storage_live(_0)
     storage_live(inner)
@@ -634,9 +634,9 @@ where
     TypeConstraint0: TraitClause1::Item = &'a (),
 {
     let mut _0: &'1 (); // return
-    let mut _1: &'9 test_crate::captured_lifetime_assoc_closure::{closure}<'a, '_1, '_2, '_3, T>[TraitClause0, TraitClause1]; // arg #1
+    let mut _1: &'10 test_crate::captured_lifetime_assoc_closure::{closure}<'a, '_1, '_2, '_3, T>[TraitClause0, TraitClause1]; // arg #1
     let mut tupled_args: (); // arg #2
-    let mut _3: &'20 test_crate::lifetime_assoc_closure::{closure}<'21, '22, '23, T>[TraitClause0, TraitClause1]; // anonymous local
+    let mut _3: &'21 test_crate::lifetime_assoc_closure::{closure}<'22, '23, '24, T>[TraitClause0, TraitClause1]; // anonymous local
     let mut _4: (); // anonymous local
 
     storage_live(_0)
@@ -644,7 +644,7 @@ where
     _3 = &(*_1)._0
     storage_live(_4)
     _4 = ()
-    _0 = {impl Fn<()> for test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]}::call<'35, '36, '37, '45, T>[TraitClause0, TraitClause1](move _3, move _4)
+    _0 = {impl Fn<()> for test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>[TraitClause0, TraitClause1]}::call<'36, '37, '38, '46, T>[TraitClause0, TraitClause1](move _3, move _4)
     ↳⚡ storage_dead(tupled_args)
         storage_dead(_1)
         unwind_continue

@@ -136,7 +136,7 @@ fn destruct<'_0>(x: &'_0 (dyn Display + '_0)) -> String
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = to_string<'29, (dyn Display + '16)>[{built_in impl MetaSized for (dyn Display + '18)}, Display<(dyn Display + '19)>](move _2)
+    _0 = to_string<'26, (dyn Display + '16)>[{built_in impl MetaSized for (dyn Display + '18)}, Display<(dyn Display + '19)>](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -157,8 +157,8 @@ where
     Outlives1: (T: '_1),
 {
     let mut _0: (); // return
-    let mut _1: &'10 (dyn for<'a where T: 'a> Fn<(&'a T,), ImpliedClause1::ImpliedClause1::Output = T> + '11); // arg #1
-    let mut _2: &'18 (dyn PartialEq<Option<T>[TraitClause0]> + '19); // arg #2
+    let mut _1: &'17 (dyn for<'a where T: 'a> Fn<(&'a T,), ImpliedClause1::ImpliedClause1::Output = T> + '18); // arg #1
+    let mut _2: &'25 (dyn PartialEq<Option<T>[TraitClause0]> + '26); // arg #2
 
     storage_live(_0)
     _0 = ()
@@ -171,7 +171,7 @@ where
 fn bar<'_0>(_1: &'_0 (dyn for<'_0_2> Fn<(&'_0_2 (dyn Display + '_0_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '_0))
 {
     let mut _0: (); // return
-    let mut _1: &'16 (dyn for<'_0_2> Fn<(&'_0_2 (dyn Display + '_0_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '17); // arg #1
+    let mut _1: &'27 (dyn for<'_0_2> Fn<(&'_0_2 (dyn Display + '_0_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '28); // arg #1
 
     storage_live(_0)
     _0 = ()

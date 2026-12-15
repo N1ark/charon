@@ -366,11 +366,11 @@ fn main()
     let mut _18: &'21 u32; // anonymous local
     let mut _19: &'22 [u32; 2usize]; // anonymous local
     let mut _20: &'27 u32; // anonymous local
-    let mut _21: &'44 u32; // anonymous local
+    let mut _21: &'42 u32; // anonymous local
     let mut _22: u32; // anonymous local
-    let mut _23: &'45 [u32; 2usize]; // anonymous local
+    let mut _23: &'43 [u32; 2usize]; // anonymous local
     let mut _24: [u32; 2usize]; // anonymous local
-    let mut _25: &'46 u32; // anonymous local
+    let mut _25: &'44 u32; // anonymous local
     let mut _26: u32; // anonymous local
 
     storage_live(_18)

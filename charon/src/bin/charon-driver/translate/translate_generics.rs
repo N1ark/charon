@@ -4,7 +4,7 @@ use std::mem;
 
 use crate::frontend as front;
 use crate::frontend::{BaseState, SInto, Symbol};
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeVisitableExt};
 
 use super::translate_ctx::ItemTransCtx;
 use charon_lib::ast::*;
@@ -64,6 +64,8 @@ pub(crate) struct BindingLevel<'tcx> {
     // Important: we can't reuse type caches from earlier binders as the new binder may change what
     // a given variable resolves to.
     pub type_trans_cache: HashMap<front::Ty<'tcx>, Ty>,
+    /// Cache the translation of trait proofs, like `type_trans_cache`.
+    pub trait_proof_trans_cache: HashMap<front::TraitProof<'tcx>, PolyTraitRef>,
 }
 
 /// Small helper: we ignore some region names (when they are equal to "'_")
@@ -717,6 +719,31 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             outlives: binder.params.outlives,
             skip_binder: binder.skip_binder,
         })
+    }
+
+    /// Like `translate_region_binder`, for binders around a trait reference. Most of these bind
+    /// nothing; when the trait reference also doesn't refer to any outer binder, we translate it
+    /// in the current binding level so that it can reuse the translation caches of that level.
+    pub(crate) fn translate_trait_ref_binder<F, U>(
+        &mut self,
+        span: Span,
+        binder: &front::Binder<front::TraitRef<'tcx>>,
+        f: F,
+    ) -> Result<RegionBinder<U>, Error>
+    where
+        F: FnOnce(&mut Self, &front::TraitRef<'tcx>) -> Result<U, Error>,
+        U: TyVisitable,
+    {
+        let trait_ref = binder.frontend_skip_binder_ref();
+        if binder.bound_vars.is_empty()
+            && !trait_ref
+                .rustc_args(self.frontend_state())
+                .has_escaping_bound_vars()
+        {
+            Ok(RegionBinder::empty(f(self, trait_ref)?))
+        } else {
+            self.translate_region_binder(span, binder, f)
+        }
     }
 
     pub(crate) fn into_generics(mut self) -> GenericParams {
