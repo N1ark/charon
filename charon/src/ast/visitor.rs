@@ -1426,10 +1426,10 @@ impl<K> Default for HashConsMemo<K> {
 }
 
 impl<K: Hash + Eq + Mappable> HashConsMemo<K> {
-    fn get<T: HashConsable>(&mut self, x: HashConsed<T>, key: K) -> Option<HashConsed<T>> {
+    pub fn get<T: HashConsable>(&mut self, x: HashConsed<T>, key: K) -> Option<HashConsed<T>> {
         self.map.or_default::<T>().get(&(x, key)).cloned()
     }
-    fn insert<T: HashConsable>(&mut self, x: HashConsed<T>, key: K, new: HashConsed<T>) {
+    pub fn insert<T: HashConsable>(&mut self, x: HashConsed<T>, key: K, new: HashConsed<T>) {
         self.map.or_default::<T>().insert((x, key), new);
     }
 }
