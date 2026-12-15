@@ -198,6 +198,9 @@ pub struct DepsForItem<'a> {
     // ```
     parent_trait_impl: Option<TraitImplId>,
     parent_trait_decl: Option<TraitDeclId>,
+    /// The hash-consed values we already visited. They're heavily shared, so visiting each
+    /// occurrence would be exponential on nested types.
+    visited: HashConsMemo<()>,
 }
 
 impl Deps {
@@ -216,6 +219,7 @@ impl Deps {
             current_id,
             parent_trait_impl: None,
             parent_trait_decl: None,
+            visited: Default::default(),
         };
 
         // Add the id of the impl/trait this item belongs to, if necessary
@@ -392,6 +396,17 @@ impl VisitAst for DepsForItem<'_> {
         Continue(())
     }
     fn visit_trait_impl_source(&mut self, _: &TraitImplSource) -> ControlFlow<Self::Break> {
+        Continue(())
+    }
+
+    fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        if self.visited.get(x.clone(), ()).is_none() {
+            self.visit_inner(x)?;
+            self.visited.insert(x.clone(), (), x.clone());
+        }
         Continue(())
     }
 
