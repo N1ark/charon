@@ -50,6 +50,10 @@ struct TypeCheckVisitor<'a> {
     /// Some tests where this matters: default-method-with-item-bound.6.rs,
     /// issue-1403-default-method-with-item-constraint
     accept_type_errors: bool,
+    /// The hash-consed values we already checked, keyed by the state their check depends on:
+    /// `accept_type_errors` and the binders their variables refer to. Hash-consed values are
+    /// heavily shared, so checking each occurrence would be exponential on nested types.
+    checked: HashConsMemo<(bool, Vec<GenericParams>)>,
 }
 
 impl VisitorWithSpan for TypeCheckVisitor<'_> {
@@ -529,6 +533,32 @@ impl VisitAst for TypeCheckVisitor<'_> {
         result
     }
 
+    fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        let info = x.type_info();
+        if info.flags.contains(TypeFlags::MENTIONS_FREE_VAR) {
+            return self.visit_inner(x);
+        }
+        let binders = match info.max_de_bruijn_id() {
+            Some(max) => self
+                .binder_stack
+                .iter()
+                .take(max.index() + 1)
+                .cloned()
+                .collect(),
+            None => vec![],
+        };
+        let key = (self.accept_type_errors, binders);
+        if self.checked.get(x.clone(), key.clone()).is_some() {
+            return Continue(());
+        }
+        self.visit_inner(x)?;
+        self.checked.insert(x.clone(), key, x.clone());
+        Continue(())
+    }
+
     // Check that generics are correctly bound.
     fn enter_region(&mut self, x: &Region) {
         if let Region::Var(var) = x
@@ -835,6 +865,7 @@ impl TransformPass for Check {
                 body_lt_unifier,
                 did_unify_lifetimes: false,
                 accept_type_errors,
+                checked: Default::default(),
             };
             // Typecheck the item, and accumulate needed lifetime unifications.
             let _ = item.as_ref().drive(&mut visitor);
