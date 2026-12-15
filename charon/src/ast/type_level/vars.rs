@@ -483,7 +483,7 @@ impl Default for DeBruijnId {
 /// stack, with the entry as index `0` being the innermost binder. This is indexed by
 /// `DeBruijnId`s.
 /// Most methods assume that the stack is non-empty and panic if not.
-#[derive(Clone, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct BindingStack<T> {
     /// The stack, stored in reverse. We push/pop to the end of the `Vec`, and the last pushed
     /// value (i.e. the end of the vec) is considered index 0.
