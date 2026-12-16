@@ -411,10 +411,10 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub erase_body_lifetimes: bool,
-    /// Inside trait proofs, replace types larger than this many nodes with references to synthetic
-    /// type aliases. This keeps deeply nested types like `W<W<W<T>>>` small: each `W<X>` can carry
-    /// trait proofs that mention `X` again, which makes the size of the type exponential in its
-    /// nesting depth.
+    /// Inside trait proofs, replace types and trait proofs larger than this many nodes with
+    /// references to synthetic type aliases and trait impls. This keeps deeply nested types like
+    /// `W<W<W<T>>>` small: each `W<X>` can carry trait proofs that mention `X` again, which makes
+    /// the size of the type exponential in its nesting depth.
     #[clap(long)]
     #[serde(default)]
     pub alias_large_types: Option<u32>,
@@ -913,8 +913,8 @@ pub struct TranslateOptions {
     pub lift_associated_types: Vec<NamePattern>,
     /// Use `Region::Erased` instead of fresh `Region::Body` lifetimes inside function bodies.
     pub erase_body_lifetimes: bool,
-    /// Inside trait proofs, replace types larger than this many nodes with references to synthetic
-    /// type aliases.
+    /// Inside trait proofs, replace types and trait proofs larger than this many nodes with
+    /// references to synthetic type aliases and trait impls.
     pub alias_large_types: Option<u32>,
     /// Skip the typecheck passes.
     pub no_typecheck: bool,

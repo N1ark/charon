@@ -1,5 +1,5 @@
-//! `--alias-large-types`: inside trait proofs, replace large types with references to synthetic
-//! type aliases.
+//! `--alias-large-types`: inside trait proofs, replace large types and proofs with references to
+//! synthetic type aliases and trait impls.
 //!
 //! Some types are much larger than their source code suggests, because they carry trait proofs
 //! that mention their own type arguments. For example, with `--precise-drops`, `W<X>` carries a
@@ -8,9 +8,12 @@
 //! code that traverses it as a tree pays for its full size.
 //!
 //! With `--alias-large-types`, when we translate a large type inside a trait proof, we create a
-//! type alias that stands for it and use the alias instead. The parameters of the alias are the
-//! variables that the type takes from its environment. We translate the inner types first, so the
-//! body of the alias refers to the aliases of its inner types and stays small too.
+//! type alias that stands for it and use the alias instead. Likewise, we replace a large proof
+//! that uses an impl with a proof that uses a synthetic impl, whose items are those of the
+//! original impl instantiated with the arguments of the proof. The parameters of these items are
+//! the variables that the aliased value takes from its environment. We translate inner values
+//! first, so the bodies of the aliases refer to the aliases of their inner values and stay small
+//! too.
 //!
 //! The repetition happens inside trait proofs, so that's the only place we introduce aliases: the
 //! types of values stay as they are, since consumers inspect them structurally.
@@ -191,9 +194,106 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         })
         .into_ty()
     }
+
+    /// If `tref` is a large proof that uses an impl, return a proof that uses a synthetic impl
+    /// standing for it instead. Otherwise return `tref` unchanged.
+    pub(crate) fn alias_large_proof(&mut self, tref: PolyTraitRef) -> PolyTraitRef {
+        // We don't alias higher-ranked proofs.
+        if !tref.0.is_empty() {
+            return tref;
+        }
+        let trait_ref = tref.clone().no_bound_vars();
+        let TraitRefKind::TraitImpl(impl_ref) = &trait_ref.kind else {
+            return tref;
+        };
+        if !self.should_alias(trait_ref.type_info()) {
+            return tref;
+        }
+        let Some((key, args)) = self.abstract_over_env(&trait_ref) else {
+            return tref;
+        };
+        let id = if let Some(&id) = self.impl_aliases.get(&key) {
+            id
+        } else {
+            // The impl we alias may not be translated yet, so we only reserve an id for now and
+            // fill the impl in at the end of translation, in `fill_impl_aliases`.
+            let name = self.alias_name(impl_ref.id.into(), self.impl_aliases.len());
+            let id = self
+                .t_ctx
+                .translated
+                .trait_impls
+                .push_not_translated(name, NotTranslatedReason::NotUsed);
+            self.t_ctx.impl_aliases.insert(key, id);
+            id
+        };
+        let alias_ref = TraitImplRef {
+            id,
+            generics: Box::new(args),
+        };
+        PolyTraitRef::empty(TraitRef::new(
+            TraitRefKind::TraitImpl(alias_ref),
+            trait_ref.trait_decl_ref.clone(),
+        ))
+    }
 }
 
 impl<'tcx> TranslateCtx<'tcx> {
+    /// Fill in the trait impls that `--alias-large-types` created: each one implements the same
+    /// items as the impl it stands for, instantiated with the arguments of the proof.
+    pub(crate) fn fill_impl_aliases(&mut self) {
+        for (binder, id) in std::mem::take(&mut self.impl_aliases) {
+            let TraitRefKind::TraitImpl(target_ref) = &binder.skip_binder.kind else {
+                unreachable!()
+            };
+            let target = match self.translated.trait_impls.get_slot(target_ref.id) {
+                Ok(target) => target,
+                Err(not_translated) => {
+                    let reason = not_translated.reason.clone();
+                    self.translated
+                        .trait_impls
+                        .set_not_translated_reason(id, reason);
+                    continue;
+                }
+            };
+            let TraitImpl {
+                def_id: _,
+                item_meta,
+                src,
+                impl_trait: _,
+                is_negative,
+                is_unsafe,
+                generics: _,
+                implied_trait_refs,
+                consts,
+                types,
+                methods,
+                vtable,
+            } = target;
+            let args = &target_ref.generics;
+            let name = self.translated.item_name(id).clone();
+            let alias = TraitImpl {
+                def_id: id,
+                item_meta: ItemMeta::dummy_public(
+                    item_meta.span,
+                    name,
+                    true,
+                    ItemOpacity::Transparent,
+                ),
+                src: src.clone(),
+                impl_trait: binder.skip_binder.trait_decl_ref.clone(),
+                is_negative: *is_negative,
+                is_unsafe: *is_unsafe,
+                generics: binder.params,
+                implied_trait_refs: implied_trait_refs.clone().substitute(args),
+                consts: consts.clone().substitute(args),
+                types: types.clone().substitute(args),
+                methods: methods.clone().substitute(args),
+                vtable: vtable.clone().substitute(args),
+            };
+            self.translated.trait_impls.set_slot(id, alias);
+        }
+    }
+
     /// We give the region parameters of the aliases created by `--alias-large-types` the
     /// mutability of the variables they come from, which may be wrong for the aliases. Now that
     /// all type declarations are translated, we compute the right mutability from the alias

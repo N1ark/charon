@@ -1176,6 +1176,7 @@ pub fn translate<'tcx>(
         items_to_translate: Default::default(),
         processed: Default::default(),
         type_aliases: Default::default(),
+        impl_aliases: Default::default(),
         containment_graph: Default::default(),
         translate_stack: Default::default(),
         cached_spans: Default::default(),
@@ -1395,6 +1396,7 @@ pub fn translate<'tcx>(
             ctx.translate_item(&item_src);
         }
     }
+    ctx.fill_impl_aliases();
     ctx.compute_alias_region_mutability();
 
     // Store the entry point in the crate, if it was reached.

@@ -169,6 +169,9 @@ pub struct TranslateCtx<'tcx> {
     pub processed: HashSet<TransItemSource<'tcx>>,
     /// The type aliases created by `--alias-large-types`, by the type they stand for.
     pub type_aliases: HashMap<Binder<Ty>, TypeDeclId>,
+    /// The trait impls created by `--alias-large-types`, by the trait proof they stand for. They
+    /// stay empty until `fill_impl_aliases` runs at the end of translation.
+    pub impl_aliases: HashMap<Binder<TraitRef>, TraitImplId>,
     /// While translating, record which item is "contained" by another, in the sense that
     /// `--start-from` the parent should make the child be considered started from too. We use this
     /// to compute `ItemMeta.started_from` at the end of translation.

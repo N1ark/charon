@@ -272,7 +272,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         let in_trait_proof = std::mem::replace(&mut self.in_trait_proof, true);
         let tref = self.translate_trait_proof_inner(span, trait_proof);
         self.in_trait_proof = in_trait_proof;
-        tref
+        Ok(self.alias_large_proof(tref?))
     }
 
     fn translate_trait_proof_inner(
