@@ -167,6 +167,8 @@ pub struct TranslateCtx<'tcx> {
     pub items_to_translate: VecDeque<TransItemSource<'tcx>>,
     /// The declaration we've already processed (successfully or not).
     pub processed: HashSet<TransItemSource<'tcx>>,
+    /// The type aliases created by `--alias-large-types`, by the type they stand for.
+    pub type_aliases: HashMap<Binder<Ty>, TypeDeclId>,
     /// While translating, record which item is "contained" by another, in the sense that
     /// `--start-from` the parent should make the child be considered started from too. We use this
     /// to compute `ItemMeta.started_from` at the end of translation.
@@ -272,6 +274,9 @@ pub(crate) struct ItemTransCtx<'tcx, 'ctx> {
     pub binding_levels: BindingStack<BindingLevel<'tcx>>,
     /// When `Some`, translate any erased lifetime to a fresh `Region::Body` lifetime.
     pub lifetime_freshener: Option<IndexMap<RegionId, ()>>,
+    /// Whether we are translating a trait proof. Inside trait proofs, `--alias-large-types` may
+    /// replace types with aliases.
+    pub in_trait_proof: bool,
     /// With `--collect-instantiated-layouts`, we instantiate all fields of reachable monomorphic types. However
     /// we don't want to also translate these types' layouts, as it could cause cycles (like in
     /// `struct S<T>(Box<S<(T, T)>>)`). So when this flag is set, we stop recursing into monomorphic
@@ -391,6 +396,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             error_on_trait_proof_error: true,
             binding_levels: Default::default(),
             lifetime_freshener: None,
+            in_trait_proof: false,
             recording_mono_layouts: false,
         }
     }

@@ -29,6 +29,10 @@ bitflags::bitflags! {
 pub struct TypeInfo {
     pub max_de_bruijn_id: Option<DeBruijnId>,
     pub flags: TypeFlags,
+    /// The number of hash-consed values (such as `Ty`s) this value contains, plus one for the value
+    /// itself. A value that occurs several times is counted each time, so this can be
+    /// exponentially larger than the memory the value takes up. Saturates at `u32::MAX`.
+    pub size: u32,
 }
 
 impl TypeInfo {
@@ -56,8 +60,10 @@ impl TypeInfo {
                 let TypeInfo {
                     max_de_bruijn_id,
                     flags,
+                    size,
                 } = value.type_info();
                 self.info.flags |= flags;
+                self.info.size = self.info.size.saturating_add(size);
                 if let Some(id) = max_de_bruijn_id {
                     self.visit_de_bruijn_id(&id);
                 }
@@ -219,6 +225,7 @@ impl TypeInfo {
             binder_depth: DeBruijnId::zero(),
         };
         let Continue(()) = visitor.visit(value);
+        visitor.info.size = visitor.info.size.saturating_add(1);
         visitor.info
     }
 

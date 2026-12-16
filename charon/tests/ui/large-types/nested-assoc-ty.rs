@@ -1,3 +1,4 @@
+//@ charon-args=--alias-large-types 10
 // The value of `<W<..> as Tr>::A` comes from the proof of `W<..>: Tr`, and becomes the type of a
 // place.
 pub trait Tr {

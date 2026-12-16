@@ -242,6 +242,9 @@ Options:
       --erase-body-lifetimes
           Don't generate distinct `Region::Body` lifetimes inside function bodies; use `Region::Erased` instead
 
+      --alias-large-types <ALIAS_LARGE_TYPES>
+          Inside trait proofs, replace types larger than this many nodes with references to synthetic type aliases. This keeps deeply nested types like `W<W<W<T>>>` small: each `W<X>` can carry trait proofs that mention `X` again, which makes the size of the type exponential in its nesting depth
+
       --no-typecheck
           Skip the typecheck passes
 

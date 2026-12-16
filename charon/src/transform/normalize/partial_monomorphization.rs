@@ -171,7 +171,11 @@ impl<'pm, 'ctx> VisitAstMut for MutabilityShapeBuilder<'pm, 'ctx> {
     }
 
     fn enter_ty(&mut self, ty: &mut Ty) {
-        if !self.pm.is_infected(ty) {
+        if self.pm.is_infected(ty) {
+            // `--alias-large-types` may have hidden this type behind an alias; we look through it
+            // so that the shape doesn't depend on that.
+            *ty = ty.unfold_aliases(&self.pm.ctx.translated);
+        } else {
             self.replace_with_fresh_var(
                 ty,
                 |id| TypeParam::new(id, format!("T{id}"), Variance::Unknown),

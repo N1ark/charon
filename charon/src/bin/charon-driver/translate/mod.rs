@@ -1,3 +1,4 @@
+pub mod alias_large_types;
 pub mod get_mir;
 pub mod resolve_path;
 pub mod translate_bodies;
