@@ -1,0 +1,191 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::marker::MetaSized::<&_ mut _>
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized::<&_ mut _><'_0, T0>
+
+// Full name: core::marker::Sized::<&_ mut _>
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized::<&_ mut _><'_0, T0>
+{
+    proof ImpliedClause0: (T0: MetaSized::<&_ mut _><'_0>)
+    non-dyn-compatible
+}
+
+// Full name: core::marker::MetaSized::<Option::<&_ mut _><_, _>[TraitClause0]>
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
+
+// Full name: core::marker::Sized::<Option::<&_ mut _><_, _>[TraitClause0]>
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
+{
+    proof ImpliedClause0: (T0: MetaSized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause0])
+    non-dyn-compatible
+}
+
+// Full name: core::marker::MetaSized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]>
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
+
+// Full name: core::marker::Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]>
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
+{
+    proof ImpliedClause0: (T0: MetaSized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause0, TraitClause1])
+    non-dyn-compatible
+}
+
+// Full name: core::marker::MetaSized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]>
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2]),
+    TraitClause1: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
+    TraitClause2: (T0: Sized::<&_ mut _><'_0>),
+
+// Full name: core::marker::Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]>
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2]),
+    TraitClause1: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
+    TraitClause2: (T0: Sized::<&_ mut _><'_0>),
+{
+    proof ImpliedClause0: (T0: MetaSized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0>[TraitClause0, TraitClause1, TraitClause2])
+    non-dyn-compatible
+}
+
+// Full name: core::marker::MetaSized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]>
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0>[TraitClause1, TraitClause2, TraitClause3]),
+    TraitClause1: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause2, TraitClause3]),
+    TraitClause2: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause3]),
+    TraitClause3: (T0: Sized::<&_ mut _><'_0>),
+
+// Full name: core::marker::Sized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]>
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0>[TraitClause1, TraitClause2, TraitClause3]),
+    TraitClause1: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause2, TraitClause3]),
+    TraitClause2: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause3]),
+    TraitClause3: (T0: Sized::<&_ mut _><'_0>),
+{
+    proof ImpliedClause0: (T0: MetaSized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]><'_0>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
+    non-dyn-compatible
+}
+
+// Full name: core::option::Option::<&_ mut _>
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option::<&_ mut _><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<&_ mut _><'_0>),
+{
+    None,
+    Some { _0: &'_0 mut T0 },
+}
+
+struct () {}
+
+// Full name: test_crate::W
+pub struct W<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+
+// Full name: test_crate::W::<Option::<&_ mut _><_, _>[TraitClause1]>
+pub struct W::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause1]),
+    TraitClause1: (T0: Sized::<&_ mut _><'_0>),
+{
+    _0: Option::<&_ mut _><'_0, T0>[TraitClause1],
+}
+
+// Full name: test_crate::W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]>
+pub struct W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause1, TraitClause2]),
+    TraitClause1: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause2]),
+    TraitClause2: (T0: Sized::<&_ mut _><'_0>),
+{
+    _0: W::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause1, TraitClause2],
+}
+
+// Full name: test_crate::W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]>
+pub struct W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0>[TraitClause1, TraitClause2, TraitClause3]),
+    TraitClause1: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause2, TraitClause3]),
+    TraitClause2: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause3]),
+    TraitClause3: (T0: Sized::<&_ mut _><'_0>),
+{
+    _0: W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><'_0, T0>[TraitClause1, TraitClause2, TraitClause3],
+}
+
+// Full name: test_crate::W::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause1, TraitClause2, TraitClause3, TraitClause4]>
+pub struct W::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause1, TraitClause2, TraitClause3, TraitClause4]><'_0, T0>
+where
+    TraitClause0: (T0: Sized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]><'_0>[TraitClause1, TraitClause2, TraitClause3, TraitClause4]),
+    TraitClause1: (T0: Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'_0>[TraitClause2, TraitClause3, TraitClause4]),
+    TraitClause2: (T0: Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'_0>[TraitClause3, TraitClause4]),
+    TraitClause3: (T0: Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'_0>[TraitClause4]),
+    TraitClause4: (T0: Sized::<&_ mut _><'_0>),
+{
+    _0: W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><'_0, T0>[TraitClause1, TraitClause2, TraitClause3, TraitClause4],
+}
+
+// Full name: test_crate::f
+pub fn f<'a>(_x: W::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause1, TraitClause2, TraitClause3, TraitClause4]><'a, bool>[{built_in impl Sized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]><'a>[{built_in impl Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'a>[{built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'a>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'a>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'a>[{built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'a>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'a>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'a>[{built_in impl Sized::<&_ mut _><'a> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'a> for bool}])
+{
+    let mut _0: (); // return
+    let _x: W::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause1, TraitClause2, TraitClause3, TraitClause4]><'6144, bool>[{built_in impl Sized::<W::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause1, TraitClause2, TraitClause3]><_, _>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]><'6144>[{built_in impl Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'6144>[{built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'6144>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'6144>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<W::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause1, TraitClause2]><_, _>[TraitClause0, TraitClause1, TraitClause2]><'6144>[{built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'6144>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<W::<Option::<&_ mut _><_, _>[TraitClause1]><_, _>[TraitClause0, TraitClause1]><'6144>[{built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<Option::<&_ mut _><_, _>[TraitClause0]><'6144>[{built_in impl Sized::<&_ mut _><'6144> for bool}] for bool}, {built_in impl Sized::<&_ mut _><'6144> for bool}]; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(_x)
+    return
+}
+
+
+
