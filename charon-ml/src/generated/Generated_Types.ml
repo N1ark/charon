@@ -880,7 +880,6 @@ and trait_ref_kind =
           - [types]: The values of the associated types for this trait.
           - [vtable]: The vtable value for this builtin implementation, if we
             generated one. *)
-  | Dyn  (** The automatically-generated implementation for [dyn Trait]. *)
   | UnknownTrait of string  (** For error reporting. *)
 
 (** A constraint over a trait associated type.

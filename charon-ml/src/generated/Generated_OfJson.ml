@@ -1595,7 +1595,6 @@ and trait_ref_kind_of_json (ctx : of_json_ctx) (js : json) :
         in
         let* vtable = option_of_json global_decl_ref_of_json ctx vtable in
         Ok (BuiltinOrAuto (builtin_data, parent_trait_refs, types, vtable))
-    | `String "Dyn" -> Ok Dyn
     | `Assoc [ ("Unknown", _0) ] ->
         let* _0 = string_of_json ctx _0 in
         Ok (UnknownTrait _0)

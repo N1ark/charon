@@ -2587,7 +2587,6 @@ impl Pretty for TraitRef {
                     }, "}",
                 }
             }
-            TraitRefKind::Dyn => pretty! { self.trait_decl_ref },
             TraitRefKind::Unknown(msg) => pretty! { "UNKNOWN(", msg, ")" },
         }
     }

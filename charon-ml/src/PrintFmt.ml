@@ -1018,7 +1018,6 @@ and pp_trait_ref_kind (env : fmt_env) (implements : trait_decl_ref option)
         (pp_generic_args env) generics
         (trait_clause_id_format_as_implied clause_id)
         (pp_region_args env) clause_args
-  | Dyn -> pp_trait_decl_ref env fmt (Option.get implements)
   | UnknownTrait msg -> Format.fprintf fmt "UNKNOWN(%s)" msg
 
 and pp_trait_ref (env : fmt_env) (fmt : Format.formatter) (tr : trait_ref) :

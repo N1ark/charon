@@ -263,7 +263,6 @@ mod trait_ref_path {
                 TraitRefKind::ItemClause { .. }
                 | TraitRefKind::TraitImpl(..)
                 | TraitRefKind::BuiltinOrAuto { .. }
-                | TraitRefKind::Dyn
                 | TraitRefKind::Unknown(..) => None,
             }
         }
@@ -1162,31 +1161,6 @@ impl UpdateItemBody<'_> {
                     self.lookup_path_on_trait_ref(&sub_path, &parent_ref.clone().erase())
                 }
             },
-            TraitRefKind::Dyn => {
-                let mut self_ty = tref.trait_decl_ref.generics.types[0].clone();
-                // We update trait refs before their contents, so the `Self` type may be an
-                // associated type we haven't normalized yet.
-                while let TyKind::TraitType(self_tref, type_id, _) = self_ty.kind() {
-                    let path =
-                        TraitRefPath::self_ref(self_tref.trait_id()).with_assoc_type(*type_id);
-                    let normalized = self.lookup_path_on_trait_ref(&path, self_tref)?;
-                    if normalized == self_ty {
-                        return None;
-                    }
-                    self_ty = normalized;
-                }
-                // An error type, or a projection we couldn't normalize.
-                let TyKind::DynTrait(dyn_pred) = self_ty.kind() else {
-                    return None;
-                };
-                // Paths apply to the first clause of the binder, which is the one that's being
-                // implemented. FIXME: is that true? if not, ask the frontend to resolve the correct clause.
-                let path = &path.on_local_clause(TraitClauseId::ZERO);
-                self.compute_constraints_for_binder(&dyn_pred.binder)
-                    .find(path)?
-                    .clone()
-                    .move_from_under_binder()
-            }
             TraitRefKind::Unknown(..) => None,
         }
     }
