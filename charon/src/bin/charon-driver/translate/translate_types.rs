@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeVisitableExt};
 use rustc_trait_elaboration::{ItemId, erase_free_regions};
 
 use super::translate_ctx::*;
@@ -909,9 +909,21 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 .instantiate(tcx, *args),
             _ => ty.inhabited_predicate(tcx),
         };
-        let inhabited = self
+        let layout_inhabited = self
             .translate_inhabited_predicate(span, ty.inhabited_predicate(tcx))
             .ok()?;
+        // rustc only computes opsem-inhabitedness for monomorphic types, so we compute it
+        // ourselves when we have the type declaration.
+        let opsem_inhabited = if let Some(kind) = fallback
+            && let Some(pred) = kind.inhabited_predicate(&self.translated, InhabitedKind::Opsem)
+        {
+            pred.normalize(&self.translated, None)
+        } else if !ty.has_param() {
+            InhabitedPredicate::mk_bool(ty.is_opsem_inhabited(tcx, ty_env))
+        } else {
+            // Layout-uninhabited implies opsem-uninhabited, so this is a sound over-approximation.
+            layout_inhabited.clone()
+        };
         let layout_cx = ty::layout::LayoutCx::new(tcx, ty_env);
         let (size, align) = chosen_size_and_align(&layout_cx, ty_layout)?;
         let size = Size::from_expr(size.normalize(Some(&self.translated), None, false));
@@ -1185,7 +1197,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             size,
             align,
             discriminator,
-            inhabited,
+            layout_inhabited,
+            opsem_inhabited,
             variant_layouts,
             union_chunks,
             unsafe_cells,
@@ -1219,7 +1232,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     size: Size::new(size),
                     align: Size::new(align),
                     discriminator: None,
-                    inhabited: InhabitedPredicate::mk_true(),
+                    layout_inhabited: InhabitedPredicate::mk_true(),
+                    opsem_inhabited: InhabitedPredicate::mk_true(),
                     variant_layouts: IndexVec::from([Some(VariantLayout {
                         field_offsets,
                         tagger: vec![],
@@ -1444,7 +1458,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             // We only retain layout-relevant inhabitedness.
             RustcPredicate::NotInModule(_) => InhabitedPredicateKind::False,
             RustcPredicate::GenericType(ty) => {
-                InhabitedPredicateKind::GenericType(self.translate_rustc_ty(span, &ty)?)
+                let ty = self.translate_rustc_ty(span, &ty)?;
+                InhabitedPredicateKind::GenericType(ty, InhabitedKind::Layout)
             }
             RustcPredicate::OpaqueType(key) => {
                 // Reveal the opaque type.

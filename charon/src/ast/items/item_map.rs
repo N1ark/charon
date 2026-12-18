@@ -94,6 +94,11 @@ impl<I: Idx, T: HasItemMeta> ItemMap<I, T> {
         &mut self.0[id]
     }
 
+    /// Iterate over all the ids, including those of items that weren't translated.
+    pub fn all_indices(&self) -> impl Iterator<Item = I> + use<I, T> {
+        self.0.indices()
+    }
+
     /// Iterate over the translated items.
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = &T> + Clone {
         self.0.iter().filter_map(|x| x.as_ref().ok())

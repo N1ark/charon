@@ -66,6 +66,7 @@ use derive_generic_visitor::*;
         FieldPredecessor,
         FileName,
         GlobalKind,
+        InhabitedKind,
         IntegerRange,
         ItemOpacity,
         LangItem,
