@@ -95,7 +95,10 @@ impl Wire for Json {
     fn decode_enum(variants: Vec<(&ir::Variant, String)>) -> String {
         let branches = variants
             .into_iter()
-            .map(|(ir::Variant { variant, fields }, decode_fields)| {
+            .map(|(v, decode_fields)| {
+                let ir::Variant {
+                    variant, fields, ..
+                } = v;
                 let name = &variant.name;
                 let pat = if fields.is_empty() {
                     format!("`String \"{name}\"")
@@ -209,6 +212,7 @@ impl<'a> GenerateCtx<'a> {
                 };
                 app(format!("{f}_of_{name}"), &args.iter().collect_vec())
             }
+            ir::Ty::Fun(..) => unreachable!("functions aren't serialized"),
         }
     }
 

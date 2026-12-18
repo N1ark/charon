@@ -339,12 +339,6 @@ and rustc_ident = {
   span : span;
 }
 
-(** [#[inline]] built-in attribute. *)
-and inline_attr =
-  | Hint  (** [#[inline]] *)
-  | Never  (** [#[inline(never)]] *)
-  | Always  (** [#[inline(always)]] *)
-
 and rustc_inline_attr =
   | RustcInlineAttrNone
   | RustcInlineAttrHint
@@ -358,6 +352,12 @@ and rustc_inline_attr =
           Fields:
           - [attr_span]
           - [reason] *)
+
+(** [#[inline]] built-in attribute. *)
+and inline_attr =
+  | Hint  (** [#[inline]] *)
+  | Never  (** [#[inline(never)]] *)
+  | Always  (** [#[inline(always)]] *)
 
 (** The id of a translated item. *)
 and item_id =
