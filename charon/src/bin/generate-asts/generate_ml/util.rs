@@ -6,29 +6,21 @@ use std::collections::{HashMap, HashSet};
 use super::GenerateCtx;
 use crate::ir;
 
+/// The names a generated identifier can't have: the OCaml keywords, and some type names.
+#[rustfmt::skip]
+pub const OCAML_KEYWORDS: &[&str] = &[
+    "and", "as", "asr", "assert", "begin", "bool", "char", "class", "constraint", "do", "done",
+    "downto", "else", "end", "exception", "external", "false", "float", "for", "fun", "function",
+    "functor", "if", "in", "include", "inherit", "initializer", "land", "lazy", "let", "lor",
+    "lsl", "lsr", "lxor", "match", "method", "mod", "module", "mutable", "new", "nonrec", "object",
+    "of", "open", "or", "private", "rec", "sig", "struct", "then", "to", "true", "try", "type",
+    "val", "virtual", "when", "while", "with",
+];
+
 pub fn make_ocaml_ident(name: &str) -> String {
     let leading_underscores = name.len() - name.trim_start_matches('_').len();
     let mut name = "_".repeat(leading_underscores) + &name.to_case(Case::Snake);
-    if matches!(
-        &*name,
-        "assert"
-            | "bool"
-            | "char"
-            | "end"
-            | "float"
-            | "fun"
-            | "function"
-            | "include"
-            | "let"
-            | "method"
-            | "mutable"
-            | "open"
-            | "rec"
-            | "struct"
-            | "to"
-            | "type"
-            | "virtual"
-    ) {
+    if OCAML_KEYWORDS.contains(&name.as_str()) {
         name += "_";
     }
     name
@@ -121,6 +113,7 @@ impl<'a> GenerateCtx<'a> {
             ir::Ty::Scalar(ScalarTy::Float(_)) => "float".to_string(),
             ir::Ty::String => "string".to_string(),
             ir::Ty::Var(i) => format!("'a{i}"),
+            ir::Ty::Tuple(tys) if tys.is_empty() => "unit".to_string(),
             ir::Ty::Tuple(tys) => tys.iter().map(arg).join("*"),
             ir::Ty::List(ty) => app("list", &[ty]),
             ir::Ty::IndexMap(index, ty) => {
@@ -128,6 +121,13 @@ impl<'a> GenerateCtx<'a> {
             }
             ir::Ty::Pairs(key, value) => format!("({} * {}) list", arg(key), arg(value)),
             ir::Ty::Result(ok, err) => app("result", &[ok, err]),
+            ir::Ty::Fun(args, output) => {
+                let args = args
+                    .iter()
+                    .map(|ty| self.type_to_ocaml_name(ty))
+                    .join(" -> ");
+                format!("({args} -> {})", self.type_to_ocaml_name(output))
+            }
             ir::Ty::Adt(id, args) => {
                 let base = if let Some(tdecl) = self.crate_data.type_decls.get(*id) {
                     self.type_to_ocaml_ident(tdecl)

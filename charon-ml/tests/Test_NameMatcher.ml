@@ -101,7 +101,7 @@ module PatternTest = struct
     let fail () =
       failwith
         ("Couldn't parse attribute: `"
-        ^ Print.raw_attribute_to_string attribute
+        ^ Print.to_string (Print.pp_raw_attribute Print.empty_fmt_env) attribute
         ^ "`")
     in
     let is_pattern_test =
@@ -211,9 +211,10 @@ module PatternTest = struct
       false)
     else if (not test.success) && match_success then (
       Log.err (fun m ->
-          m "Pattern %s matches function %s but shouldn't"
+          m "Pattern %s matches function %a but shouldn't"
             (pattern_to_string env.print_config (Option.get test.pattern))
-            (Print.name_to_string env.fmt_env decl.item_meta.name));
+            (Print.pp_name env.fmt_env)
+            decl.item_meta.name);
       false)
     else if test.success && not pattern_to_name_success then (
       let pattern, name = Option.get pattern_name in

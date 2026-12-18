@@ -201,7 +201,10 @@ impl<'a> GenerateCtx<'a> {
                 variants
                     .iter()
                     .filter(|v| !v.variant.is_opaque())
-                    .map(|ir::Variant { variant, fields }| {
+                    .map(|v| {
+                        let ir::Variant {
+                            variant, fields, ..
+                        } = v;
                         let mut attr_info = variant.attr_info.clone();
                         let rename = variant.renamed_name();
                         let ty = if fields.is_empty() {

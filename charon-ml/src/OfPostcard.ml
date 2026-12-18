@@ -35,7 +35,7 @@ let crate_of_postcard_file (file : string) : (GAst.crate, string) result =
          runtime_checks = crate.runtime_checks;
          assoc_item_names = crate.assoc_item_names;
          short_names = Meta.AnyDeclIdHashMap.of_list crate.short_names;
-         declarations = crate.ordered_decls;
+         declarations = crate.declarations;
          type_decls =
            TypeDeclId.map_of_indexed_list
              (List.map Option.some crate.type_decls);
