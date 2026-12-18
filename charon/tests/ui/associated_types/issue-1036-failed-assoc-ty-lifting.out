@@ -19,7 +19,7 @@ trait T1<Self, Self_A>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_A: Sized)
-    vtable: test_crate::T1::{vtable}<Self_A>
+    vtable: test_crate::T1::{vtable}<'_, Self_A>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::T2
@@ -27,7 +27,7 @@ trait T2<Self, Self_Clause1_A>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: T1<Self_Clause1_A>)
-    vtable: test_crate::T2::{vtable}<Self_Clause1_A>
+    vtable: test_crate::T2::{vtable}<'_, Self_Clause1_A>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl T2<Clause1_A> for I}

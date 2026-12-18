@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -16,23 +16,23 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 struct () {}
+
+struct test_crate::Trait::{vtable}<'dyn0, 'dyn1> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<'dyn0> + 'dyn1)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
 
 // Full name: test_crate::Trait
 pub trait Trait<'a, Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}<'a>
-}
-
-struct test_crate::Trait::{vtable}<'a> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<'a>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    vtable: test_crate::Trait::{vtable}<'_, '_>
 }
 
 // Full name: test_crate::use_type

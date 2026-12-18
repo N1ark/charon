@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -18,14 +18,25 @@ pub trait Sized<Self>
 
 struct () {}
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+struct test_crate::Trait::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<A> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Trait
@@ -33,15 +44,17 @@ pub trait Trait<Self, Self_Output>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Output: Sized)
-    vtable: test_crate::Trait::{vtable}<Self_Output>
+    vtable: test_crate::Trait::{vtable}<'_, Self_Output>[Self::ImpliedClause1]
 }
 
-struct test_crate::Trait::{vtable}<Ty0> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<Ty0>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+// Full name: {impl Trait<A> for (dyn Trait<A> + 'dyn0)}
+impl<'dyn0, A> Trait<A> for (dyn Trait<A> + 'dyn0)
+where
+    TraitClause0: (A: Sized),
+{
+    proof ImpliedClause0: ((dyn Trait<A> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait<A> + 'dyn0)}
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    vtable: lazy
 }
 
 // Full name: test_crate::Deref
@@ -49,7 +62,7 @@ pub trait Deref<Self, Self_Target>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Target: MetaSized)
-    vtable: test_crate::Deref::{vtable}<Self_Target>
+    vtable: test_crate::Deref::{vtable}<'_, Self_Target>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Deref<(dyn Trait<u8> + 'static)> for ()}
@@ -110,7 +123,7 @@ pub fn f()
     _2 = ()
     _1 = Wrap { _0: move _2 }
     storage_dead(_2)
-    _0 = assert_trait<Wrap<()>[{built_in impl Sized for ()}], u8>[{built_in impl Sized for Wrap<()>[{built_in impl Sized for ()}]}, impl_Trait_for_Wrap<(), (dyn Trait<u8> + 'static), u8>[{built_in impl Sized for ()}, impl_Deref_for_unit, Trait<(dyn Trait<u8> + 'static), u8>]](move _1)
+    _0 = assert_trait<Wrap<()>[{built_in impl Sized for ()}], u8>[{built_in impl Sized for Wrap<()>[{built_in impl Sized for ()}]}, impl_Trait_for_Wrap<(), (dyn Trait<u8> + 'static), u8>[{built_in impl Sized for ()}, impl_Deref_for_unit, {impl Trait<A> for (dyn Trait<A> + 'dyn0)}<'static, u8>[{built_in impl Sized for u8}]]](move _1)
     ↳⚡ unwind_continue
     storage_dead(_1)
     return

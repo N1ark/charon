@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,42 +19,28 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 // Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
-vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::ops::arith::{impl Add<i32> for &'_0 i32}::add
 #[track_caller]
 pub fn add<'_0>(_1: &'_0 i32, _2: i32) -> i32
 = <opaque>
 
-struct (_, _)<A, B>
+struct test_crate::Internal::{vtable}<'dyn0, A>
 where
     TraitClause0: (A: Sized),
 {
-    _0: A,
-    _1: B,
-}
-
-// Full name: test_crate::Super
-trait Super<Self, T>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: (T: Sized)
-    fn super_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Super::{vtable}<T>
-}
-
-struct test_crate::Super::{vtable}<T> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<T>)),
-    method_super_method: fn<'_0_1>(&'_0_1 (dyn Super<T>), T) -> i32,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Internal<Internal = A> + 'dyn0)),
+    method_internal_method: fn<'_0_1>(&'_0_1 (dyn Internal<Internal = A> + 'dyn0)) -> A,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Internal
@@ -64,37 +50,52 @@ trait Internal<Self>
     proof ImpliedClause1: (Self::Internal: Sized)
     type Internal
     fn internal_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Internal::{vtable}<Self::Internal>
+    vtable: test_crate::Internal::{vtable}<'_, Self::Internal>[Self::ImpliedClause1]
 }
 
-struct test_crate::Internal::{vtable}<Ty0> {
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+
+struct test_crate::Super::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Internal<Internal = Ty0>)),
-    method_internal_method: fn<'_0_1>(&'_0_1 (dyn Internal<Internal = Ty0>)) -> Ty0,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<A> + 'dyn0)),
+    method_super_method: fn<'_0_1>(&'_0_1 (dyn Super<A> + 'dyn0), A) -> i32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
-// Full name: test_crate::Left
-trait Left<Self>
+// Full name: test_crate::Super
+trait Super<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: (Self: Internal)
-    proof ImpliedClause2: (Self::Left: Sized)
-    type Left
-    fn left_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Left::{vtable}<Self::Left, Self::ImpliedClause1::Internal>
+    proof ImpliedClause1: (T: Sized)
+    fn super_method<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Super::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
-struct test_crate::Left::{vtable}<Ty0, Ty1> {
+struct test_crate::Right::{vtable}<'dyn0, A, B, C>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (C: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Left<ImpliedClause1::Internal = Ty0, Left = Ty1>)),
-    method_left_method: fn<'_0_1>(&'_0_1 (dyn Left<ImpliedClause1::Internal = Ty0, Left = Ty1>)) -> Ty1,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Internal::{vtable}<Ty0>,
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Right<A, ImpliedClause1::Internal = C, Right = B> + 'dyn0)),
+    method_right_method: fn<'_0_1>(&'_0_1 (dyn Right<A, ImpliedClause1::Internal = C, Right = B> + 'dyn0)) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Internal::{vtable}<'_, C>[TraitClause2],
+    super_trait_2: &'static test_crate::Super::{vtable}<'_, A>[TraitClause1],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Right
@@ -107,18 +108,49 @@ trait Right<Self, T>
     proof ImpliedClause4: (Self::Right: Sized)
     type Right
     fn right_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Right::{vtable}<T, Self::Right, Self::ImpliedClause1::Internal>
+    vtable: test_crate::Right::{vtable}<'_, T, Self::Right, Self::ImpliedClause1::Internal>[Self::ImpliedClause4, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1]
 }
 
-struct test_crate::Right::{vtable}<T, Ty0, Ty1> {
+struct test_crate::Left::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Right<T, ImpliedClause1::Internal = Ty0, Right = Ty1>)),
-    method_right_method: fn<'_0_1>(&'_0_1 (dyn Right<T, ImpliedClause1::Internal = Ty0, Right = Ty1>)) -> Ty1,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Internal::{vtable}<Ty0>,
-    super_trait_2: &'static test_crate::Super::{vtable}<T>,
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Left<ImpliedClause1::Internal = A, Left = B> + 'dyn0)),
+    method_left_method: fn<'_0_1>(&'_0_1 (dyn Left<ImpliedClause1::Internal = A, Left = B> + 'dyn0)) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Internal::{vtable}<'_, A>[TraitClause1],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Left
+trait Left<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Internal)
+    proof ImpliedClause2: (Self::Left: Sized)
+    type Left
+    fn left_method<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Left::{vtable}<'_, Self::ImpliedClause1::Internal, Self::Left>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
+}
+
+struct test_crate::Join::{vtable}<'dyn0, A, B, C, D>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (C: Sized),
+    TraitClause3: (D: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)),
+    method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)) -> (D, B),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Left::{vtable}<'_, C, D>[TraitClause3, TraitClause2],
+    super_trait_2: &'static test_crate::Right::{vtable}<'_, A, B, C>[TraitClause0, TraitClause1, TraitClause2],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Join
@@ -129,22 +161,45 @@ trait Join<Self, T>
     proof ImpliedClause2: (Self: Right<T>)
     proof ImpliedClause3: (T: Sized)
     fn join_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Join::{vtable}<T, Self::ImpliedClause1::Left, Self::ImpliedClause1::ImpliedClause1::Internal, Self::ImpliedClause2::Right>
+    vtable: test_crate::Join::{vtable}<'_, T, Self::ImpliedClause2::Right, Self::ImpliedClause1::ImpliedClause1::Internal, Self::ImpliedClause1::Left>[Self::ImpliedClause2::ImpliedClause4, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause1, Self::ImpliedClause1::ImpliedClause2]
 }
 
-struct test_crate::Join::{vtable}<T, Ty0, Ty1, Ty2> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)),
-    method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<T, ImpliedClause1::ImpliedClause1::Internal = Ty0, ImpliedClause1::Left = Ty1, ImpliedClause2::Right = Ty2>)) -> (Ty1, Ty2),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Left::{vtable}<Ty1, Ty0>,
-    super_trait_2: &'static test_crate::Right::{vtable}<T, Ty2, Ty0>,
-    root: &'static core::marker::Destruct::{vtable},
+// Full name: {impl Join<A> for (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)}::join_method
+fn {impl Join<A> for (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)}::join_method<'dyn0, '_1, A, B, C, D>(_1: &'_1 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)) -> (D, B)
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (C: Sized),
+    TraitClause3: (D: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (C: '_1),
+    Outlives3: (D: '_1),
+    Outlives4: (B: '_1),
+{
+    let mut _0: (D, B); // return
+    let mut _1: &'_1 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where A: '_0_1, C: '_0_1, D: '_0_1, B: '_0_1, 'dyn0: '_0_1>(&'_0_1 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + '2)) -> (D, B); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_join_method>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::{impl Super<i32> for i32}::super_method
-fn super_method<'_0>(self: &'_0 i32, arg: i32) -> i32
+fn impl_Super_i32_for_i32::super_method<'_0>(self: &'_0 i32, arg: i32) -> i32
 {
     let mut _0: i32; // return
     let self: &'1 i32; // arg #1
@@ -179,7 +234,7 @@ fn impl_Super_i32_for_i32::super_method::{vtable_method}<'_0>(_1: &'_0 (dyn Supe
     storage_live(_0)
     storage_live(_3)
     _3 = concretize<&'_0 i32>(move _1)
-    _0 = super_method<'_0>(move _3, move _2)
+    _0 = impl_Super_i32_for_i32::super_method<'_0>(move _3, move _2)
     ↳⚡ storage_dead(_3)
         storage_dead(_2)
         storage_dead(_1)
@@ -207,18 +262,18 @@ unsafe fn impl_Super_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dy
 }
 
 // Full name: test_crate::{impl Super<i32> for i32}::{vtable}
-vtable impl_Super_i32_for_i32::{vtable}: test_crate::Super::{vtable}<i32> = test_crate::Super::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Super_i32_for_i32::{vtable_drop_shim}<'_>), method_super_method: fnptr(impl_Super_i32_for_i32::super_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, root: &impl_Destruct_for_T::{vtable}<i32> }
+vtable impl_Super_i32_for_i32::{vtable}: test_crate::Super::{vtable}<'_, i32>[{built_in impl Sized for i32}] = test_crate::Super::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Super_i32_for_i32::{vtable_drop_shim}<'_>), method_super_method: fnptr(impl_Super_i32_for_i32::super_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Super<i32> for i32}
 impl "impl_Super_i32_for_i32" Super<i32> for i32 {
     proof ImpliedClause0: (i32: MetaSized) = {built_in impl MetaSized for i32}
     proof ImpliedClause1: (i32: Sized) = {built_in impl Sized for i32}
-    fn super_method<'_0_1> = super_method<'_0_1>
+    fn super_method<'_0_1> = impl_Super_i32_for_i32::super_method<'_0_1>
     vtable: impl_Super_i32_for_i32::{vtable}
 }
 
 // Full name: test_crate::{impl Internal for i32}::internal_method
-fn internal_method<'_0>(self: &'_0 i32) -> i32
+fn impl_Internal_for_i32::internal_method<'_0>(self: &'_0 i32) -> i32
 {
     let mut _0: i32; // return
     let self: &'1 i32; // arg #1
@@ -247,7 +302,7 @@ fn impl_Internal_for_i32::internal_method::{vtable_method}<'_0>(_1: &'_0 (dyn In
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 i32>(move _1)
-    _0 = internal_method<'_0>(move _2)
+    _0 = impl_Internal_for_i32::internal_method<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -273,19 +328,19 @@ unsafe fn impl_Internal_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn
 }
 
 // Full name: test_crate::{impl Internal for i32}::{vtable}
-vtable impl_Internal_for_i32::{vtable}: test_crate::Internal::{vtable}<i32> = test_crate::Internal::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Internal_for_i32::{vtable_drop_shim}<'_>), method_internal_method: fnptr(impl_Internal_for_i32::internal_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, root: &impl_Destruct_for_T::{vtable}<i32> }
+vtable impl_Internal_for_i32::{vtable}: test_crate::Internal::{vtable}<'_, i32>[{built_in impl Sized for i32}] = test_crate::Internal::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Internal_for_i32::{vtable_drop_shim}<'_>), method_internal_method: fnptr(impl_Internal_for_i32::internal_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Internal for i32}
 impl "impl_Internal_for_i32" Internal for i32 {
     proof ImpliedClause0: (i32: MetaSized) = {built_in impl MetaSized for i32}
     proof ImpliedClause1: (i32: Sized) = {built_in impl Sized for i32}
     type Internal = i32
-    fn internal_method<'_0_1> = internal_method<'_0_1>
+    fn internal_method<'_0_1> = impl_Internal_for_i32::internal_method<'_0_1>
     vtable: impl_Internal_for_i32::{vtable}
 }
 
 // Full name: test_crate::{impl Left for i32}::left_method
-fn left_method<'_0>(self: &'_0 i32) -> i32
+fn impl_Left_for_i32::left_method<'_0>(self: &'_0 i32) -> i32
 {
     let mut _0: i32; // return
     let self: &'1 i32; // arg #1
@@ -314,7 +369,7 @@ fn impl_Left_for_i32::left_method::{vtable_method}<'_0>(_1: &'_0 (dyn Left<Impli
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 i32>(move _1)
-    _0 = left_method<'_0>(move _2)
+    _0 = impl_Left_for_i32::left_method<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -340,7 +395,7 @@ unsafe fn impl_Left_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Lef
 }
 
 // Full name: test_crate::{impl Left for i32}::{vtable}
-vtable impl_Left_for_i32::{vtable}: test_crate::Left::{vtable}<i32, i32> = test_crate::Left::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Left_for_i32::{vtable_drop_shim}<'_>), method_left_method: fnptr(impl_Left_for_i32::left_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Internal_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
+vtable impl_Left_for_i32::{vtable}: test_crate::Left::{vtable}<'_, i32, i32>[{built_in impl Sized for i32}, {built_in impl Sized for i32}] = test_crate::Left::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Left_for_i32::{vtable_drop_shim}<'_>), method_left_method: fnptr(impl_Left_for_i32::left_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Internal_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Left for i32}
 impl "impl_Left_for_i32" Left for i32 {
@@ -348,12 +403,12 @@ impl "impl_Left_for_i32" Left for i32 {
     proof ImpliedClause1: (i32: Internal) = impl_Internal_for_i32
     proof ImpliedClause2: (i32: Sized) = {built_in impl Sized for i32}
     type Left = i32
-    fn left_method<'_0_1> = left_method<'_0_1>
+    fn left_method<'_0_1> = impl_Left_for_i32::left_method<'_0_1>
     vtable: impl_Left_for_i32::{vtable}
 }
 
 // Full name: test_crate::{impl Right<i32> for i32}::right_method
-fn right_method<'_0>(self: &'_0 i32) -> i32
+fn impl_Right_i32_for_i32::right_method<'_0>(self: &'_0 i32) -> i32
 {
     let mut _0: i32; // return
     let self: &'1 i32; // arg #1
@@ -382,7 +437,7 @@ fn right_method<'_0>(self: &'_0 i32) -> i32
     storage_live(_6)
     storage_live(_7)
     _7 = &(*self)
-    _6 = internal_method<'7>(move _7)
+    _6 = impl_Internal_for_i32::internal_method<'7>(move _7)
     ↳⚡ storage_dead(_11)
         storage_dead(_8)
         storage_dead(_5)
@@ -396,7 +451,7 @@ fn right_method<'_0>(self: &'_0 i32) -> i32
     storage_live(_9)
     storage_live(_10)
     _10 = &(*self)
-    _9 = super_method<'11>(move _10, const 10i32)
+    _9 = impl_Super_i32_for_i32::super_method<'11>(move _10, const 10i32)
     ↳⚡ storage_dead(_11)
         storage_dead(_8)
         storage_dead(_5)
@@ -424,7 +479,7 @@ fn impl_Right_i32_for_i32::right_method::{vtable_method}<'_0>(_1: &'_0 (dyn Righ
     storage_live(_0)
     storage_live(_2)
     _2 = concretize<&'_0 i32>(move _1)
-    _0 = right_method<'_0>(move _2)
+    _0 = impl_Right_i32_for_i32::right_method<'_0>(move _2)
     ↳⚡ storage_dead(_2)
         storage_dead(_1)
         unwind_continue
@@ -450,7 +505,7 @@ unsafe fn impl_Right_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dy
 }
 
 // Full name: test_crate::{impl Right<i32> for i32}::{vtable}
-vtable impl_Right_i32_for_i32::{vtable}: test_crate::Right::{vtable}<i32, i32, i32> = test_crate::Right::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Right_i32_for_i32::{vtable_drop_shim}<'_>), method_right_method: fnptr(impl_Right_i32_for_i32::right_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Internal_for_i32::{vtable}, super_trait_2: &impl_Super_i32_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
+vtable impl_Right_i32_for_i32::{vtable}: test_crate::Right::{vtable}<'_, i32, i32, i32>[{built_in impl Sized for i32}, {built_in impl Sized for i32}, {built_in impl Sized for i32}] = test_crate::Right::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Right_i32_for_i32::{vtable_drop_shim}<'_>), method_right_method: fnptr(impl_Right_i32_for_i32::right_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Internal_for_i32::{vtable}, super_trait_2: &impl_Super_i32_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Right<i32> for i32}
 impl "impl_Right_i32_for_i32" Right<i32> for i32 {
@@ -460,7 +515,7 @@ impl "impl_Right_i32_for_i32" Right<i32> for i32 {
     proof ImpliedClause3: (i32: Sized) = {built_in impl Sized for i32}
     proof ImpliedClause4: (i32: Sized) = {built_in impl Sized for i32}
     type Right = i32
-    fn right_method<'_0_1> = right_method<'_0_1>
+    fn right_method<'_0_1> = impl_Right_i32_for_i32::right_method<'_0_1>
     vtable: impl_Right_i32_for_i32::{vtable}
 }
 
@@ -478,14 +533,14 @@ fn impl_Join_i32_for_i32::join_method<'_0>(self: &'_0 i32) -> (i32, i32)
     storage_live(_2)
     storage_live(_3)
     _3 = &(*self)
-    _2 = left_method<'7>(move _3)
+    _2 = impl_Left_for_i32::left_method<'7>(move _3)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_3)
     storage_live(_4)
     storage_live(_5)
     _5 = &(*self)
-    _4 = right_method<'11>(move _5)
+    _4 = impl_Right_i32_for_i32::right_method<'11>(move _5)
     ↳⚡ storage_dead(self)
         unwind_continue
     storage_dead(_5)
@@ -532,7 +587,7 @@ unsafe fn impl_Join_i32_for_i32::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn
 }
 
 // Full name: test_crate::{impl Join<i32> for i32}::{vtable}
-vtable impl_Join_i32_for_i32::{vtable}: test_crate::Join::{vtable}<i32, i32, i32, i32> = test_crate::Join::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Join_i32_for_i32::{vtable_drop_shim}<'_>), method_join_method: fnptr(impl_Join_i32_for_i32::join_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Left_for_i32::{vtable}, super_trait_2: &impl_Right_i32_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
+vtable impl_Join_i32_for_i32::{vtable}: test_crate::Join::{vtable}<'_, i32, i32, i32, i32>[{built_in impl Sized for i32}, {built_in impl Sized for i32}, {built_in impl Sized for i32}, {built_in impl Sized for i32}] = test_crate::Join::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Join_i32_for_i32::{vtable_drop_shim}<'_>), method_join_method: fnptr(impl_Join_i32_for_i32::join_method::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_Left_for_i32::{vtable}, super_trait_2: &impl_Right_i32_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::{impl Join<i32> for i32}
 impl "impl_Join_i32_for_i32" Join<i32> for i32 {
@@ -548,47 +603,45 @@ impl "impl_Join_i32_for_i32" Join<i32> for i32 {
 fn main()
 {
     let mut _0: (); // return
-    let v: &'7 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '8); // local
-        where v :< &'0 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '1);
-        where v := &'2 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '3);
-    let mut _2: &'10 i32; // anonymous local
-    let _3: &'11 i32; // anonymous local
+    let v: &'19 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '20); // local
+        where v :< &'5 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '6);
+        where v := &'12 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '13);
+    let mut _2: &'23 i32; // anonymous local
+    let _3: &'24 i32; // anonymous local
     let mut _4: (i32, i32); // anonymous local
-    let mut _5: &'12 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '13); // anonymous local
-    let mut _6: &'14 i32; // anonymous local
-    let mut _7: fn<'_0_1>(&'_0_1 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32>)) -> (i32, i32); // anonymous local
-    let mut _8: &'15 i32; // anonymous local
-    let mut _9: &'28 i32; // anonymous local
-    let mut _10: i32; // anonymous local
+    let mut _5: &'25 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '26); // anonymous local
+    let mut _6: &'28 i32; // anonymous local
+    let mut _7: &'29 i32; // anonymous local
+    let mut _8: &'43 i32; // anonymous local
+    let mut _9: i32; // anonymous local
 
+    storage_live(_7)
     storage_live(_8)
     storage_live(_9)
-    storage_live(_10)
-    _10 = const 97i32
-    _9 = &_10
-    _8 = move _9
+    _9 = const 97i32
+    _8 = &_9
+    _7 = move _8
     storage_live(_0)
     storage_live(_6)
-    set '1: '0
-    set '3: '2
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
     storage_live(v)
     storage_live(_2)
     storage_live(_3)
-    _6 = move _8
+    _6 = move _7
     _3 = &(*_6)
     _2 = &(*_3)
-    v = unsize_cast<&'16 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '17), &impl_Join_i32_for_i32::{vtable}>(move _2)
+    v = unsize_cast<&'30 (dyn Join<i32, ImpliedClause1::ImpliedClause1::Internal = i32, ImpliedClause1::Left = i32, ImpliedClause2::Right = i32> + '31), &impl_Join_i32_for_i32::{vtable}>(move _2)
     storage_dead(_2)
     fake_read(v)
     storage_dead(_3)
     storage_live(_4)
     storage_live(_5)
     _5 = &(*v) with_metadata(read v.metadata)
-    storage_live(_7)
-    _7 = vtable_lookup<method_join_method>(read _5.metadata)
-    _4 = (read _7)<'27>(move _5)
+    _4 = {impl Join<A> for (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)}::join_method<'38, '42, i32, i32, i32, i32>[{built_in impl Sized for i32}, {built_in impl Sized for i32}, {built_in impl Sized for i32}, {built_in impl Sized for i32}](move _5)
     ↳⚡ storage_dead(_6)
-        storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
         storage_dead(_7)
@@ -598,7 +651,6 @@ fn main()
     _0 = ()
     storage_dead(v)
     storage_dead(_6)
-    storage_dead(_10)
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(_7)

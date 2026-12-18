@@ -14,14 +14,6 @@ vtable impl_MetaSized_for_unit::{vtable}::<()>: core::marker::MetaSized::{vtable
 
 opaque type core::marker::Destruct::{vtable}
 
-// Full name: core::marker::Destruct
-#[lang_item(Destruct)]
-pub trait Destruct<Self>
-{
-    fn drop_glue<'_0_1>;
-    vtable: core::marker::Destruct::{vtable}
-}
-
 // Full name: core::marker::Destruct::{impl Destruct for ()}::{vtable}::<()>
 vtable impl_Destruct_for_unit::{vtable}::<()>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
@@ -98,6 +90,63 @@ trait T<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     vtable: test_crate::T::{vtable}
+}
+
+// Full name: {impl Destruct for (dyn T)}::drop_glue::<'_>
+unsafe fn {impl Destruct for (dyn T)}::drop_glue::<'_><'_0>(_1: &'_0 mut (dyn T))
+{
+    let mut _0: (); // return
+    let mut _1: &'_0 mut (dyn T + '0); // arg #1
+    let mut _2: *const (); // anonymous local
+    let mut _3: unsafe fn<'_0_1>(&'_0_1 mut (dyn T + '1)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = vtable_lookup<drop>(read _1.metadata)
+    storage_live(_3)
+    _3 = cast<unsafe fn<'_0_1>(&'_0_1 mut (dyn T + '4))>(move _2)
+    _0 = (read _3)<'6>(move _1)
+    ↳⚡ unwind_continue
+    return
+}
+
+// Full name: {impl T for (dyn T)}::by_ref::<'_>
+fn {impl T for (dyn T)}::by_ref::<'_><'_0>(_1: &'_0 (dyn T))
+{
+    let mut _0: (); // return
+    let mut _1: &'_0 (dyn T + '0); // arg #1
+    let mut _2: *const (); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn T + '1)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = vtable_lookup<method_by_ref>(read _1.metadata)
+    storage_live(_3)
+    _3 = cast<fn<'_0_1>(&'_0_1 (dyn T + '4))>(move _2)
+    _0 = (read _3)<'6>(move _1)
+    ↳⚡ unwind_continue
+    return
+}
+
+// Full name: {impl T for (dyn T)}::by_val::<'_>
+fn {impl T for (dyn T)}::by_val::<'_>(_1: (dyn T))
+{
+    let mut _0: (); // return
+    let mut _1: (dyn T + '0); // arg #1
+    let mut _2: *mut (dyn T + '1); // anonymous local
+    let mut _3: *const (); // anonymous local
+    let mut _4: fn(*mut (dyn T + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &raw mut _1
+    storage_live(_3)
+    _3 = vtable_lookup<method_by_val>(read _2.metadata)
+    storage_live(_4)
+    _4 = cast<fn(*mut (dyn T + '7))>(move _3)
+    _0 = (read _4)(move _2)
+    ↳⚡ unwind_continue
+    return
 }
 
 // Full name: test_crate::{impl T for ()}::by_val
@@ -203,16 +252,6 @@ fn main()
     let mut _13: &'9 (dyn T + '10); // anonymous local
     let _14: (); // anonymous local
     let mut _15: (dyn T + '11); // anonymous local
-    let mut _16: *const (); // anonymous local
-    let mut _17: fn(&'7 (dyn T + '8)); // anonymous local
-    let mut _18: *mut (dyn T + '29); // anonymous local
-    let mut _19: *const (); // anonymous local
-    let mut _20: fn(*mut (dyn T + '29)); // anonymous local
-    let mut _21: *const (); // anonymous local
-    let mut _22: fn(&'9 (dyn T + '10)); // anonymous local
-    let mut _23: *mut (dyn T + '41); // anonymous local
-    let mut _24: *const (); // anonymous local
-    let mut _25: fn(*mut (dyn T + '41)); // anonymous local
 
     storage_live(_0)
     storage_live(b)
@@ -230,12 +269,8 @@ fn main()
     storage_live(_4)
     storage_live(_5)
     _5 = &(*b) with_metadata(read b.metadata)
-    storage_live(_16)
-    _16 = vtable_lookup<method_by_ref>(read _5.metadata)
-    storage_live(_17)
-    _17 = cast<fn(&'7 (dyn T + '8))>(move _16)
-    _4 = (read _17)(move _5)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+    _4 = {impl T for (dyn T)}::by_ref::<'_><'17>(move _5)
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_5)
@@ -243,20 +278,14 @@ fn main()
     storage_live(_6)
     storage_live(_7)
     _7 = move b
-    storage_live(_18)
-    _18 = &raw mut (*_7) with_metadata(read _7.metadata)
-    storage_live(_19)
-    _19 = vtable_lookup<method_by_val>(read _18.metadata)
-    storage_live(_20)
-    _20 = cast<fn(*mut (dyn T + '29))>(move _19)
-    _6 = (read _20)(move _18)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'30>] _7
+    _6 = {impl T for (dyn T)}::by_val::<'_>(move (*_7))
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'20>] _7
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+        conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
-    conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'31>] _7
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+    conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'21>] _7
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_7)
@@ -269,12 +298,12 @@ fn main()
     _10 = Foo::<()> { _0: move _11 }
     storage_dead(_11)
     _9 = alloc::boxed::{Box::<Foo::<()>, Global>}::new::<Foo::<()>>(move _10)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     f = unsize_cast<Box::<Foo::<(dyn T)>, Global>, &impl_T_for_unit::{vtable}>(move _9)
-    conditional_drop[{impl Destruct for Box::<Foo::<()>, Global>}::drop_glue::<Foo::<()>, Global><'32>] _9
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+    conditional_drop[{impl Destruct for Box::<Foo::<()>, Global>}::drop_glue::<Foo::<()>, Global><'22>] _9
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_10)
@@ -283,43 +312,34 @@ fn main()
     storage_live(_12)
     storage_live(_13)
     _13 = &(*f)._0 with_metadata(read f.metadata)
-    storage_live(_21)
-    _21 = vtable_lookup<method_by_ref>(read _13.metadata)
-    storage_live(_22)
-    _22 = cast<fn(&'9 (dyn T + '10))>(move _21)
-    _12 = (read _22)(move _13)
-    ↳⚡ conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'40>] f
+    _12 = {impl T for (dyn T)}::by_ref::<'_><'26>(move _13)
+    ↳⚡ conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'27>] f
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+        conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_13)
     storage_dead(_12)
     storage_live(_14)
     storage_live(_15)
-    storage_live(_23)
-    _23 = &raw mut (*f)._0 with_metadata(read f.metadata)
-    storage_live(_24)
-    _24 = vtable_lookup<method_by_val>(read _23.metadata)
-    storage_live(_25)
-    _25 = cast<fn(*mut (dyn T + '41))>(move _24)
-    _14 = (read _25)(move _23)
-    ↳⚡ conditional_drop[{built_in impl Destruct for (dyn T + '46)}::drop_glue<'47>] _15
+    _15 = move (*f)._0
+    _14 = {impl T for (dyn T)}::by_val::<'_>(move _15)
+    ↳⚡ conditional_drop[{impl Destruct for (dyn T)}::drop_glue::<'_><'31>] _15
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'40>] f
+        conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'27>] f
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+        conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_15)
     storage_dead(_14)
     _0 = ()
-    conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'48>] f
-    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'23>] b
+    conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'32>] f
+    ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(f)
-    conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'49>] b
+    conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'33>] b
     ↳⚡ unwind_continue
     storage_dead(b)
     return

@@ -238,16 +238,26 @@ and assertion_of_json (ctx : of_json_ctx) (js : json) :
         [
           ("cond", cond);
           ("expected", expected);
+          ("mode", mode);
           ("check_kind", check_kind);
           ("call", call);
         ] ->
         let* cond = operand_of_json ctx cond in
         let* expected = bool_of_json ctx expected in
+        let* mode = assert_mode_of_json ctx mode in
         let* check_kind =
           option_of_json builtin_assert_kind_of_json ctx check_kind
         in
         let* call = call_of_json ctx call in
-        Ok ({ cond; expected; check_kind; call } : assertion)
+        Ok ({ cond; expected; mode; check_kind; call } : assertion)
+    | _ -> Error "")
+
+and assert_mode_of_json (ctx : of_json_ctx) (js : json) :
+    (assert_mode, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Always" -> Ok AssertAlways
+    | `String "IfOverflowChecks" -> Ok AssertIfOverflowChecks
     | _ -> Error "")
 
 and assoc_const_id_of_json (ctx : of_json_ctx) (js : json) :
@@ -720,9 +730,10 @@ and dyn_predicate_of_json (ctx : of_json_ctx) (js : json) :
     (dyn_predicate, string) result =
   combine_error_msgs js __FUNCTION__
     (match js with
-    | `Assoc [ ("binder", binder) ] ->
+    | `Assoc [ ("binder", binder); ("vtable", vtable) ] ->
         let* binder = binder_of_json ty_of_json ctx binder in
-        Ok ({ binder } : dyn_predicate)
+        let* vtable = type_decl_ref_of_json ctx vtable in
+        Ok ({ binder; vtable } : dyn_predicate)
     | _ -> Error "")
 
 and rustc_extern_abi_of_json (ctx : of_json_ctx) (js : json) :
@@ -1594,7 +1605,6 @@ and trait_ref_kind_of_json (ctx : of_json_ctx) (js : json) :
         in
         let* vtable = option_of_json global_decl_ref_of_json ctx vtable in
         Ok (BuiltinOrAuto (builtin_data, parent_trait_refs, types, vtable))
-    | `String "Dyn" -> Ok Dyn
     | `Assoc [ ("Unknown", _0) ] ->
         let* _0 = string_of_json ctx _0 in
         Ok (UnknownTrait _0)
@@ -1760,7 +1770,7 @@ and unsizing_metadata_of_json (ctx : of_json_ctx) (js : json) :
         let* _1 = constant_expr_of_json ctx _1 in
         Ok (MetaVTable (_0, _1))
     | `Assoc [ ("VTableUpcast", _0) ] ->
-        let* _0 = list_of_json field_id_of_json ctx _0 in
+        let* _0 = option_of_json (list_of_json field_id_of_json) ctx _0 in
         Ok (MetaVTableUpcast _0)
     | `Assoc [ ("UnsizeClause", _0) ] ->
         let* _0 = trait_ref_of_json ctx _0 in
@@ -1792,6 +1802,7 @@ and v_table_field_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("SuperTrait", _0) ] ->
         let* _0 = trait_clause_id_of_json ctx _0 in
         Ok (VTableSuperTrait _0)
+    | `String "Root" -> Ok VTableRoot
     | _ -> Error "")
 
 and variance_of_json (ctx : of_json_ctx) (js : json) : (variance, string) result
@@ -2245,6 +2256,15 @@ and rustc_arch_of_json (ctx : of_json_ctx) (js : json) :
         Ok (RustcArchOther _0)
     | _ -> Error "")
 
+and rustc_arm_call_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_arm_call, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Aapcs" -> Ok RustcArmCallAapcs
+    | `String "CCmseNonSecureCall" -> Ok RustcArmCallCCmseNonSecureCall
+    | `String "CCmseNonSecureEntry" -> Ok RustcArmCallCCmseNonSecureEntry
+    | _ -> Error "")
+
 and assoc_item_id_of_json (ctx : of_json_ctx) (js : json) :
     (assoc_item_id, string) result =
   combine_error_msgs js __FUNCTION__
@@ -2454,11 +2474,7 @@ and body_of_json (ctx : of_json_ctx) (js : json) : (body, string) result =
         let* _0 = gexpr_body_of_json Llbc.block_of_json ctx _0 in
         Ok (StructuredBody _0)
     | `Assoc [ ("TargetDispatch", _0) ] ->
-        let* _0 =
-          list_of_json
-            (key_value_pair_of_json string_of_json fun_decl_ref_of_json)
-            ctx _0
-        in
+        let* _0 = target_map_of_json fun_decl_ref_of_json ctx _0 in
         Ok (TargetDispatchBody _0)
     | `Assoc
         [
@@ -2513,6 +2529,29 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "VTableMethod" -> Ok PeVTableMethod
     | `String "VTableDropShim" -> Ok PeVTableDropShim
     | `String "IntrinsicFallback" -> Ok PeIntrinsicFallback
+    | _ -> Error "")
+
+and rustc_canon_abi_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_canon_abi, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "C" -> Ok RustcCanonAbiC
+    | `String "Rust" -> Ok RustcCanonAbiRust
+    | `String "RustCold" -> Ok RustcCanonAbiRustCold
+    | `String "RustPreserveNone" -> Ok RustcCanonAbiRustPreserveNone
+    | `String "RustTail" -> Ok RustcCanonAbiRustTail
+    | `String "Custom" -> Ok RustcCanonAbiCustom
+    | `String "Swift" -> Ok RustcCanonAbiSwift
+    | `Assoc [ ("Arm", _0) ] ->
+        let* _0 = rustc_arm_call_of_json ctx _0 in
+        Ok (RustcCanonAbiArm _0)
+    | `String "GpuKernel" -> Ok RustcCanonAbiGpuKernel
+    | `Assoc [ ("Interrupt", _0) ] ->
+        let* _0 = rustc_interrupt_kind_of_json ctx _0 in
+        Ok (RustcCanonAbiInterrupt _0)
+    | `Assoc [ ("X86", _0) ] ->
+        let* _0 = rustc_x_86_call_of_json ctx _0 in
+        Ok (RustcCanonAbiX86 _0)
     | _ -> Error "")
 
 and rustc_cfg_abi_of_json (ctx : of_json_ctx) (js : json) :
@@ -3058,6 +3097,14 @@ and implements_marker_traits_of_json (ctx : of_json_ctx) (js : json) :
             : implements_marker_traits)
     | _ -> Error "")
 
+and inhabited_kind_of_json (ctx : of_json_ctx) (js : json) :
+    (inhabited_kind, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Layout" -> Ok Layout
+    | `String "Opsem" -> Ok Opsem
+    | _ -> Error "")
+
 and inhabited_predicate_of_json (ctx : of_json_ctx) (js : json) :
     (inhabited_predicate, string) result =
   combine_error_msgs js __FUNCTION__
@@ -3073,9 +3120,10 @@ and inhabited_predicate_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("ConstIsZero", _0) ] ->
         let* _0 = constant_expr_of_json ctx _0 in
         Ok (InhabitedPredicateConstIsZero _0)
-    | `Assoc [ ("GenericType", _0) ] ->
+    | `Assoc [ ("GenericType", `List [ _0; _1 ]) ] ->
         let* _0 = ty_of_json ctx _0 in
-        Ok (InhabitedPredicateGenericType _0)
+        let* _1 = inhabited_kind_of_json ctx _1 in
+        Ok (InhabitedPredicateGenericType (_0, _1))
     | `Assoc [ ("And", _0) ] ->
         let* _0 = list_of_json inhabited_predicate_of_json ctx _0 in
         Ok (InhabitedPredicateAnd _0)
@@ -3117,6 +3165,18 @@ and integer_range_of_json (ctx : of_json_ctx) (js : json) :
         let* range_start = integer_value_of_json ctx start in
         let* range_end = integer_value_of_json ctx end_ in
         Ok ({ range_start; range_end } : integer_range)
+    | _ -> Error "")
+
+and rustc_interrupt_kind_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_interrupt_kind, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Avr" -> Ok RustcInterruptKindAvr
+    | `String "AvrNonBlocking" -> Ok RustcInterruptKindAvrNonBlocking
+    | `String "Msp430" -> Ok RustcInterruptKindMsp430
+    | `String "RiscvMachine" -> Ok RustcInterruptKindRiscvMachine
+    | `String "RiscvSupervisor" -> Ok RustcInterruptKindRiscvSupervisor
+    | `String "X86" -> Ok RustcInterruptKindX86
     | _ -> Error "")
 
 and item_id_of_json (ctx : of_json_ctx) (js : json) : (item_id, string) result =
@@ -3462,9 +3522,11 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
           ("size", size);
           ("align", align);
           ("discriminator", discriminator);
-          ("inhabited", inhabited);
+          ("layout_inhabited", layout_inhabited);
+          ("opsem_inhabited", opsem_inhabited);
           ("variant_layouts", variant_layouts);
           ("union_chunks", union_chunks);
+          ("unsafe_cells", unsafe_cells);
           ("repr", repr);
         ] ->
         let* size = size_of_json ctx size in
@@ -3472,7 +3534,12 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
         let* discriminator =
           option_of_json discriminator_of_json ctx discriminator
         in
-        let* inhabited = inhabited_predicate_of_json ctx inhabited in
+        let* layout_inhabited =
+          inhabited_predicate_of_json ctx layout_inhabited
+        in
+        let* opsem_inhabited =
+          inhabited_predicate_of_json ctx opsem_inhabited
+        in
         let* variant_layouts =
           list_of_json
             (option_of_json variant_layout_of_json)
@@ -3483,15 +3550,22 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
             (list_of_json (pair_of_json int_of_json int_of_json))
             ctx union_chunks
         in
+        let* unsafe_cells =
+          option_of_json
+            (list_of_json (pair_of_json int_of_json int_of_json))
+            ctx unsafe_cells
+        in
         let* repr = repr_options_of_json ctx repr in
         Ok
           ({
              size;
              align;
              discriminator;
-             inhabited;
+             layout_inhabited;
+             opsem_inhabited;
              variant_layouts;
              union_chunks;
+             unsafe_cells;
              repr;
            }
             : layout)
@@ -3591,6 +3665,28 @@ and metadata_value_of_json (ctx : of_json_ctx) (js : json) :
     | `String "DynSize" -> Ok LayoutValueDynSize
     | `String "DynAlign" -> Ok LayoutValueDynAlign
     | `String "SliceLength" -> Ok LayoutValueSliceLength
+    | _ -> Error "")
+
+and not_translated_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("name", name); ("reason", reason) ] ->
+        let* name = name_of_json ctx name in
+        let* reason = not_translated_reason_of_json ctx reason in
+        Ok ({ name; reason } : not_translated)
+    | _ -> Error "")
+
+and not_translated_reason_of_json (ctx : of_json_ctx) (js : json) :
+    (not_translated_reason, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "NotUsed" -> Ok NotUsed
+    | `String "Excluded" -> Ok Excluded
+    | `Assoc [ ("Error", _0) ] ->
+        let* _0 = error_of_json ctx _0 in
+        Ok (Error _0)
+    | `String "Removed" -> Ok Removed
     | _ -> Error "")
 
 and offset_expr_of_json (ctx : of_json_ctx) (js : json) :
@@ -3723,6 +3819,9 @@ and path_elem_of_json (ctx : of_json_ctx) (js : json) :
         let* _0 = builtin_path_elem_of_json ctx _0 in
         let* _1 = disambiguator_of_json ctx _1 in
         Ok (PeBuiltin (_0, _1))
+    | `Assoc [ ("Error", _0) ] ->
+        let* _0 = error_of_json ctx _0 in
+        Ok (PeError _0)
     | _ -> Error "")
 
 and preset_of_json (ctx : of_json_ctx) (js : json) : (preset, string) result =
@@ -3897,9 +3996,11 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
           ("binary_format", binary_format);
           ("panic_strategy", panic_strategy);
           ("target_pointer_size", target_pointer_size);
+          ("allocation_size_bound", allocation_size_bound);
           ("is_little_endian", is_little_endian);
           ("c_enum_smallest_repr_ty", c_enum_smallest_repr_ty);
           ("primitive_alignments", primitive_alignments);
+          ("canon_abis", canon_abis);
         ] ->
         let* arch = rustc_arch_of_json ctx arch in
         let* vendor = string_of_json ctx vendor in
@@ -3910,6 +4011,7 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
         let* binary_format = rustc_binary_format_of_json ctx binary_format in
         let* panic_strategy = rustc_panic_strategy_of_json ctx panic_strategy in
         let* target_pointer_size = int_of_json ctx target_pointer_size in
+        let* allocation_size_bound = int_of_json ctx allocation_size_bound in
         let* is_little_endian = bool_of_json ctx is_little_endian in
         let* c_enum_smallest_repr_ty =
           int_ty_of_json ctx c_enum_smallest_repr_ty
@@ -3918,6 +4020,12 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
           list_of_json
             (key_value_pair_of_json scalar_type_of_json int_of_json)
             ctx primitive_alignments
+        in
+        let* canon_abis =
+          list_of_json
+            (key_value_pair_of_json rustc_extern_abi_of_json
+               rustc_canon_abi_of_json)
+            ctx canon_abis
         in
         Ok
           ({
@@ -3930,17 +4038,24 @@ and target_info_of_json (ctx : of_json_ctx) (js : json) :
              binary_format;
              panic_strategy;
              target_pointer_size;
+             allocation_size_bound;
              is_little_endian;
              c_enum_smallest_repr_ty;
              primitive_alignments;
+             canon_abis;
            }
             : target_info)
     | _ -> Error "")
 
-and target_layouts_of_json (ctx : of_json_ctx) (js : json) :
-    (target_layouts, string) result =
+and target_map_of_json :
+    'a0.
+    (of_json_ctx -> json -> ('a0, string) result) ->
+    of_json_ctx ->
+    json ->
+    ('a0 target_map, string) result =
+ fun arg0_of_json ctx js ->
   combine_error_msgs js __FUNCTION__
-    (list_of_json (key_value_pair_of_json string_of_json layout_of_json) ctx js)
+    (list_of_json (key_value_pair_of_json string_of_json arg0_of_json) ctx js)
 
 and trait_assoc_const_of_json (ctx : of_json_ctx) (js : json) :
     (trait_assoc_const, string) result =
@@ -4179,7 +4294,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
           ("target_information", target_information);
           ("runtime_checks", runtime_checks);
           ("files", files);
-          ("item_names", item_names);
           ("assoc_item_names", assoc_item_names);
           ("short_names", short_names);
           ("type_decls", type_decls);
@@ -4188,22 +4302,16 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
           ("trait_decls", trait_decls);
           ("trait_impls", trait_impls);
           ("entry_point", entry_point);
+          ("global_ctors", global_ctors);
           ("ordered_decls", ordered_decls);
         ] ->
         let* crate_name = string_of_json ctx crate_name in
         let* preset = option_of_json preset_of_json ctx preset in
         let* target_information =
-          list_of_json
-            (key_value_pair_of_json string_of_json target_info_of_json)
-            ctx target_information
+          target_map_of_json target_info_of_json ctx target_information
         in
         let* runtime_checks = runtime_checks_of_json ctx runtime_checks in
         let* files = list_of_json file_of_json ctx files in
-        let* item_names =
-          list_of_json
-            (key_value_pair_of_json item_id_of_json name_of_json)
-            ctx item_names
-        in
         let* assoc_item_names =
           (fun ctx js ->
             Result.map TraitDeclId.map_of_indexed_list
@@ -4217,42 +4325,37 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
             ctx short_names
         in
         let* type_decls =
-          (fun ctx js ->
-            Result.map TypeDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json type_decl_id_of_json type_decl_of_json
-                 ctx js))
+          list_of_json
+            (result_of_json type_decl_of_json not_translated_of_json)
             ctx type_decls
         in
         let* fun_decls =
-          (fun ctx js ->
-            Result.map FunDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json fun_decl_id_of_json fun_decl_of_json ctx
-                 js))
+          list_of_json
+            (result_of_json fun_decl_of_json not_translated_of_json)
             ctx fun_decls
         in
         let* global_decls =
-          (fun ctx js ->
-            Result.map GlobalDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json global_decl_id_of_json
-                 global_decl_of_json ctx js))
+          list_of_json
+            (result_of_json global_decl_of_json not_translated_of_json)
             ctx global_decls
         in
         let* trait_decls =
-          (fun ctx js ->
-            Result.map TraitDeclId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_decl_id_of_json trait_decl_of_json
-                 ctx js))
+          list_of_json
+            (result_of_json trait_decl_of_json not_translated_of_json)
             ctx trait_decls
         in
         let* trait_impls =
-          (fun ctx js ->
-            Result.map TraitImplId.map_of_indexed_list
-              (opt_indexed_map_of_json trait_impl_id_of_json trait_impl_of_json
-                 ctx js))
+          list_of_json
+            (result_of_json trait_impl_of_json not_translated_of_json)
             ctx trait_impls
         in
         let* entry_point =
           option_of_json fun_decl_ref_of_json ctx entry_point
+        in
+        let* global_ctors =
+          target_map_of_json
+            (list_of_json global_decl_id_of_json)
+            ctx global_ctors
         in
         let* declarations =
           option_of_json
@@ -4266,7 +4369,6 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              target_information;
              runtime_checks;
              files;
-             item_names;
              assoc_item_names;
              short_names;
              type_decls;
@@ -4275,6 +4377,7 @@ and translated_crate_of_json (ctx : of_json_ctx) (js : json) :
              trait_decls;
              trait_impls;
              entry_point;
+             global_ctors;
              declarations;
            }
             : translated_crate)
@@ -4301,10 +4404,11 @@ and type_decl_of_json (ctx : of_json_ctx) (js : json) :
         let* generics = generic_params_of_json ctx generics in
         let* src = type_source_of_json ctx src in
         let* kind = type_decl_kind_of_json ctx kind in
-        let* layout = target_layouts_of_json ctx layout in
+        let* layout = target_map_of_json layout_of_json ctx layout in
         let* monomorphic_layouts =
           list_of_json
-            (key_value_pair_of_json generic_args_of_json target_layouts_of_json)
+            (key_value_pair_of_json generic_args_of_json
+               (target_map_of_json layout_of_json))
             ctx monomorphic_layouts
         in
         let* ptr_metadata = ptr_metadata_of_json ctx ptr_metadata in
@@ -4437,6 +4541,18 @@ and variant_layout_of_json (ctx : of_json_ctx) (js : json) :
             ctx tagger
         in
         Ok ({ field_offsets; inhabited; tagger } : variant_layout)
+    | _ -> Error "")
+
+and rustc_x_86_call_of_json (ctx : of_json_ctx) (js : json) :
+    (rustc_x_86_call, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `String "Fastcall" -> Ok RustcX86CallFastcall
+    | `String "Stdcall" -> Ok RustcX86CallStdcall
+    | `String "SysV64" -> Ok RustcX86CallSysV64
+    | `String "Thiscall" -> Ok RustcX86CallThiscall
+    | `String "Vectorcall" -> Ok RustcX86CallVectorcall
+    | `String "Win64" -> Ok RustcX86CallWin64
     | _ -> Error "")
 
 (* Names are hash-consed one path element at a time; we turn them back into lists. *)

@@ -1,0 +1,91 @@
+# Final LLBC before serialization:
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+struct core::marker::Destruct::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Destruct + 'dyn0)),
+}
+
+// Full name: core::marker::Send
+#[lang_item(Send)]
+#[diagnostic_item("Send")]
+pub unsafe auto trait Send<Self>
+{
+    proof ImpliedClause0: (Self: Destruct)
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+// Full name: core::ptr::drop_in_place
+#[diagnostic_item("ptr_drop_in_place")]
+pub unsafe fn drop_in_place<T>(_1: *mut T)
+where
+    TraitClause0: (T: Destruct),
+    TraitClause1: (T: Destruct),
+= <opaque>
+
+// Full name: {impl Destruct for (dyn Send + 'dyn0)}::drop_glue
+unsafe fn {impl Destruct for (dyn Send + 'dyn0)}::drop_glue<'dyn0, '_1>(_1: &'_1 mut (dyn Send + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 mut (dyn Send + 'dyn0); // arg #1
+    let mut _2: &'1 mut (dyn Destruct + '2); // anonymous local
+    let mut _3: unsafe fn<'_0_1>(&'_0_1 mut (dyn Destruct + '4)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'9 mut (dyn Destruct + '10),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<drop>(read _2.metadata)
+    _0 = (read _3)<'22>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Destruct for (dyn Send + 'dyn0)}
+impl<'dyn0> Destruct for (dyn Send + 'dyn0) {
+    fn drop_glue<'_0_1> = {impl Destruct for (dyn Send + 'dyn0)}::drop_glue<'dyn0, '_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::f
+unsafe fn f(x: *mut (dyn Send + 'static))
+{
+    let mut _0: (); // return
+    let x: *mut (dyn Send + '4); // arg #1
+    let _2: (); // anonymous local
+    let mut _3: *mut (dyn Send + '6); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = copy x
+    _2 = drop_in_place<(dyn Send + '23)>[{impl Destruct for (dyn Send + 'dyn0)}<'25>, {impl Destruct for (dyn Send + 'dyn0)}<'28>](move _3)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    _0 = ()
+    storage_dead(x)
+    return
+}
+
+
+

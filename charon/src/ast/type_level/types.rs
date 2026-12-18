@@ -191,9 +191,12 @@ pub struct DynPredicate {
     /// It may bind more types if `--lift-associated-types` is used; these types are also
     /// existentially quantified.
     ///
-    /// Only the first trait clause may have methods. We use the vtable of this trait in the `dyn
-    /// Trait` pointer metadata.
+    /// Only the first trait clause may have methods.
     pub binder: Binder<Ty>,
+    /// The vtable struct of the first trait clause, which is the type of the `dyn Trait` pointer
+    /// metadata. If the `dyn` type only has auto traits, this is the root vtable, i.e. the vtable
+    /// of `Destruct`.
+    pub vtable: TypeDeclRef,
 }
 
 /// A type-level pattern used by [`TyKind::Pattern`].
@@ -324,10 +327,7 @@ impl Ty {
                     meta => meta,
                 }
             }
-            TyKind::DynTrait(pred) => match pred.vtable_ref(translated) {
-                Some(vtable) => PtrMetadata::VTable(vtable),
-                None => PtrMetadata::InheritFrom(self.clone()),
-            },
+            TyKind::DynTrait(pred) => PtrMetadata::VTable(pred.vtable.clone()),
             // `[T]` has metadata length
             TyKind::Slice(..) => PtrMetadata::Length,
             TyKind::TraitType(..) | TyKind::TypeVar(_) => PtrMetadata::InheritFrom(self.clone()),
@@ -525,28 +525,6 @@ impl ScalarTy {
 impl RefKind {
     pub fn mutable(x: bool) -> Self {
         if x { Self::Mut } else { Self::Shared }
-    }
-}
-
-impl DynPredicate {
-    /// Get a reference to the vtable type that corresponds to this predicate.
-    pub fn vtable_ref(&self, translated: &TranslatedCrate) -> Option<TypeDeclRef> {
-        let dyn_ty = TyKind::DynTrait(self.clone()).into_ty();
-        // The first clause is the one relevant for the vtable. We're extracting it from our binder
-        // so must give a value for the `Self` type.
-        let relevant_tref = self.binder.params.trait_clauses[0]
-            .trait_
-            .clone()
-            .erase()
-            .substitute(&GenericArgs::new_types([dyn_ty].into()));
-
-        // Get the vtable ref from the trait decl
-        let trait_decl = translated.trait_decls.get(relevant_tref.id)?;
-        let vtable_ref = trait_decl
-            .vtable
-            .clone()?
-            .substitute_with_self(&relevant_tref.generics, &TraitRefKind::Dyn);
-        Some(vtable_ref)
     }
 }
 

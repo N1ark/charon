@@ -37,7 +37,7 @@ pub trait FnOnce<Self, Args, Self_Output>
     proof ImpliedClause2: (Args: Tuple)
     proof ImpliedClause3: (Self_Output: Sized)
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self_Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self_Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -50,7 +50,7 @@ pub trait FnMut<Self, Args, Self_Clause1_Output>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self_Clause1_Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self_Clause1_Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
 struct () {}
@@ -60,7 +60,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::array::{[T; N]}::map
@@ -106,7 +106,7 @@ pub trait Fn<Self, Args, Self_Clause1_Clause1_Output>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self_Clause1_Clause1_Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self_Clause1_Clause1_Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::option::Option
@@ -1104,7 +1104,7 @@ where
 pub trait Trait<'a, Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}<'a>
+    vtable: test_crate::Trait::{vtable}<'_, '_>
 }
 
 struct test_crate::test_closure_ref_early_bound::{closure}<'a, T>

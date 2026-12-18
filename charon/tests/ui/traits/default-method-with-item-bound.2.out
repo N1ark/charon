@@ -22,7 +22,7 @@ pub trait HasAssoc1<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc1: Sized)
     type Assoc1
-    vtable: test_crate::HasAssoc1::{vtable}<Self::Assoc1>
+    vtable: test_crate::HasAssoc1::{vtable}<'_, Self::Assoc1>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::HasAssoc2
@@ -31,7 +31,7 @@ pub trait HasAssoc2<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc2: Sized)
     type Assoc2
-    vtable: test_crate::HasAssoc2::{vtable}<Self::Assoc2>
+    vtable: test_crate::HasAssoc2::{vtable}<'_, Self::Assoc2>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Trait
@@ -41,7 +41,7 @@ pub trait Trait<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn defaulted<'_0_1, TraitClause0_1: (Self::Item: HasAssoc1), TraitClause1_1: (TraitClause0_1::Assoc1: HasAssoc2), Outlives0: (Self: '_0_1)> = test_crate::Trait::defaulted<'_0_1, Self>[Self, TraitClause0_1, TraitClause1_1]
-    vtable: test_crate::Trait::{vtable}<Self::Item>
+    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 pub fn test_crate::Trait::defaulted<'_0, Self>(self: &'_0 Self) -> TraitClause2::Assoc2

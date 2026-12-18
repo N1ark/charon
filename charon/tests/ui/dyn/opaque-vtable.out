@@ -5,16 +5,16 @@
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
 
-struct () {}
+opaque type test_crate::x::Trait::{vtable}<'dyn0>
 
-opaque type test_crate::x::Trait::{vtable}
+struct () {}
 
 // Full name: test_crate::x::Trait
 pub trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::x::Trait::{vtable}
+    vtable: test_crate::x::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::x::{impl Trait for ()}::method
@@ -22,7 +22,7 @@ pub fn method<'_0>(_1: &'_0 ())
 = <opaque>
 
 // Full name: test_crate::x::{impl Trait for ()}::{vtable}
-vtable impl_Trait_for_unit::{vtable}: test_crate::x::Trait::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Trait_for_unit::{vtable}: test_crate::x::Trait::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::x::{impl Trait for ()}
 impl "impl_Trait_for_unit" Trait for () {
@@ -35,7 +35,7 @@ impl "impl_Trait_for_unit" Trait for () {
 fn use_debug<'_0>(_d: &'_0 (dyn Trait + '_0))
 {
     let mut _0: (); // return
-    let _d: &'3 (dyn Trait + '4); // arg #1
+    let _d: &'5 (dyn Trait + '6); // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -48,12 +48,12 @@ fn main()
 {
     let mut _0: (); // return
     let _1: (); // anonymous local
-    let mut _2: &'3 (dyn Trait + '4); // anonymous local
-    let mut _3: &'6 (); // anonymous local
-    let _4: &'7 (); // anonymous local
-    let mut _5: &'8 (); // anonymous local
-    let mut _6: &'9 (); // anonymous local
-    let mut _7: &'16 (); // anonymous local
+    let mut _2: &'5 (dyn Trait + '6); // anonymous local
+    let mut _3: &'9 (); // anonymous local
+    let _4: &'10 (); // anonymous local
+    let mut _5: &'11 (); // anonymous local
+    let mut _6: &'12 (); // anonymous local
+    let mut _7: &'21 (); // anonymous local
     let mut _8: (); // anonymous local
 
     storage_live(_6)
@@ -71,9 +71,9 @@ fn main()
     _5 = move _6
     _4 = &(*_5)
     _3 = &(*_4)
-    _2 = unsize_cast<&'10 (dyn Trait + '11), &impl_Trait_for_unit::{vtable}>(move _3)
+    _2 = unsize_cast<&'13 (dyn Trait + '14), &impl_Trait_for_unit::{vtable}>(move _3)
     storage_dead(_3)
-    _1 = use_debug<'15>(move _2)
+    _1 = use_debug<'20>(move _2)
     ↳⚡ storage_dead(_5)
         storage_dead(_8)
         storage_dead(_7)

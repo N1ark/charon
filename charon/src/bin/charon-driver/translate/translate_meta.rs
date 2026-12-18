@@ -282,7 +282,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                 }
                 front::SyntheticItem::Array
                 | front::SyntheticItem::Slice
-                | front::SyntheticItem::FnPtr(_) => None,
+                | front::SyntheticItem::FnPtr(_)
+                | front::SyntheticItem::Dyn(_) => None,
             });
         }
         let path_elem = def_id.path_item(&self.frontend_state);
@@ -475,7 +476,7 @@ impl<'tcx> TranslateCtx<'tcx> {
 
             Some(
                 kind @ (TraitAliasImpl | MarkerImpl | DestructImpl | FnImpl(_) | ShimImpl(_)
-                | CoroutineImpl),
+                | CoroutineImpl | DynImpl(_)),
             ) => {
                 if let FnImpl(_) | CoroutineImpl = kind {
                     let _ = name.pop(); // Pop the `{closure}`/`{async}`/etc

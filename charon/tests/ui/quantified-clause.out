@@ -44,7 +44,7 @@ pub trait Iterator<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: core::iter::traits::collect::IntoIterator
@@ -60,7 +60,7 @@ where
     type Item
     type IntoIter
     fn into_iter;
-    vtable: core::iter::traits::collect::IntoIterator::{vtable}<Self::Item, Self::IntoIter>
+    vtable: core::iter::traits::collect::IntoIterator::{vtable}<'_, Self::Item, Self::IntoIter>[Self::ImpliedClause1, Self::ImpliedClause3, Self::ImpliedClause2]
 }
 
 // Full name: core::marker::Copy
@@ -80,7 +80,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::marker::Tuple
@@ -103,7 +103,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -116,7 +116,7 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::result::Result
@@ -191,7 +191,7 @@ pub fn f<'a>(_1: &'a ()) -> Option<(&'a u8,)>[{built_in impl Sized for (&'a u8,)
 pub trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}
+    vtable: test_crate::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Trait for Result<T, U>[TraitClause0, TraitClause1]}
@@ -211,7 +211,7 @@ pub trait Hrtb<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::Hrtb::{vtable}<T>
+    vtable: test_crate::Hrtb::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::WithGat
@@ -243,7 +243,7 @@ pub trait WithParent<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: for<'a> (Self: Hrtb<&'a ()>)
-    vtable: test_crate::WithParent::{vtable}
+    vtable: test_crate::WithParent::{vtable}<'_>
 }
 
 // Full name: test_crate::needs_parent

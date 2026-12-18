@@ -225,25 +225,6 @@ impl<'tcx> ItemRef<'tcx> {
         content.intern(s)
     }
 
-    /// For an `ItemRef` that refers to a trait, this returns values for each of the non-gat
-    /// associated types of this trait and its parents, in a fixed order.
-    pub fn trait_associated_types<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Vec<Ty<'tcx>> {
-        if !matches!(self.def_id.kind, DefKind::Trait) {
-            panic!("`ItemRef::trait_associated_types` expected a trait")
-        }
-        let tcx = s.base().tcx;
-        let typing_env = s.typing_env();
-        let def_id = self.def_id.real_rust_def_id();
-        let generics = self.rustc_args(s);
-        let tref = ty::TraitRef::new(tcx, def_id, generics);
-        rustc_utils::assoc_tys_for_trait(tcx, typing_env, tref)
-            .into_iter()
-            .map(|alias_ty| ty::Ty::new_alias(tcx, ty::IsRigid::No, alias_ty))
-            .map(|ty| normalize(tcx, typing_env, ty::Unnormalized::new(ty)))
-            .map(|ty| ty.sinto(s))
-            .collect()
-    }
-
     /// Erase free lifetimes and anonymise bound ones from the generic arguments of this item.
     pub fn erase<S: UnderOwnerState<'tcx>>(&self, s: &S) -> Self {
         let args = self.rustc_args(s);

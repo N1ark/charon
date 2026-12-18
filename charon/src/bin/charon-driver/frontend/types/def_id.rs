@@ -95,6 +95,9 @@ pub enum TyDefKind {
     /// Fictitious type representing a particular function pointer shape: stands for e.g. `type
     /// Fn2To1<A, B, C> = fn(A, B) -> C`.
     FnPtr,
+    /// Fictitious type representing a particular `dyn Trait` shape: stands for e.g. `type
+    /// DynIter<A> = dyn Iterator<Item = A>`.
+    Dyn,
 }
 
 /// Reflects [`rustc_hir::def::DefKind`]
@@ -252,6 +255,11 @@ pub enum DerivedItemKind {
     /// `DefId` is that of the impl the vtable is for.
     // FIXME: record `Destruct` as a supertrait instead.
     VTableDropShim,
+    /// A fictitious `impl Trait for dyn ..` impl, where `Trait` is the principal trait of the
+    /// `dyn` type or one of its supertraits. Its methods call the corresponding method found in
+    /// the vtable. The `DefId` is that of the synthetic `Dyn` item; the index is that of `Trait`
+    /// in [`dyn_supertraits`] (a trait may be a supertrait several times, with different args).
+    DynImpl(usize),
 }
 
 /// A trait whose built-in impls have a single required method, implemented by a rustc shim.
@@ -286,7 +294,8 @@ impl DerivedItemKind {
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_)
             | DerivedItemKind::ShimImpl(_)
-            | DerivedItemKind::CoroutineImpl => DefKind::TraitImpl,
+            | DerivedItemKind::CoroutineImpl
+            | DerivedItemKind::DynImpl(_) => DefKind::TraitImpl,
         }
     }
 }
@@ -554,6 +563,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
                     if let Some(kind) =
                         tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
                         && self.is_lang_item(tcx, coroutine_lang_items(kind).1) => {}
+                (
+                    DerivedItemKind::DynImpl(_),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc),
+                ) => {}
                 _ => return None,
             };
             let item = trait_impl
@@ -841,6 +854,7 @@ impl DefId {
     pub fn make_synthetic<'tcx, S: BaseState<'tcx>>(s: &S, synthetic: SyntheticItem) -> Self {
         let kind = match synthetic {
             SyntheticItem::FnPtr(_) => DefKind::Ty(TyDefKind::FnPtr),
+            SyntheticItem::Dyn(_) => DefKind::Ty(TyDefKind::Dyn),
             SyntheticItem::Array => DefKind::Adt(AdtKind::Array),
             SyntheticItem::Slice => DefKind::Adt(AdtKind::Slice),
             SyntheticItem::Tuple(_) => DefKind::Adt(AdtKind::Tuple),
@@ -1327,7 +1341,7 @@ impl DefId {
             // These kinds don't have visibility modifiers (which would cause `visibility` to panic).
             Const(ConstKind::AnonConst | ConstKind::PromotedConst | ConstKind::Ctor(_))
             | Fn(FnKind::Ctor(_))
-            | Ty(TyDefKind::Assoc | TyDefKind::Opaque | TyDefKind::FnPtr)
+            | Ty(TyDefKind::Assoc | TyDefKind::Opaque | TyDefKind::FnPtr | TyDefKind::Dyn)
             | Closure
             | Param(_)
             | ExternCrate

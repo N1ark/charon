@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -36,7 +36,7 @@ pub trait Trait<Self, Self_Type>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Type: Sized)
-    vtable: test_crate::Trait::{vtable}<Self_Type>
+    vtable: test_crate::Trait::{vtable}<'_, Self_Type>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Trait<()> for ()}

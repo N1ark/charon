@@ -24,7 +24,7 @@ pub trait MyTrait<Self>
     where
         TraitClause0_1: (Self: Sized),
         proof ImpliedClause0: (Self::Ret[TraitClause0_1]: Sized);
-    vtable: test_crate::MyTrait::{vtable}
+    vtable: test_crate::MyTrait::{vtable}<'_>
 }
 
 // Full name: test_crate::S

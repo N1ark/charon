@@ -1,31 +1,61 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 struct () {}
+
+struct test_crate::Processor::{vtable}<'dyn0, 'dyn1> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Processor<'dyn0> + 'dyn1)),
+    method_process: fn<'a, '_1_1>(&'_1_1 (dyn Processor<'dyn0> + 'dyn1), &'a u32) -> &'a u32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
 
 // Full name: test_crate::Processor
 pub trait Processor<'x, Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn process<'a, '_1_1, Outlives0: (Self: '_1_1)>;
-    vtable: test_crate::Processor::{vtable}<'x>
+    vtable: test_crate::Processor::{vtable}<'_, '_>
 }
 
-struct test_crate::Processor::{vtable}<'x> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Processor<'x>)),
-    method_process: fn<'a, '_1_1>(&'_1_1 (dyn Processor<'x>), &'a u32) -> &'a u32,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+// Full name: {impl Processor<'dyn0> for (dyn Processor<'dyn0> + 'dyn1)}::process
+fn process<'dyn0, 'dyn1, 'a, '_3>(_1: &'_3 (dyn Processor<'dyn0> + 'dyn1), _2: &'a u32) -> &'a u32
+where
+    Outlives0: ('dyn0: '_3),
+    Outlives1: ('dyn1: '_3),
+{
+    let mut _0: &'a u32; // return
+    let mut _1: &'_3 (dyn Processor<'dyn0> + 'dyn1); // arg #1
+    let mut _2: &'a u32; // arg #2
+    let mut _3: &'0 (dyn Processor<'dyn0> + '1); // anonymous local
+    let mut _4: fn<'a, '_1_1 where 'dyn0: '_1_1, 'dyn1: '_1_1>(&'_1_1 (dyn Processor<'dyn0> + '2), &'a u32) -> &'a u32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 (dyn Processor<'dyn0> + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_process>(read _3.metadata)
+    _0 = (read _4)<'11, '12>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::call
@@ -34,12 +64,11 @@ where
     Outlives0: ('x: '_2),
 {
     let mut _0: &'1 u32; // return
-    let processor: &'7 (dyn Processor<'8> + '9); // arg #1
-    let input: &'10 u32; // arg #2
-    let _3: &'11 u32; // anonymous local
-    let mut _4: &'12 (dyn Processor<'13> + '14); // anonymous local
-    let mut _5: &'15 u32; // anonymous local
-    let mut _6: fn<'a, '_1_1>(&'_1_1 (dyn Processor<'27>), &'a u32) -> &'a u32; // anonymous local
+    let processor: &'11 (dyn Processor<'12> + '13); // arg #1
+    let input: &'16 u32; // arg #2
+    let _3: &'17 u32; // anonymous local
+    let mut _4: &'18 (dyn Processor<'19> + '20); // anonymous local
+    let mut _5: &'23 u32; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
@@ -47,12 +76,9 @@ where
     _4 = &(*processor) with_metadata(read processor.metadata)
     storage_live(_5)
     _5 = &(*input)
-    storage_live(_6)
-    _6 = vtable_lookup<method_process>(read _4.metadata)
-    _3 = (read _6)<'41, '42>(move _4, move _5)
+    _3 = process<'32, '33, '40, '41>(move _4, move _5)
     ↳⚡ storage_dead(input)
         storage_dead(processor)
-        storage_dead(_6)
         unwind_continue
     _0 = &(*_3)
     storage_dead(_5)
@@ -60,7 +86,6 @@ where
     storage_dead(_3)
     storage_dead(input)
     storage_dead(processor)
-    storage_dead(_6)
     return
 }
 

@@ -49,6 +49,54 @@ trait Trait<Self, T>
     vtable: test_crate::Trait::{vtable}
 }
 
+// Full name: {impl Trait<usize> for (dyn Trait<usize>)}::comsume::<'_, usize>
+fn {impl Trait<usize> for (dyn Trait<usize>)}::comsume::<'_, usize><'_0>(_1: &'_0 (dyn Trait<usize>)) -> usize
+{
+    let mut _0: usize; // return
+    let mut _1: &'_0 (dyn Trait<usize> + '0); // arg #1
+    let mut _2: *const (); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Trait<usize> + '1)) -> usize; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = vtable_lookup<method_comsume>(read _1.metadata)
+    storage_live(_3)
+    _3 = cast<fn<'_0_1>(&'_0_1 (dyn Trait<usize> + '4)) -> usize>(move _2)
+    _0 = (read _3)<'6>(move _1)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Trait<bool> for (dyn Trait<bool>)}::comsume::<'_, bool>
+fn {impl Trait<bool> for (dyn Trait<bool>)}::comsume::<'_, bool><'_0>(_1: &'_0 (dyn Trait<bool>)) -> bool
+{
+    let mut _0: bool; // return
+    let mut _1: &'_0 (dyn Trait<bool> + '0); // arg #1
+    let mut _2: *const (); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Trait<bool> + '1)) -> bool; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = vtable_lookup<method_comsume>(read _1.metadata)
+    storage_live(_3)
+    _3 = cast<fn<'_0_1>(&'_0_1 (dyn Trait<bool> + '4)) -> bool>(move _2)
+    _0 = (read _3)<'6>(move _1)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl Trait<bool> for i32}::comsume
 fn impl_Trait_bool_for_i32::comsume<'_0>(self: &'_0 i32) -> bool
 {
@@ -183,23 +231,19 @@ fn main()
     let mut _10: &'26 (dyn Trait<usize> + '27); // anonymous local
     let mut _11: &'28 u32; // anonymous local
     let mut _12: &'29 i32; // anonymous local
-    let mut _13: *const (); // anonymous local
-    let mut _14: fn(&'16 (dyn Trait<bool> + '17)) -> bool; // anonymous local
-    let mut _15: *const (); // anonymous local
-    let mut _16: fn(&'26 (dyn Trait<usize> + '27)) -> usize; // anonymous local
-    let mut _17: &'30 i32; // anonymous local
-    let mut _18: &'43 u32; // anonymous local
-    let mut _19: &'56 i32; // anonymous local
-    let mut _20: i32; // anonymous local
-    let mut _21: &'57 u32; // anonymous local
-    let mut _22: u32; // anonymous local
+    let mut _13: &'30 i32; // anonymous local
+    let mut _14: &'38 u32; // anonymous local
+    let mut _15: &'46 i32; // anonymous local
+    let mut _16: i32; // anonymous local
+    let mut _17: &'47 u32; // anonymous local
+    let mut _18: u32; // anonymous local
 
-    storage_live(_17)
-    storage_live(_19)
-    storage_live(_20)
-    _20 = const 42i32
-    _19 = &_20
-    _17 = move _19
+    storage_live(_13)
+    storage_live(_15)
+    storage_live(_16)
+    _16 = const 42i32
+    _15 = &_16
+    _13 = move _15
     storage_live(_0)
     storage_live(_11)
     storage_live(_12)
@@ -210,7 +254,7 @@ fn main()
     storage_live(a)
     storage_live(_2)
     storage_live(_3)
-    _12 = move _17
+    _12 = move _13
     _3 = &(*_12)
     _2 = &(*_3)
     a = unsize_cast<&'31 (dyn Trait<bool> + '32), &impl_Trait_bool_for_i32::{vtable}>(move _2)
@@ -220,17 +264,9 @@ fn main()
     storage_live(_4)
     storage_live(_5)
     _5 = &(*a) with_metadata(read a.metadata)
-    storage_live(_13)
-    _13 = vtable_lookup<method_comsume>(read _5.metadata)
-    storage_live(_14)
-    _14 = cast<fn(&'16 (dyn Trait<bool> + '17)) -> bool>(move _13)
-    _4 = (read _14)(move _5)
+    _4 = {impl Trait<bool> for (dyn Trait<bool>)}::comsume::<'_, bool><'37>(move _5)
     ↳⚡ storage_dead(_12)
         storage_dead(_11)
-        storage_dead(_22)
-        storage_dead(_21)
-        storage_dead(_20)
-        storage_dead(_19)
         storage_dead(_18)
         storage_dead(_17)
         storage_dead(_16)
@@ -238,38 +274,30 @@ fn main()
         storage_dead(_14)
         storage_dead(_13)
         unwind_continue
+    storage_live(_14)
+    storage_live(_17)
     storage_live(_18)
-    storage_live(_21)
-    storage_live(_22)
-    _22 = const 100u32
-    _21 = &_22
-    _18 = move _21
+    _18 = const 100u32
+    _17 = &_18
+    _14 = move _17
     storage_dead(_5)
     storage_dead(_4)
     storage_live(b)
     storage_live(_7)
     storage_live(_8)
-    _11 = move _18
+    _11 = move _14
     _8 = &(*_11)
     _7 = &(*_8)
-    b = unsize_cast<&'44 (dyn Trait<usize> + '45), &impl_Trait_usize_for_u32::{vtable}>(move _7)
+    b = unsize_cast<&'39 (dyn Trait<usize> + '40), &impl_Trait_usize_for_u32::{vtable}>(move _7)
     storage_dead(_7)
     fake_read(b)
     storage_dead(_8)
     storage_live(_9)
     storage_live(_10)
     _10 = &(*b) with_metadata(read b.metadata)
-    storage_live(_15)
-    _15 = vtable_lookup<method_comsume>(read _10.metadata)
-    storage_live(_16)
-    _16 = cast<fn(&'26 (dyn Trait<usize> + '27)) -> usize>(move _15)
-    _9 = (read _16)(move _10)
+    _9 = {impl Trait<usize> for (dyn Trait<usize>)}::comsume::<'_, usize><'45>(move _10)
     ↳⚡ storage_dead(_12)
         storage_dead(_11)
-        storage_dead(_22)
-        storage_dead(_21)
-        storage_dead(_20)
-        storage_dead(_19)
         storage_dead(_18)
         storage_dead(_17)
         storage_dead(_16)
@@ -284,10 +312,6 @@ fn main()
     storage_dead(a)
     storage_dead(_12)
     storage_dead(_11)
-    storage_dead(_22)
-    storage_dead(_21)
-    storage_dead(_20)
-    storage_dead(_19)
     storage_dead(_18)
     storage_dead(_17)
     storage_dead(_16)

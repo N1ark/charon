@@ -1,0 +1,221 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+// Full name: core::marker::Tuple
+#[fundamental]
+#[lang_item(Tuple)]
+pub trait Tuple<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::ops::function::FnOnce
+#[fundamental]
+#[lang_item(FnOnce)]
+pub trait FnOnce<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Args: Sized)
+    proof ImpliedClause2: (Args: Tuple)
+    proof ImpliedClause3: (Self::Output: Sized)
+    type Output
+    fn call_once;
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
+}
+
+// Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+struct (_,)<A> {
+    _0: A,
+}
+
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}::call_once
+extern "rust-call" fn {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>(_1: fn(A) -> B, _2: (A,)) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    let mut _0: B; // return
+    let _1: fn(A) -> B; // arg #1
+    let _2: (A,); // arg #2
+
+    storage_live(_0)
+    _0 = (move _1)(move _2._0)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnOnce<(A,)> for fn(A) -> B}
+impl<A, B> FnOnce<(A,)> for fn(A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    proof ImpliedClause0: (fn(A) -> B: MetaSized) = {built_in impl MetaSized for fn(A) -> B}
+    proof ImpliedClause1: ((A,): Sized) = {built_in impl Sized for (A,)}
+    proof ImpliedClause2: ((A,): Tuple) = {built_in impl Tuple for (A,)}
+    proof ImpliedClause3: (B: Sized) = TraitClause1
+    type Output = B
+    fn call_once = {impl FnOnce<(A,)> for fn(A) -> B}::call_once<A, B>[TraitClause0, TraitClause1]
+    vtable: lazy
+}
+
+// Full name: (_,)::{impl Destruct for (A,)}::drop_glue
+unsafe fn impl_Destruct_for_tuple::drop_glue<'_0, A>(_1: &'_0 mut (A,))
+where
+    Outlives0: (A: '_0),
+{
+    let mut _0: (); // return
+    let _1: &'1 mut (A,); // arg #1
+
+    storage_live(_0)
+    drop[{built_in impl Destruct for A}::drop_glue<'2>] (*_1)._0
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    _0 = ()
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::call
+fn call<F, A>(f: F, x: A)
+where
+    TraitClause0: (F: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (F: FnOnce<(A,)>),
+    TypeConstraint0: TraitClause2::Output = (),
+{
+    let mut _0: (); // return
+    let f: F; // arg #1
+    let x: A; // arg #2
+    let mut _3: F; // anonymous local
+    let mut _4: (A,); // anonymous local
+    let mut _5: A; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = move f
+    storage_live(_4)
+    storage_live(_5)
+    _5 = move x
+    _4 = (move _5,)
+    _0 = TraitClause2::call_once(move _3, move _4)
+    ↳⚡ conditional_drop[impl_Destruct_for_tuple::drop_glue<'0, A>] _4
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for A}::drop_glue<'2>] _5
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for F}::drop_glue<'4>] _3
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for A}::drop_glue<'7>] x
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for F}::drop_glue<'6>] f
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        storage_dead(f)
+        unwind_continue
+    conditional_drop[{built_in impl Destruct for A}::drop_glue<'1>] _5
+    ↳⚡ conditional_drop[{built_in impl Destruct for F}::drop_glue<'4>] _3
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for A}::drop_glue<'7>] x
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        conditional_drop[{built_in impl Destruct for F}::drop_glue<'6>] f
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        storage_dead(f)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_dead(_3)
+    conditional_drop[{built_in impl Destruct for A}::drop_glue<'3>] x
+    ↳⚡ conditional_drop[{built_in impl Destruct for F}::drop_glue<'6>] f
+        ↳⚡ storage_dead(x)
+            storage_dead(f)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        storage_dead(f)
+        unwind_continue
+    conditional_drop[{built_in impl Destruct for F}::drop_glue<'5>] f
+    ↳⚡ storage_dead(x)
+        storage_dead(f)
+        unwind_continue
+    storage_dead(x)
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::test
+pub fn test(f: fn(fn<'_0_2>(&'_0_2 u8)), x: fn<'_0_1>(&'_0_1 u8))
+{
+    let mut _0: (); // return
+    let f: fn(fn<'_0_2>(&'_0_2 u8)); // arg #1
+    let x: fn<'_0_1>(&'_0_1 u8); // arg #2
+    let mut _3: fn(fn<'_0_2>(&'_0_2 u8)); // anonymous local
+    let mut _4: fn<'_0_1>(&'_0_1 u8); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = copy f
+    storage_live(_4)
+    _4 = copy x
+    _0 = call<fn(fn<'_0_2>(&'_0_2 u8)), fn<'_0_1>(&'_0_1 u8)>[{built_in impl Sized for fn(fn<'_0_3>(&'_0_3 u8))}, {built_in impl Sized for fn<'_0_2>(&'_0_2 u8)}, {impl FnOnce<(A,)> for fn(A) -> B}<fn<'_0_2>(&'_0_2 u8), ()>[{built_in impl Sized for fn<'_0_3>(&'_0_3 u8)}, {built_in impl Sized for ()}]](move _3, move _4)
+    ↳⚡ storage_dead(x)
+        storage_dead(f)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(x)
+    storage_dead(f)
+    return
+}
+
+
+

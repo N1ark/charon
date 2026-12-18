@@ -144,7 +144,7 @@ trait Trait<Self>
     proof ImpliedClause1: (Self::Ty: Sized)
     proof ImpliedClause2: (Self::Ty: Copy)
     type Ty
-    vtable: test_crate::Trait::{vtable}<Self::Ty>
+    vtable: test_crate::Trait::{vtable}<'_, Self::Ty>[Self::ImpliedClause2]
 }
 
 // Full name: test_crate::copy_assoc_ty

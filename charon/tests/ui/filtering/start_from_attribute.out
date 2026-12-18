@@ -47,7 +47,7 @@ fn method()
 trait Trait2<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::module2::Trait2::{vtable}
+    vtable: test_crate::module2::Trait2::{vtable}<'_>
 }
 
 // Full name: test_crate::module2::{impl Trait2 for Type1}

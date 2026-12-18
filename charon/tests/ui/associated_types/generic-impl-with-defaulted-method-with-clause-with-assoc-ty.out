@@ -32,7 +32,7 @@ trait HasType<Self, Self_Type>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Type: Sized)
-    vtable: test_crate::HasType::{vtable}<Self_Type>
+    vtable: test_crate::HasType::{vtable}<'_, Self_Type>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::HasMethod

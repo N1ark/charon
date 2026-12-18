@@ -129,7 +129,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -142,7 +142,7 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::marker::Destruct
@@ -150,7 +150,7 @@ pub trait FnMut<Self, Args>
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::clone::Clone
@@ -400,7 +400,7 @@ pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
     fn ne<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)> = core::cmp::PartialEq::ne<'_0_1, '_1_1, Self, Rhs>[Self]
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::PartialOrd
@@ -416,7 +416,7 @@ pub trait PartialOrd<Self, Rhs>
     fn ge<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)> = core::cmp::PartialOrd::ge<'_0_1, '_1_1, Self, Rhs>[Self]
     fn __chaining_less<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)> = __chaining_less<'_0_1, '_1_1, Self, Rhs>[Self]
     fn __chaining_greater<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)> = __chaining_greater<'_0_1, '_1_1, Self, Rhs>[Self]
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Eq
@@ -553,7 +553,7 @@ where
     type Item
     type IntoIter
     fn into_iter;
-    vtable: core::iter::traits::collect::IntoIterator::{vtable}<Self::Item, Self::IntoIter>
+    vtable: core::iter::traits::collect::IntoIterator::{vtable}<'_, Self::Item, Self::IntoIter>[Self::ImpliedClause1, Self::ImpliedClause3, Self::ImpliedClause2]
 }
 
 // Full name: core::iter::traits::collect::Extend
@@ -581,7 +581,7 @@ pub trait DoubleEndedIterator<Self>
     fn try_rfold<'_0_1, B, F, R, TraitClause0_1: (B: Sized), TraitClause1_1: (F: Sized), TraitClause2_1: (R: Sized), TraitClause3_1: (Self: Sized), TraitClause4_1: (F: FnMut<(B, Self::ImpliedClause1::Item)>), TraitClause5_1: (F: Destruct), TraitClause6_1: (R: Try), Outlives0: (Self: '_0_1), TypeConstraint0: TraitClause4_1::ImpliedClause1::Output = R, TypeConstraint1: TraitClause6_1::Output = B> = try_rfold<'_0_1, Self, B, F, R>[Self, TraitClause0_1, TraitClause1_1, TraitClause2_1, TraitClause3_1, TraitClause4_1, TraitClause5_1, TraitClause6_1]
     fn rfold<B, F, TraitClause0_1: (B: Sized), TraitClause1_1: (F: Sized), TraitClause2_1: (Self: Sized), TraitClause3_1: (Self: Destruct), TraitClause4_1: (F: FnMut<(B, Self::ImpliedClause1::Item)>), TraitClause5_1: (F: Destruct), TypeConstraint0: TraitClause4_1::ImpliedClause1::Output = B> = rfold<Self, B, F>[Self, TraitClause0_1, TraitClause1_1, TraitClause2_1, TraitClause3_1, TraitClause4_1, TraitClause5_1]
     fn rfind<'_0_1, P, TraitClause0_1: (P: Sized), TraitClause1_1: (Self: Sized), TraitClause2_1: for<'_0_2> (P: FnMut<(&'_0_2 Self::ImpliedClause1::Item,)>), TraitClause3_1: (P: Destruct), TraitClause4_1: (Self::ImpliedClause1::Item: Destruct), Outlives0: (Self: '_0_1), TypeConstraint0: for<'_0_2> TraitClause2_1<'_>::ImpliedClause1::Output = bool> = rfind<'_0_1, Self, P>[Self, TraitClause0_1, TraitClause1_1, for<'_0_2> TraitClause2_1<'_0_2>, TraitClause3_1, TraitClause4_1]
-    vtable: core::iter::traits::double_ended::DoubleEndedIterator::{vtable}<Self::ImpliedClause1::Item>
+    vtable: core::iter::traits::double_ended::DoubleEndedIterator::{vtable}<'_, Self::ImpliedClause1::Item>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: core::iter::traits::exact_size::ExactSizeIterator
@@ -591,7 +591,7 @@ pub trait ExactSizeIterator<Self>
     proof ImpliedClause1: (Self: Iterator)
     fn len<'_0_1, Outlives0: (Self: '_0_1)> = len<'_0_1, Self>[Self]
     fn is_empty<'_0_1, Outlives0: (Self: '_0_1)> = is_empty<'_0_1, Self>[Self]
-    vtable: core::iter::traits::exact_size::ExactSizeIterator::{vtable}<Self::ImpliedClause1::Item>
+    vtable: core::iter::traits::exact_size::ExactSizeIterator::{vtable}<'_, Self::ImpliedClause1::Item>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: core::iter::traits::iterator::Iterator
@@ -680,7 +680,7 @@ pub trait Iterator<Self>
     fn is_sorted_by<F, TraitClause0_1: (F: Sized), TraitClause1_1: (Self: Sized), TraitClause2_1: (Self: Destruct), TraitClause3_1: (Self::Item: Destruct), TraitClause4_1: for<'_0_2, '_1_2> (F: FnMut<(&'_0_2 Self::Item, &'_1_2 Self::Item)>), TraitClause5_1: (F: Destruct), TypeConstraint0: for<'_0_2, '_1_2> TraitClause4_1<'_, '_>::ImpliedClause1::Output = bool> = core::iter::traits::iterator::Iterator::is_sorted_by<Self, F>[Self, TraitClause0_1, TraitClause1_1, TraitClause2_1, TraitClause3_1, for<'_0_2, '_1_2> TraitClause4_1<'_0_2, '_1_2>, TraitClause5_1]
     fn is_sorted_by_key<F, K, TraitClause0_1: (F: Sized), TraitClause1_1: (K: Sized), TraitClause2_1: (Self: Sized), TraitClause3_1: (F: FnMut<(Self::Item,)>), TraitClause4_1: (K: PartialOrd<K>), TypeConstraint0: TraitClause3_1::ImpliedClause1::Output = K> = core::iter::traits::iterator::Iterator::is_sorted_by_key<Self, F, K>[Self, TraitClause0_1, TraitClause1_1, TraitClause2_1, TraitClause3_1, TraitClause4_1]
     fn __iterator_get_unchecked<'_0_1, TraitClause0_1: (Self: TrustedRandomAccessNoCoerce), Outlives0: (Self: '_0_1)> = core::iter::traits::iterator::Iterator::__iterator_get_unchecked<'_0_1, Self>[Self, TraitClause0_1]
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: core::array::iter::{impl Iterator for IntoIter<T, N>[TraitClause0]}::__iterator_get_unchecked

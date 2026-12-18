@@ -25,7 +25,7 @@ impl "impl_Clone_for_usize" Clone for usize {
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Ordering
@@ -51,7 +51,7 @@ pub trait PartialOrd<Self, Rhs>
 {
     proof ImpliedClause0: (Self: PartialEq<Rhs>)
     fn partial_cmp<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::impls::{impl PartialEq<usize> for usize}::eq
@@ -139,7 +139,7 @@ pub struct Range<Idx> {
 pub trait Iterator<Self, Self_Item>
 {
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self_Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self_Item>
 }
 
 // Full name: core::iter::range::{impl Iterator<A> for Range<A>}::next

@@ -48,7 +48,7 @@ impl "impl_Clone_for_u32" Clone for u32 {
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Eq
@@ -86,7 +86,7 @@ pub trait PartialOrd<Self, Rhs>
 {
     proof ImpliedClause0: (Self: PartialEq<Rhs>)
     fn partial_cmp<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Ord
@@ -146,7 +146,7 @@ pub trait Hasher<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn finish<'_0_1, Outlives0: (Self: '_0_1)>;
     fn write<'_0_1, '_1_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::hash::Hasher::{vtable}
+    vtable: core::hash::Hasher::{vtable}<'_>
 }
 
 // Full name: core::hash::Hash

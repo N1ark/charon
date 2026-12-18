@@ -38,6 +38,14 @@ vtable impl_Destruct_for_u32::{vtable}::<u32>: core::marker::Destruct::{vtable} 
 #[lang_item(DynMetadata)]
 pub opaque type DynMetadata::<(dyn Trait)>
 
+struct test_crate::Trait::{vtable} {
+    size: usize,
+    align: usize,
+    drop: *const (),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    root: &'static core::marker::Destruct::{vtable},
+}
+
 // Full name: test_crate::metadata::<u32>
 pub fn metadata::<u32>(ptr: *const u32)
 {
@@ -68,14 +76,6 @@ pub fn metadata::<[u32]>(ptr: *const [u32]) -> usize
     storage_dead(_2)
     storage_dead(ptr)
     return
-}
-
-struct test_crate::Trait::{vtable} {
-    size: usize,
-    align: usize,
-    drop: *const (),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Trait

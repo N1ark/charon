@@ -12,7 +12,7 @@ trait Trait<'a, Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn method<'b, Outlives0: (Self: 'b)>;
-    vtable: test_crate::Trait::{vtable}<'a>
+    vtable: test_crate::Trait::{vtable}<'_, '_>
 }
 
 // Full name: test_crate::{impl Trait<'a> for &'a ()}::method

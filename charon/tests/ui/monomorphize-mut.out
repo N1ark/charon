@@ -156,7 +156,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::marker::Destruct::<&_ mut _>
@@ -164,7 +164,7 @@ pub trait Destruct<Self>
 pub trait Destruct::<&_ mut _><'_0, T0>
 {
     fn drop_glue<'_0_1, Outlives0: (&'_0 mut T0: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::option::Option::<&_ mut _>
@@ -185,7 +185,7 @@ where
     TraitClause0: (T0: Sized::<&_ mut _><'_0>),
 {
     fn drop_glue<'_0_1, Outlives0: (Option::<&_ mut _><'_0, T0>[TraitClause0]: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::option::Option::<Option::<&_ mut _><_, _>[TraitClause1]>
@@ -208,7 +208,7 @@ where
     TraitClause1: (T0: Sized::<&_ mut _><'_0>),
 {
     fn drop_glue<'_0_1, Outlives0: (Option::<Option::<&_ mut _><_, _>[TraitClause1]><'_0, T0>[TraitClause0, TraitClause1]: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::slice::iter::IterMut
@@ -227,7 +227,7 @@ where
     Outlives1: (T0: '_0),
 {
     fn drop_glue<'_0_1, Outlives0: (IterMut<'_0, T0>[TraitClause0]: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::marker::Tuple
@@ -250,7 +250,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::option::Option

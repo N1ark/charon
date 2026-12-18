@@ -12,7 +12,7 @@ struct () {}
 trait HasAssoc<Self>
 {
     type Assoc
-    vtable: {vtable}<Self::Assoc>
+    vtable: {vtable}<'_, Self::Assoc>
 }
 
 // Full name: test_crate::Trait

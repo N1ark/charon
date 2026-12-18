@@ -244,11 +244,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         assert_eq!(self.binding_levels.len(), 1);
         self.innermost_binder()
     }
-    /// Get the only binding level. Panics if there are other binding levels.
-    pub(crate) fn the_only_binder_mut(&mut self) -> &mut BindingLevel<'tcx> {
-        assert_eq!(self.binding_levels.len(), 1);
-        self.innermost_binder_mut()
-    }
 
     pub(crate) fn outermost_binder(&self) -> &BindingLevel<'tcx> {
         self.binding_levels.outermost()
@@ -765,7 +760,8 @@ impl LifetimeMutabilityComputer {
     ) -> Option<&HashSet<u32>> {
         if !matches!(
             item.kind,
-            front::DefKind::Adt(_) | front::DefKind::Ty(front::TyDefKind::FnPtr)
+            front::DefKind::Adt(_)
+                | front::DefKind::Ty(front::TyDefKind::FnPtr | front::TyDefKind::Dyn)
         ) {
             return None;
         }
@@ -822,7 +818,10 @@ impl LifetimeMutabilityComputer {
             };
 
             let tcx = s.base().tcx;
-            if matches!(item.as_synthetic(s), Some(front::SyntheticItem::FnPtr(_))) {
+            if matches!(
+                item.as_synthetic(s),
+                Some(front::SyntheticItem::FnPtr(_) | front::SyntheticItem::Dyn(_))
+            ) {
                 item.type_of(s)
                     .instantiate_identity()
                     .skip_normalization()

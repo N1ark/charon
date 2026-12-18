@@ -405,7 +405,7 @@ trait WithItem<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     proof ImpliedClause2: (Self::Item: Copy)
     type Item
-    vtable: test_crate::WithItem::{vtable}<Self::Item>
+    vtable: test_crate::WithItem::{vtable}<'_, Self::Item>[Self::ImpliedClause2]
 }
 
 // Full name: test_crate::{impl WithItem for ()}
@@ -538,7 +538,7 @@ trait WithLifetimeItem<'a, Self>
     proof ImpliedClause1: (Self::Item: Sized)
     proof ImpliedClause2: (Self::Item: Copy)
     type Item
-    vtable: test_crate::WithLifetimeItem::{vtable}<'a, Self::Item>
+    vtable: test_crate::WithLifetimeItem::{vtable}<'_, '_, Self::Item>[Self::ImpliedClause2]
 }
 
 struct test_crate::lifetime_assoc_closure::{closure}<'a, '_1, '_2, T>

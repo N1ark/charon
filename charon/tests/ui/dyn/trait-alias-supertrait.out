@@ -1,29 +1,38 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 struct () {}
+
+struct test_crate::Base::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Base + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
 
 // Full name: test_crate::Base
 trait Base<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Base::{vtable}
+    vtable: test_crate::Base::{vtable}<'_>
 }
 
-struct test_crate::Base::{vtable} {
+struct test_crate::Alias::{vtable}<'dyn0> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Base)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Base::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Alias
@@ -31,16 +40,16 @@ trait Alias<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Base)
-    vtable: test_crate::Alias::{vtable}
+    vtable: test_crate::Alias::{vtable}<'_>
 }
 
-struct test_crate::Alias::{vtable} {
+struct test_crate::Sub::{vtable}<'dyn0> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Base::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Alias::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Sub
@@ -48,16 +57,20 @@ trait Sub<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Alias)
-    vtable: test_crate::Sub::{vtable}
+    vtable: test_crate::Sub::{vtable}<'_>
 }
 
-struct test_crate::Sub::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Alias::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+// Full name: {impl Base for (dyn Sub + 'dyn0)}
+impl<'dyn0> Base for (dyn Sub + 'dyn0) {
+    proof ImpliedClause0: ((dyn Sub + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Sub + 'dyn0)}
+    vtable: lazy
+}
+
+// Full name: {impl Alias for (dyn Sub + 'dyn0)}
+impl<'dyn0> Alias for (dyn Sub + 'dyn0) {
+    proof ImpliedClause0: ((dyn Sub + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Sub + 'dyn0)}
+    proof ImpliedClause1: ((dyn Sub + 'dyn0): Base) = {impl Base for (dyn Sub + 'dyn0)}<'dyn0>
+    vtable: lazy
 }
 
 // Full name: test_crate::needs_alias
@@ -80,15 +93,15 @@ where
 fn test<'_0>(x: &'_0 (dyn Sub + '_0))
 {
     let mut _0: (); // return
-    let x: &'3 (dyn Sub + '4); // arg #1
+    let x: &'5 (dyn Sub + '6); // arg #1
     let _2: (); // anonymous local
-    let mut _3: &'5 (dyn Sub + '6); // anonymous local
+    let mut _3: &'8 (dyn Sub + '9); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _2 = needs_alias<'30, (dyn Sub + '16)>[{built_in impl MetaSized for (dyn Sub + '18)}, Sub<(dyn Sub + '19)>::ImpliedClause1](move _3)
+    _2 = needs_alias<'55, (dyn Sub + '29)>[{built_in impl MetaSized for (dyn Sub + '33)}, {impl Alias for (dyn Sub + 'dyn0)}<'35>](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

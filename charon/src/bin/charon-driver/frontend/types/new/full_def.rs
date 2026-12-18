@@ -161,7 +161,7 @@ impl<'tcx> FullDef<'tcx> {
                             SyntheticItem::Slice => AdtKind::Slice,
                             SyntheticItem::Tuple(..) => AdtKind::Tuple,
                             SyntheticItem::Str => AdtKind::Str,
-                            SyntheticItem::FnPtr(_) => unreachable!(),
+                            SyntheticItem::FnPtr(_) | SyntheticItem::Dyn(_) => unreachable!(),
                         };
                         kind = FullDefKind::Adt(Adt {
                             rustc_self_ty: Some(inst_binder(
@@ -200,6 +200,29 @@ impl<'tcx> FullDef<'tcx> {
                                 ..param_env
                             },
                             sig: frontend_sig,
+                        });
+                    }
+                    SyntheticItem::Dyn(_) => {
+                        let self_ty = inst_binder(tcx, s.typing_env(), args, def_id.type_of(s));
+                        let ty::Dynamic(preds, _) = self_ty.kind() else {
+                            unreachable!()
+                        };
+                        // The bound regions of the principal trait are late-bound params of the
+                        // impls for this `dyn` type:
+                        // e.g. `impl<'r> Fn<(&'r A,)> for dyn for<'a> Fn(&'a A)`.
+                        let late_bound = preds.principal().map(|principal| LateBinder {
+                            binder: Binder {
+                                value: (),
+                                bound_vars: principal.bound_vars().sinto(s),
+                            },
+                            def_id: item.late_bound_scope(s).sinto(s),
+                        });
+                        kind = FullDefKind::Dyn(DynDef {
+                            rustc_self_ty: self_ty,
+                            param_env: ParamEnv {
+                                late_bound,
+                                ..param_env
+                            },
                         });
                     }
                 }
@@ -462,6 +485,31 @@ impl<'tcx> FullDef<'tcx> {
                             items: OnceCell::new(),
                         })
                     }
+                    DerivedItemKind::DynImpl(index) => {
+                        // A `dyn` type implements its principal trait and its supertraits.
+                        let self_ty = base_def.type_of(s).unwrap();
+                        let param_env = base_def.param_env().unwrap();
+                        let late_bound = param_env.late_bound.as_ref().unwrap();
+                        let late_bound_scope = late_bound.def_id.real_rust_def_id();
+                        let mut supertraits =
+                            dyn_supertraits(tcx, s.typing_env(), self_ty, late_bound_scope);
+                        let trait_ref = supertraits.nth(*index).expect(
+                            "a `dyn` impl is for the principal trait or one of its supertraits",
+                        );
+                        let implied_trait_proofs =
+                            solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
+                        FullDefKind::TraitImpl(TraitImpl {
+                            this: this.clone(),
+                            param_env: param_env.clone(),
+                            trait_pred: TraitPredicate {
+                                trait_ref: trait_ref.sinto(s),
+                                is_positive: true,
+                            },
+                            rustc_trait_ref: trait_ref,
+                            implied_trait_proofs,
+                            items: OnceCell::new(),
+                        })
+                    }
                     DerivedItemKind::DropGlueMethodDef => {
                         // Rustc's `Destruct` has no methods; we give it `unsafe fn drop_glue(&mut self)`.
                         let parent = base_def.this();
@@ -576,10 +624,8 @@ impl<'tcx> FullDef<'tcx> {
                     }
                     DerivedItemKind::VTableImpl => {
                         let timpl = base_def.kind().as_trait_impl().unwrap();
-                        let item = timpl
-                            .trait_pred()
-                            .trait_ref
-                            .make_derived(s, DerivedItemKind::VTableDef);
+                        let item = ItemRef::translate_vtable_def(s, timpl.rustc_trait_ref)
+                            .expect("a vtable instance is for a dyn-compatible trait");
                         FullDefKind::Static(Static {
                             def_id: def_id.clone(),
                             param_env: timpl.param_env().clone(),
@@ -789,6 +835,7 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::AssocTy(d) => Some(d.param_env()),
             FullDefKind::Fn(d) => Some(d.param_env()),
             FullDefKind::FnPtr(d) => Some(d.param_env()),
+            FullDefKind::Dyn(d) => Some(&d.param_env),
             FullDefKind::Closure(d) => Some(d.param_env()),
             FullDefKind::Coroutine(d) => Some(d.param_env()),
             FullDefKind::Const(d) => Some(d.param_env()),
@@ -932,6 +979,9 @@ pub enum FullDefKind<'tcx> {
     /// item `for<'a> fn(&'a A) -> Adt<'a, B>` with `A=B=u32`. Note how the item can therefore
     /// have trait clauses if some Adt does.
     FnPtr(FnPointer<'tcx>),
+    /// Synthetic item representing a particular shape of `dyn Trait` types. We reuse the same
+    /// mechanism as `FnPtr`, see above.
+    Dyn(DynDef<'tcx>),
     /// A closure or coroutine-closure.
     Closure(Closure<'tcx>),
     /// A coroutine, i.e. the state machine behind a `#[coroutine]` closure, an `async` block or a
@@ -1041,7 +1091,7 @@ where
                 def_id: frontend_def_id.clone(),
                 name,
                 param_env,
-                implied_predicates: get_implied_predicates(s, args),
+                implied_predicates: get_implied_predicates(s, frontend_def_id, args),
                 container: AssocItemContainer::sfrom_instantiated(s, &assoc_item, args),
                 kind: AssocTyKind::Normal { args },
             })
@@ -1051,7 +1101,7 @@ where
             def_id: frontend_def_id.clone(),
             args,
             param_env,
-            implied_predicates: get_implied_predicates(s, args),
+            implied_predicates: get_implied_predicates(s, frontend_def_id, args),
             items: OnceCell::new(),
         }),
         DefKind::InherentImpl => FullDefKind::InherentImpl(InherentImpl {
@@ -1189,7 +1239,7 @@ where
         DefKind::Adt(
             AdtKind::Array | AdtKind::Slice | AdtKind::Tuple | AdtKind::Str | AdtKind::VTable,
         )
-        | DefKind::Ty(TyDefKind::FnPtr) => {
+        | DefKind::Ty(TyDefKind::FnPtr | TyDefKind::Dyn) => {
             unreachable!("synthetic definitions are translated separately")
         }
     }
@@ -1859,10 +1909,13 @@ impl<'tcx> Fn<'tcx> {
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
     }
+    pub fn rustc_sig(&self) -> ty::PolyFnSig<'tcx> {
+        self.rustc_sig
+    }
 
     /// The signature of this method declaration as stored in a vtable, i.e. with its `Self` type
     /// replaced by the given `dyn Trait<..>` type.
-    fn vtable_sig_with_dyn_self(
+    pub fn vtable_sig_with_dyn_self(
         &self,
         s: &impl UnderOwnerState<'tcx>,
         dyn_self: ty::Ty<'tcx>,
@@ -1899,24 +1952,37 @@ impl<'tcx> Fn<'tcx> {
         }
     }
 
+    /// Whether this is a method of a dyn-compatible trait that is stored in its vtable.
+    pub fn is_vtable_safe(&self, s: &impl BaseState<'tcx>) -> bool {
+        let tcx = s.base().tcx;
+        let Some(assoc) = self.as_associated_item() else {
+            return false;
+        };
+        let Some(trait_ref) = assoc.trait_ref(s) else {
+            return false;
+        };
+        let Some(method_decl_id) = assoc.implemented_trait_item_id() else {
+            return false;
+        };
+        let trait_id = trait_ref.def_id.real_rust_def_id();
+        let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
+        tcx.is_dyn_compatible(trait_id)
+            && rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item)
+    }
+
     /// The vtable signature of the method, along with the state of its container.
     fn gen_vtable_sig(
         &self,
         s: &impl UnderOwnerState<'tcx>,
     ) -> Option<(StateWithOwner<'tcx>, ty::PolyFnSig<'tcx>)> {
         let tcx = s.base().tcx;
+        if !self.is_vtable_safe(s) {
+            return None;
+        }
         let assoc = self.as_associated_item()?;
         let trait_ref = assoc.trait_ref(s)?;
         let method_decl_id = assoc.implemented_trait_item_id()?;
         let trait_id = trait_ref.def_id.real_rust_def_id();
-        if !tcx.is_dyn_compatible(trait_id) {
-            return None;
-        }
-
-        let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
-        if !rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item) {
-            return None;
-        }
 
         // Move into the context of the container (trait decl or impl) instead of the method.
         let parent = self.param_env.parent.as_ref()?;
@@ -1932,14 +1998,6 @@ impl<'tcx> Fn<'tcx> {
         Some((s, sig))
     }
 
-    /// The function signature when this method is used in a vtable. `None` if this function is not
-    /// a method or is not vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait
-    /// method declaration's signature with `Self` replaced by `dyn Trait` and associated types
-    /// normalized.
-    pub fn vtable_sig(&self, s: &impl UnderOwnerState<'tcx>) -> Option<PolyFnSig<'tcx>> {
-        let (s, sig) = self.gen_vtable_sig(s)?;
-        Some(sig.sinto(&s))
-    }
     /// For a vtable-safe method, the fields to follow from its vtable receiver to the built-in
     /// pointer that carries the vtable.
     pub fn vtable_receiver_path(&self, s: &impl UnderOwnerState<'tcx>) -> Vec<FieldIdx> {
@@ -2026,6 +2084,13 @@ impl<'tcx> FnPointer<'tcx> {
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct DynDef<'tcx> {
+    /// The `dyn Trait` type, with the item's generics.
+    pub rustc_self_ty: ty::Ty<'tcx>,
+    pub param_env: ParamEnv<'tcx>,
 }
 
 /// A closure or coroutine-closure.
@@ -2385,15 +2450,17 @@ fn get_param_env<'tcx, S: UnderOwnerState<'tcx>>(
     }
 }
 
-fn get_implied_predicates<'tcx, S: UnderOwnerState<'tcx>>(
+/// The implied predicates of `def_id`, instantiated with `args` if provided. `args` must be valid
+/// in the context of `s`.
+pub fn get_implied_predicates<'tcx, S: UnderOwnerState<'tcx>>(
     s: &S,
+    def_id: &DefId,
     args: Option<ty::GenericArgs<'tcx>>,
 ) -> GenericPredicates<'tcx> {
     let tcx = s.base().tcx;
-    let owner = s.owner();
     let typing_env = s.typing_env();
     let mut implied_predicates =
-        ItemPredicates::implied(s.base().elab_ctx, &s.base_state(), owner.clone());
+        ItemPredicates::implied(s.base().elab_ctx, &s.base_state(), def_id.clone());
     if args.is_some() {
         for pred in implied_predicates.iter_mut() {
             pred.clause = substitute(tcx, typing_env, args, pred.clause);

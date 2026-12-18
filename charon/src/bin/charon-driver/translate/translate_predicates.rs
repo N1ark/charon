@@ -347,30 +347,26 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     ),
                 }
             }
-            TraitProofKind::Dyn(proof) => {
-                // Translate the proof in the context of the clauses bound by the dyn type.
-                let bound_proof = self.translate_dyn_binder(span, proof, |ctx, _, proof| {
-                    ctx.translate_trait_proof(span, proof)
-                })?;
-
-                // Instantiate the fake type with the actual `dyn Trait` and a `TraitRefKind::Dyn`
-                // for each base clause. That way, `TraitRefKind::Dyn` is only used for clauses
-                // directly in the `dyn Trait1 + Trait2` type.
-                let args = {
-                    let dyn_ty = trait_decl_ref.clone().erase().generics.types[0].clone();
-                    assert!(dyn_ty.is_dyn_trait());
-                    let mut args = GenericArgs::new_types([dyn_ty].into());
-                    args.trait_refs = bound_proof
-                        .params
-                        .trait_clauses
-                        .clone()
-                        .substitute(&args)
-                        .map(|clause| PolyTraitRef::new(TraitRefKind::Dyn, clause.trait_));
-                    args
-                };
-                let trait_ref = bound_proof.apply(&args).erase();
-                assert_eq!(trait_ref.trait_id(), trait_decl_ref.skip_binder.id);
-                trait_ref.kind.clone()
+            TraitProofKind::Dyn(_) => {
+                // The frontend turns the proofs of non-auto traits into our generated `dyn`
+                // impls. Auto traits are implemented like for other types.
+                let tref = impl_source.pred.frontend_skip_binder_ref();
+                if !self.tcx.trait_is_auto(tref.def_id.real_rust_def_id()) {
+                    raise_error!(
+                        self,
+                        span,
+                        "could not find the impl for a `dyn` trait proof"
+                    )
+                }
+                let s = self.frontend_state_with_id();
+                let proofs =
+                    front::solve_item_implied_traits(s, tref.def_id.clone(), tref.rustc_args(s));
+                TraitRefKind::BuiltinOrAuto {
+                    builtin_data: BuiltinImplData::Auto,
+                    parent_trait_refs: self.translate_trait_proofs(span, &proofs)?,
+                    types: Default::default(),
+                    vtable: None,
+                }
             }
             TraitProofKind::Builtin {
                 trait_data,

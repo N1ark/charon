@@ -1,13 +1,8 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
-
-// Full name: core::marker::MetaSized
-#[fundamental]
-#[lang_item(MetaSized)]
-pub trait MetaSized<Self>
-
 struct () {}
+
+opaque type core::marker::MetaSized::{vtable}
 
 opaque type core::marker::Destruct::{vtable}
 
@@ -19,6 +14,11 @@ struct core::future::future::Future::{vtable} {
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     root: &'static core::marker::Destruct::{vtable},
 }
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
 // Full name: core::future::future::Future
 #[lang_item(Future)]
@@ -37,6 +37,7 @@ vtable impl_MetaSized_for_async::{vtable}::<{async}>: core::marker::MetaSized::{
 
 // Full name: core::panicking::panic_const::panic_const_async_fn_resumed
 #[track_caller]
+#[cold]
 #[lang_item(PanicAsyncFnResumed)]
 pub fn panic_const_async_fn_resumed() -> !
 = <opaque>

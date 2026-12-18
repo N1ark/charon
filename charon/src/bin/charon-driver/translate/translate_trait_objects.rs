@@ -2,10 +2,9 @@ use itertools::Itertools;
 use rustc_attr_ir::LangItem;
 use rustc_middle::ty;
 use rustc_span::kw;
-use std::mem;
 
 use super::{translate_ctx::*, translate_generics::BindingLevel};
-use crate::frontend as front;
+use crate::frontend::{self as front, SInto, UnderOwnerState};
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::Pretty;
 use charon_lib::ullbc_ast::*;
@@ -17,62 +16,6 @@ enum VtableMethodValue {
     Const(FnPtr),
     /// The type of the shim function pointer and shim function pointer.
     Cast(Ty, FnPtr),
-}
-
-/// Takes a `T` valid in the context of a trait ref and transforms it into a `T` valid in the
-/// context of its vtable definition, i.e. no longer mentions the `Self` type or `Self` clause. If
-/// `new_self` is `Some`, we replace any mention of the `Self` type with it; otherwise we panic if
-/// `Self` is mentioned.
-/// If `for_method` is true, we're handling a value coming from an associated function, which takes
-/// the `Self` clause as its first clause parameter. Otherwise we're in trait scope, where the
-/// `Self` clause is represented with `TraitRefKind::SelfId`.
-fn dynify<T: TyVisitable>(mut x: T, new_self: Option<Ty>, for_method: bool) -> T {
-    struct ReplaceSelfVisitor {
-        new_self: Option<Ty>,
-        for_method: bool,
-    }
-    impl VarsVisitor for ReplaceSelfVisitor {
-        fn visit_type_var(&mut self, v: TypeDbVar) -> Option<Ty> {
-            if let DeBruijnVar::Bound(DeBruijnId::ZERO, type_id) = v {
-                // Replace type 0 and decrement the others.
-                Some(if let Some(new_id) = type_id.index().checked_sub(1) {
-                    TyKind::TypeVar(DeBruijnVar::Bound(DeBruijnId::ZERO, TypeVarId::new(new_id)))
-                        .into_ty()
-                } else {
-                    self.new_self.clone().expect(
-                        "Found unexpected `Self`
-                        type when constructing vtable",
-                    )
-                })
-            } else {
-                None
-            }
-        }
-
-        fn visit_clause_var(&mut self, v: ClauseDbVar) -> Option<ClauseReplacement> {
-            if let DeBruijnVar::Bound(DeBruijnId::ZERO, clause_id) = v {
-                if self.for_method && clause_id == TraitClauseId::ZERO {
-                    // That's the `Self` clause.
-                    Some(ClauseReplacement::Proof(RegionBinder::empty(
-                        TraitRefKind::Dyn,
-                    )))
-                } else {
-                    panic!("Found unexpected clause var when constructing vtable: {v}")
-                }
-            } else {
-                None
-            }
-        }
-
-        fn visit_self_clause(&mut self) -> Option<TraitRefKind> {
-            Some(TraitRefKind::Dyn)
-        }
-    }
-    x.visit_vars(&mut ReplaceSelfVisitor {
-        new_self,
-        for_method,
-    });
-    x
 }
 
 /// Translate the `dyn Trait` type.
@@ -172,21 +115,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 /// Vtable field info used for translation (same deal as `charon_lib::VTableField` but with
 /// different data).
 #[derive(Debug)]
-pub enum TrVTableField<'tcx> {
+pub enum TrVTableField {
     Size,
     Align,
     Drop,
-    Method(
-        TraitMethodId,
-        front::Binder<front::TyFnSig<'tcx>>,
-        MetadataPath,
-    ),
-    SuperTrait(TraitClauseId, front::Clause<'tcx>),
+    /// The method, its declaration, and the path to the pointer that carries the vtable in its
+    /// receiver.
+    Method(TraitMethodId, front::DefId, MetadataPath),
+    SuperTrait(TraitClauseId),
     Root,
 }
 
-pub struct VTableData<'tcx> {
-    pub fields: IndexVec<FieldId, TrVTableField<'tcx>>,
+pub struct VTableData {
+    pub fields: IndexVec<FieldId, TrVTableField>,
     pub supertrait_map: IndexVec<TraitClauseId, Option<FieldId>>,
 }
 
@@ -253,24 +194,24 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         if !self.trait_is_dyn_compatible(&tref.def_id) {
             return Ok(None);
         }
+        let s = self.frontend_state_with_id();
+        let rustc_tref = ty::TraitRef::new_from_args(
+            self.tcx,
+            tref.def_id.real_rust_def_id(),
+            tref.rustc_args(s),
+        );
         // Auto traits use the root vtable, i.e. the vtable of `Destruct`.
-        let tref = if tref.def_id.is_auto_trait(self.tcx) {
-            let self_ty = tref.rustc_args(self.frontend_state()).type_at(0);
-            self.catch_sinto(span, &front::destruct_tref(self.tcx, self_ty))?
+        let rustc_tref = if tref.def_id.is_auto_trait(self.tcx) {
+            front::destruct_tref(self.tcx, rustc_tref.self_ty())
         } else {
-            tref.clone()
+            rustc_tref
         };
+        let vtable_def = front::ItemRef::translate_vtable_def(s, rustc_tref)
+            .expect("a dyn-compatible trait has a vtable");
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
         // `dyn Trait`.
-        let vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
-            span,
-            &tref.make_derived(
-                self.frontend_state_with_id(),
-                front::DerivedItemKind::VTableDef,
-            ),
-            enqueue,
-        )?;
+        let vtable_ref = self.translate_type_decl_ref_maybe_enqueue(span, &vtable_def, enqueue)?;
         Ok(Some(vtable_ref))
     }
 
@@ -279,7 +220,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         poly_trait_def: &front::FullDef<'tcx>,
         trait_id: TraitDeclId,
         implied_predicates: &front::GenericPredicates<'tcx>,
-    ) -> Result<VTableData<'tcx>, Error> {
+    ) -> Result<VTableData, Error> {
         let mut supertrait_map: IndexVec<TraitClauseId, _> =
             (0..implied_predicates.predicates.len())
                 .map(|_| None)
@@ -309,11 +250,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let poly_item_def = self.poly_frontend_def(item_def_id)?;
                 let item_state = poly_item_def.owner_state(self.frontend_state());
                 if let front::FullDefKind::Fn(f) = poly_item_def.kind()
-                    && let Some(sig) = f.vtable_sig(&item_state)
+                    && f.is_vtable_safe(self.frontend_state())
                 {
                     let id = self.translate_trait_method_id_no_enqueue(trait_id, item_def_id)?;
                     let path = self.translate_metadata_path(&f.vtable_receiver_path(&item_state));
-                    fields.push(TrVTableField::Method(id, sig, path));
+                    fields.push(TrVTableField::Method(id, item_def_id.clone(), path));
                 }
             }
         }
@@ -335,7 +276,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 && !def_id.is_auto_trait(self.tcx)
             {
                 supertrait_map[trait_clause_id] = Some(fields.next_idx());
-                fields.push(TrVTableField::SuperTrait(trait_clause_id, clause.clone()));
+                fields.push(TrVTableField::SuperTrait(trait_clause_id));
             }
         }
 
@@ -347,13 +288,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         })
     }
 
+    /// The fields of the vtable struct of the principal trait of `dyn_self`. `implied_predicates`
+    /// are those of the trait, with `Self` replaced by `dyn_self`.
     fn gen_vtable_struct_fields(
         &mut self,
         span: Span,
-        self_trait_ref: &TraitRef,
-        self_ty: ty::Ty<'tcx>,
-        vtable_data: &VTableData<'tcx>,
+        trait_id: TraitDeclId,
+        dyn_self: ty::Ty<'tcx>,
+        implied_predicates: &front::GenericPredicates<'tcx>,
+        vtable_data: &VTableData,
     ) -> Result<IndexVec<FieldId, Field>, Error> {
+        // In mono mode, the drop and method shims are opaque function pointers.
+        let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
         let mut fields = IndexVec::new();
         let mut supertrait_counter = 0..;
         for field in &vtable_data.fields {
@@ -361,33 +307,37 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Size => ("size".into(), Ty::mk_usize()),
                 TrVTableField::Align => ("align".into(), Ty::mk_usize()),
                 TrVTableField::Drop => {
-                    // In Mono mode, drop shims are opaque function pointers.
                     if self.monomorphize() {
-                        let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
-                        ("drop".into(), erased_ptr_ty)
+                        ("drop".into(), erased_ptr_ty.clone())
                     } else {
-                        let self_ty =
-                            TyKind::TypeVar(DeBruijnVar::new_at_zero(TypeVarId::ZERO)).into_ty();
-                        let drop_ty = Ty::new(TyKind::FnPtr(self.drop_glue_fn_ptr_sig(self_ty)));
+                        let dyn_self = self.translate_rustc_ty(span, &dyn_self)?;
+                        let drop_ty = Ty::new(TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)));
                         ("drop".into(), drop_ty)
                     }
                 }
-                TrVTableField::Method(item_id, sig, _) => {
-                    let item_name = self
-                        .translated
-                        .assoc_item_name(self_trait_ref.trait_id(), *item_id);
+                TrVTableField::Method(item_id, decl_id, ..) => {
+                    let item_name = self.translated.assoc_item_name(trait_id, *item_id);
                     let field_name = format!("method_{}", item_name.0);
-                    // In Mono mode, method shims are opaque function pointers.
                     if self.monomorphize() {
-                        let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
-                        (field_name, erased_ptr_ty)
+                        (field_name, erased_ptr_ty.clone())
                     } else {
-                        let sig = self.translate_poly_fun_sig(span, sig)?;
-                        let ty = TyKind::FnPtr(sig).into_ty();
+                        let decl_def = self.poly_frontend_def(decl_id)?;
+                        let sig = decl_def
+                            .kind()
+                            .as_fn()
+                            .unwrap()
+                            .vtable_sig_with_dyn_self(self.frontend_state_with_id(), dyn_self);
+                        let ty =
+                            self.translate_rustc_ty(span, &ty::Ty::new_fn_ptr(self.tcx, sig))?;
                         (field_name, ty)
                     }
                 }
-                TrVTableField::SuperTrait(_, clause) => {
+                TrVTableField::SuperTrait(clause_id) => {
+                    let clause = &implied_predicates
+                        .iter_trait_clauses()
+                        .nth(clause_id.index())
+                        .unwrap()
+                        .clause;
                     let vtbl_struct =
                         self.translate_region_binder(span, &clause.kind, |ctx, kind| {
                             let front::ClauseKind::Trait(pred) = kind else {
@@ -405,7 +355,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     (name, ty)
                 }
                 TrVTableField::Root => {
-                    let tref = self.catch_sinto(span, &front::destruct_tref(self.tcx, self_ty))?;
+                    let tref = self.catch_sinto(span, &front::destruct_tref(self.tcx, dyn_self))?;
                     let vtbl_struct = self.translate_vtable_struct_ref(span, &tref)?;
                     let ty = Ty::new(TyKind::Ref(
                         Region::Static,
@@ -426,12 +376,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(fields)
     }
 
-    /// Construct the type of the vtable for this trait.
+    /// Construct the type of the vtable for the principal trait of a `dyn Trait<..>` type. The
+    /// vtable struct has the generics of that `dyn` type, i.e. the generics of the trait (minus
+    /// `Self`) and one parameter for each associated type of the trait and its parents.
     ///
-    /// It's a struct that has for generics the generics of the trait + one parameter for each
-    /// associated type of the trait and its parents.
-    ///
-    /// struct TraitVTable<TraitArgs.., AssocTys..> {
+    /// struct TraitVTable<'dyn0, TraitArgs.., AssocTys..> {
     ///   size: usize,
     ///   align: usize,
     ///   drop: fn(*mut dyn Trait<...>),
@@ -445,50 +394,52 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         type_id: TypeDeclId,
         item_meta: ItemMeta,
-        trait_def: &front::FullDef<'tcx>,
+        dyn_def: &front::FullDef<'tcx>,
     ) -> Result<TypeDecl, Error> {
-        let mono = self.monomorphize();
+        let tcx = self.tcx;
         let span = item_meta.span;
-        if !self.trait_is_dyn_compatible(trait_def.def_id()) {
-            raise_error!(
-                self,
-                span,
-                "Trying to compute the vtable type \
-                for a non-dyn-compatible trait"
-            );
-        }
-
-        let t = trait_def.kind().as_trait().unwrap();
-        let implied_predicates = t.implied_predicates();
-        let Some(dyn_self) = t.dyn_self(self.frontend_state()) else {
-            panic!("Trying to generate a vtable for a non-dyn-compatible trait")
+        let front::FullDefKind::Dyn(dyn_def) = dyn_def.kind() else {
+            unreachable!("a vtable struct is derived from a `dyn` type")
         };
-
-        let self_predicate = t.self_predicate(self.frontend_state());
-        let self_trait_ref = TraitRef::new(
-            TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, &self_predicate)?,
-        );
-        let trait_id = self_trait_ref.trait_id();
+        let dyn_self = dyn_def.rustc_self_ty;
+        let ty::Dynamic(preds, _) = dyn_self.kind() else {
+            unreachable!()
+        };
+        let principal = preds
+            .principal()
+            .expect("a vtable is for the principal trait of a `dyn` type");
+        let trait_ref = tcx
+            .instantiate_bound_regions_with_erased(principal)
+            .with_self_ty(tcx, dyn_self);
+        let trait_ref: front::TraitRef<'tcx> = trait_ref.sinto(self.frontend_state_with_id());
+        let trait_id = self.translate_trait_decl_ref(span, &trait_ref)?.id;
+        let poly_trait_def = self.poly_frontend_def(&trait_ref.def_id)?;
+        let poly_implied_predicates = poly_trait_def
+            .kind()
+            .as_trait()
+            .unwrap()
+            .implied_predicates();
 
         let mut field_map = IndexVec::new();
         let mut supertrait_map: IndexVec<TraitClauseId, _> =
-            (0..implied_predicates.predicates.len())
+            (0..poly_implied_predicates.predicates.len())
                 .map(|_| None)
                 .collect();
-        let (mut kind, layout) = if item_meta.opacity.with_private_contents().is_opaque() {
+        let (kind, layout) = if item_meta.opacity.with_private_contents().is_opaque() {
             (TypeDeclKind::Opaque, TargetMap::default())
         } else {
-            // First construct fields that use the real method signatures (which may use the `Self`
-            // type). We fixup the types and generics below.
             let vtable_data =
-                self.prepare_vtable_fields(trait_def, trait_id, implied_predicates)?;
-            let self_ty = self_predicate
-                .trait_ref
-                .rustc_args(self.frontend_state())
-                .type_at(0);
-            let fields =
-                self.gen_vtable_struct_fields(span, &self_trait_ref, self_ty, &vtable_data)?;
+                self.prepare_vtable_fields(&poly_trait_def, trait_id, poly_implied_predicates)?;
+            let s = self.frontend_state_with_id();
+            let implied_predicates =
+                front::get_implied_predicates(s, &trait_ref.def_id, Some(trait_ref.rustc_args(s)));
+            let fields = self.gen_vtable_struct_fields(
+                span,
+                trait_id,
+                dyn_self,
+                &implied_predicates,
+                &vtable_data,
+            )?;
 
             let kind = TypeDeclKind::Struct(fields);
             let l = self.generate_naive_layout(span, &kind)?;
@@ -498,17 +449,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Align => VTableField::Align,
                 TrVTableField::Drop => VTableField::Drop,
                 TrVTableField::Method(id, _, path) => VTableField::Method(*id, path.clone()),
-                TrVTableField::SuperTrait(clause_id, ..) => VTableField::SuperTrait(*clause_id),
+                TrVTableField::SuperTrait(clause_id) => VTableField::SuperTrait(*clause_id),
                 TrVTableField::Root => VTableField::Root,
             });
             let layout = TargetMap::from_iter([(self.get_target_triple(), l)]);
             (kind, layout)
         };
 
-        let mut generics = Default::default();
-
-        let dyn_predicate = if mono {
-            DynPredicate {
+        let (generics, dyn_predicate) = if self.monomorphize() {
+            let dyn_predicate = DynPredicate {
                 binder: Binder {
                     params: GenericParams::empty(),
                     skip_binder: TyKind::Error(
@@ -517,58 +466,20 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     .into_ty(),
                     kind: BinderKind::Dyn,
                 },
-            }
-        } else {
-            // The `dyn Trait<Args..>` type for this trait.
-            // This is only used in poly mode
-            let mut dyn_self = {
-                let dyn_self = self.translate_ty(span, &dyn_self)?;
-                let TyKind::DynTrait(mut dyn_pred) = dyn_self.kind().clone() else {
-                    panic!("incorrect `dyn_self`")
-                };
-
-                // Add one generic parameter for each associated type of this trait and its parents. We
-                // then use that in `dyn_self`
-                for (i, ty_constraint) in dyn_pred
-                    .binder
-                    .params
-                    .trait_type_constraints
-                    .iter_mut()
-                    .enumerate()
-                {
-                    let name = format!("Ty{i}");
-                    let new_ty = self
-                        .the_only_binder_mut()
-                        .params
-                        .types
-                        .push_with(|index| TypeParam::new(index, name, Variance::Invariant));
-                    // Moving that type under two levels of binders: the `DynPredicate` binder and the
-                    // type constraint binder.
-                    let new_ty =
-                        TyKind::TypeVar(DeBruijnVar::bound(DeBruijnId::new(2), new_ty)).into_ty();
-                    ty_constraint.skip_binder.ty = new_ty;
-                }
-                TyKind::DynTrait(dyn_pred).into_ty()
+                vtable: TypeDeclRef {
+                    id: type_id,
+                    generics: Box::new(GenericArgs::empty()),
+                    builtin: None,
+                },
             };
-
-            // Replace any use of `Self` with `dyn Trait<...>`, and remove the `Self` type variable
-            // from the generic parameters.
-            generics = self.into_generics();
-            {
-                dyn_self = dynify(dyn_self, None, false);
-                generics = dynify(generics, Some(dyn_self.clone()), false);
-                kind = dynify(kind, Some(dyn_self.clone()), true);
-                generics.types.remove_and_shift_ids(TypeVarId::ZERO);
-                generics.types.iter_mut().for_each(|ty| {
-                    ty.index -= 1;
-                });
-            }
-
-            dyn_self
-                .kind()
-                .as_dyn_trait()
-                .expect("incorrect `dyn_self`")
-                .clone()
+            (Default::default(), dyn_predicate)
+        } else {
+            let TyKind::DynTrait(dyn_predicate) =
+                self.translate_rustc_ty(span, &dyn_self)?.kind().clone()
+            else {
+                unreachable!()
+            };
+            (self.into_generics(), dyn_predicate)
         };
         Ok(TypeDecl {
             def_id: type_id,
@@ -942,7 +853,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         }
                     }
                 }
-                TrVTableField::SuperTrait(clause_id, _) => {
+                TrVTableField::SuperTrait(clause_id) => {
                     let trait_proof = &implied_trait_proofs[clause_id.index()];
                     self.translate_vtable_instance_const(span, trait_proof)?
                 }
@@ -1019,50 +930,33 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.outermost_binder().params.identity_args(),
         );
 
-        let mut builder = BodyBuilder::new(span, signature.inputs.len());
-
-        let ret_place = builder.new_var(None, signature.output.clone());
-        let mut method_args = signature
-            .inputs
-            .iter()
-            .map(|ty| builder.new_var(None, ty.clone()))
-            .collect_vec();
+        let (mut builder, ret_place, mut method_args) = BodyBuilder::new_with_sig(span, signature);
 
         let cast_target_ty = if receiver_is_by_value {
             TyKind::RawPtr(target_receiver.clone(), RefKind::Mut).into_ty()
         } else {
             target_receiver.clone()
         };
-        let target_self = builder.new_var(None, cast_target_ty);
-
-        // Replace the `dyn Trait` receiver with the concrete one.
-        let receiver_arg = if receiver_is_by_value {
-            target_self.clone().deref()
-        } else {
-            target_self.clone()
-        };
-        let shim_self = mem::replace(&mut method_args[0], receiver_arg);
-
         // Perform the core concretization cast.
         // FIXME: need to unpack & re-pack the structure for cases like `Rc`, `Arc`, `Pin` and
         // (when --raw-boxes is on) `Box`
-        let rval = Rvalue::UnaryOp(
-            UnOp::Cast(CastKind::Concretize(
-                target_self.ty().clone(),
-                receiver_path,
-            )),
-            Operand::Move(shim_self.clone()),
+        let target_self = builder.assign_new_var(
+            None,
+            cast_target_ty.clone(),
+            Rvalue::cast(
+                CastKind::Concretize(cast_target_ty, receiver_path),
+                Operand::Move(method_args[0].clone()),
+            ),
         );
-        builder.push_statement(StatementKind::Assign(target_self.clone(), rval));
 
-        builder.call(
-            ret_place,
-            Call {
-                func: FnOperand::Regular(target_fn),
-                args: method_args.into_iter().map(Operand::Move).collect(),
-                safety: CallSafety::Inherit,
-            },
-        );
+        // Replace the `dyn Trait` receiver with the concrete one.
+        method_args[0] = if receiver_is_by_value {
+            target_self.deref()
+        } else {
+            target_self
+        };
+
+        builder.call(ret_place, FnOperand::Regular(target_fn), method_args);
 
         Ok(Body::Unstructured(builder.build()))
     }
@@ -1104,20 +998,17 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let mut builder = BodyBuilder::new(span, 1);
 
-        let ret = builder.new_var(Some("ret".into()), Ty::mk_unit());
-        builder.push_statement(StatementKind::Assign(ret, Rvalue::unit_value()));
+        builder.assign_new_var(Some("ret".into()), Ty::mk_unit(), Rvalue::unit_value());
         let dyn_self = builder.new_var(Some("dyn_self".into()), signature.inputs[0].clone());
-        let target_self = builder.new_var(Some("target_self".into()), target_self_ref);
-
         // Perform the core concretization cast.
-        let rval = Rvalue::UnaryOp(
-            UnOp::Cast(CastKind::Concretize(
-                target_self.ty().clone(),
-                MetadataPath::new(),
-            )),
-            Operand::Move(dyn_self.clone()),
+        let target_self = builder.assign_new_var(
+            Some("target_self".into()),
+            target_self_ref.clone(),
+            Rvalue::cast(
+                CastKind::Concretize(target_self_ref, MetadataPath::new()),
+                Operand::Move(dyn_self),
+            ),
         );
-        builder.push_statement(StatementKind::Assign(target_self.clone(), rval));
 
         let rustc_trait_args = trait_pred
             .trait_ref
@@ -1156,6 +1047,176 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         builder.push_statement(StatementKind::Assign(ret, Rvalue::unit_value()));
         let self_ref = builder.new_var(Some("self".into()), signature.inputs[0].clone());
         builder.insert_drop(self_ref.deref(), fn_ptr);
+        Ok(Body::Unstructured(builder.build()))
+    }
+}
+
+/// Generate the bodies of the methods of the generated `impl Trait for dyn ..` impls.
+impl<'tcx> ItemTransCtx<'tcx, '_> {
+    /// Body of a method of a `DynImpl`, or of the `drop_glue` method of a `dyn` type: calls the
+    /// corresponding vtable shim. The shims take the `dyn Trait<..>` of the trait they come from,
+    /// without auto traits. When the method comes from a supertrait of the principal trait or when
+    /// the `dyn` has auto traits, we first upcast the receiver to that type:
+    /// ```text
+    /// fn <dyn Sub + Send as Super>::method(x: &(dyn Sub + Send)) {
+    ///     x' := unsize_cast<&dyn Super, upcast at [super_trait_0]>(move x)
+    ///     f := vtable_lookup<method_method>(read x'.metadata)
+    ///     ret := f(move x')
+    /// }
+    /// ```
+    pub(crate) fn translate_dyn_method_body(
+        &mut self,
+        span: Span,
+        def: &front::FullDef<'tcx>,
+        signature: &FunSig,
+    ) -> Result<Body, Error> {
+        let tcx = self.tcx;
+        let s = &self.frontend_state_with_id().clone();
+        let typing_env = s.typing_env();
+        let f = def.kind().as_fn().unwrap();
+        let implemented_trait_ref = f.as_associated_item().unwrap().trait_ref(s).unwrap();
+        let impl_trait_ref = ty::TraitRef::new_from_args(
+            tcx,
+            implemented_trait_ref.def_id.real_rust_def_id(),
+            implemented_trait_ref.rustc_args(s),
+        );
+        let Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl_id)) = def.def_id().as_derived()
+        else {
+            unreachable!()
+        };
+
+        // The trait whose vtable has the shim we call, and the `dyn Trait<..>` the shim takes.
+        let vtable_trait_ref;
+        let dyn_self;
+        let shim_sig;
+        let receiver_path;
+        let receiver_is_by_value;
+        let vtable_field;
+        if decl_id.as_derived() == Some(&front::DerivedItemKind::DropGlueMethodDef) {
+            // The drop shim is in every vtable; we use the vtable of the principal trait, or the
+            // root vtable if there is no principal.
+            let self_ty = impl_trait_ref.self_ty();
+            let ty::Dynamic(preds, _) = self_ty.kind() else {
+                unreachable!("a `dyn` impl is for a `dyn` type")
+            };
+            vtable_trait_ref = match preds.principal() {
+                Some(principal) => tcx
+                    .instantiate_bound_regions_with_erased(principal)
+                    .with_self_ty(tcx, self_ty),
+                None => front::destruct_tref(tcx, self_ty),
+            };
+            dyn_self = front::dyn_self_ty(tcx, typing_env, vtable_trait_ref)
+                .expect("a trait with a vtable must be dyn-compatible");
+            // `unsafe fn(&mut Self)`, with `Self` replaced by `dyn_self`.
+            shim_sig = f.rustc_sig().map_bound(|mut sig| {
+                let ty::Ref(region, _, mutbl) = sig.inputs()[0].kind() else {
+                    unreachable!()
+                };
+                let receiver = ty::Ty::new_ref(tcx, *region, dyn_self, *mutbl);
+                sig.inputs_and_output = tcx.mk_type_list(&[receiver, sig.output()]);
+                sig
+            });
+            receiver_path = MetadataPath::new();
+            receiver_is_by_value = false;
+            vtable_field = VTableField::Drop;
+        } else {
+            vtable_trait_ref = impl_trait_ref;
+            dyn_self = front::dyn_self_ty(tcx, typing_env, vtable_trait_ref)
+                .expect("a trait with a vtable must be dyn-compatible");
+            let decl_def = self.poly_frontend_def(decl_id)?;
+            let decl = decl_def.kind().as_fn().unwrap();
+            shim_sig = decl.vtable_sig_with_dyn_self(s, dyn_self);
+            let decl_state = decl_def.owner_state(s);
+            receiver_path = self.translate_metadata_path(&decl.vtable_receiver_path(&decl_state));
+            receiver_is_by_value = decl.vtable_receiver_is_by_value(s);
+            let trait_id = self.translate_trait_ref(span, &implemented_trait_ref)?.id;
+            let method_id = self.translate_trait_method_id(trait_id, decl_def.def_id())?;
+            vtable_field = VTableField::Method(method_id, receiver_path.clone());
+        }
+
+        let vtable_ref = self.translate_vtable_struct_ref(
+            span,
+            &vtable_trait_ref
+                .with_replaced_self_ty(tcx, dyn_self)
+                .sinto(s),
+        )?;
+        // We can't call through a vtable whose fields we don't know.
+        if let Ok(ItemRef::Type(vtable_decl)) = self.get_or_translate(vtable_ref.id.into())
+            && let TypeDeclKind::Opaque = vtable_decl.kind
+        {
+            return Ok(Body::Opaque);
+        }
+        let shim_receiver = tcx.instantiate_bound_regions_with_erased(shim_sig).inputs()[0];
+        let shim_fn_ty = self.translate_rustc_ty(span, &ty::Ty::new_fn_ptr(tcx, shim_sig))?;
+
+        let (mut builder, ret, mut args) = BodyBuilder::new_with_sig(span, signature);
+
+        // By-value receivers are unsized `dyn` places, and the shim takes them as a `*mut dyn
+        // Trait`: we pass a pointer to the place.
+        let mut receiver_ty = tcx
+            .instantiate_bound_regions_with_erased(f.rustc_sig())
+            .inputs()[0];
+        if receiver_is_by_value {
+            let ptr_ty = TyKind::RawPtr(args[0].ty().clone(), RefKind::Mut).into_ty();
+            let rvalue = Rvalue::RawPtr {
+                place: args[0].clone(),
+                kind: RefKind::Mut,
+                ptr_metadata: Operand::missing_ptr_metadata(),
+            };
+            args[0] = builder.assign_new_var(None, ptr_ty, rvalue);
+            receiver_ty = ty::Ty::new_mut_ptr(tcx, receiver_ty);
+        }
+        if receiver_ty != shim_receiver {
+            let (path, meta) = front::compute_unsizing_metadata(s, receiver_ty, shim_receiver);
+            let meta = self.translate_unsizing_metadata(span, &meta)?;
+            let path = self.translate_metadata_path(&path);
+            let target_ty = self.translate_rustc_ty(span, &shim_receiver)?;
+            let rvalue = Rvalue::cast(
+                CastKind::Unsize(target_ty.clone(), meta, path),
+                Operand::Move(args[0].clone()),
+            );
+            args[0] = builder.assign_new_var(None, target_ty, rvalue);
+        }
+
+        // Read the vtable from the pointer that carries it in the receiver.
+        let mut vtable_ptr = args[0].clone();
+        for field in receiver_path.iter() {
+            // Make sure the type declaration is translated so we can project into it.
+            if let TyKind::Adt(tref) = vtable_ptr.ty().kind() {
+                let _ = self.get_or_translate(tref.id.into());
+            }
+            let Some(projected) =
+                vtable_ptr.project_auto_ty(&self.translated, ProjectionElem::Field(None, *field))
+            else {
+                raise_error!(self, span, "Could not project into the `dyn` receiver");
+            };
+            vtable_ptr = projected;
+        }
+        let vtable_ptr_ty =
+            TyKind::RawPtr(TyKind::Adt(vtable_ref.clone()).into_ty(), RefKind::Shared).into_ty();
+        let vtable_ptr = vtable_ptr.project(ProjectionElem::PtrMetadata, vtable_ptr_ty);
+
+        // Look up the shim. In mono mode the vtable stores erased function pointers, which we cast
+        // back to the shim's signature.
+        let lookup = Rvalue::UnaryOp(
+            UnOp::VTableLookup(vtable_ref, vtable_field),
+            Operand::Read(vtable_ptr),
+        );
+        let shim = if self.monomorphize() {
+            let erased_ty = TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared).into_ty();
+            let erased = builder.assign_new_var(None, erased_ty, lookup);
+            let cast = Rvalue::cast(CastKind::RawPtr(shim_fn_ty.clone()), Operand::Move(erased));
+            builder.assign_new_var(None, shim_fn_ty.clone(), cast)
+        } else {
+            builder.assign_new_var(None, shim_fn_ty.clone(), lookup)
+        };
+
+        let TyKind::FnPtr(shim_sig) = shim_fn_ty.kind() else {
+            unreachable!()
+        };
+        let regions = RegionArgs::new(shim_sig.regions.map_ref(|_| Region::Erased));
+        let func = FnOperand::Dynamic(Box::new(Operand::Read(shim)), regions);
+        builder.call(ret, func, args);
         Ok(Body::Unstructured(builder.build()))
     }
 }

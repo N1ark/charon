@@ -502,7 +502,7 @@ trait Tr<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::A: Sized)
     type A
-    vtable: test_crate::Tr::{vtable}<Self::A>
+    vtable: test_crate::Tr::{vtable}<'_, Self::A>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Tr for u8}

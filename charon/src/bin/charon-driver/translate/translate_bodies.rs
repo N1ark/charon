@@ -271,11 +271,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             // consts (whose value rustc stores directly instead of encoding MIR for it).
             let c = self.translate_constant_expr(span, &value)?;
             let mut bb = BodyBuilder::new(span, 0);
-            let ret = bb.new_var(None, c.ty().clone());
-            bb.push_statement(StatementKind::Assign(
-                ret,
-                Rvalue::Use(Operand::Const(c), WithRetag::No),
-            ));
+            let ty = c.ty().clone();
+            bb.assign_new_var(None, ty, Rvalue::Use(Operand::Const(c), WithRetag::No));
             Ok(Body::Unstructured(bb.build()))
         } else {
             Ok(Body::Missing)
@@ -320,17 +317,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         span: Span,
         meta: &front::UnsizingMetadata<'tcx>,
     ) -> Result<UnsizingMetadata, Error> {
-        // The index of the given field in the given vtable struct.
+        // The index of the given field in the given vtable struct. `None` if we don't know the
+        // fields of that vtable, e.g. because its trait is opaque.
         let find_vtable_field =
-            |ctx: &mut Self, vtable_id: TypeDeclId, field: VTableField| -> Result<FieldId, Error> {
-                if let ItemRef::Type(vtable_decl) = ctx.get_or_translate(vtable_id.into())?
+            |ctx: &mut Self, vtable_id: TypeDeclId, field: VTableField| -> Option<FieldId> {
+                if let Ok(ItemRef::Type(vtable_decl)) = ctx.get_or_translate(vtable_id.into())
                     && let TypeSource::VTable { field_map, .. } = &vtable_decl.src
                     && let Some((field_id, _)) =
                         field_map.iter_enumerated().find(|(_, f)| **f == field)
                 {
-                    Ok(field_id)
+                    Some(field_id)
                 } else {
-                    raise_error!(ctx, span, "Could not find vtable field {field:?}");
+                    None
                 }
             };
         Ok(match meta {
@@ -362,27 +360,33 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
                 let mut field_path = thin_vec::ThinVec::new();
                 for &(trait_id, clause_id) in clause_path.iter().rev() {
-                    let ItemRef::TraitDecl(tdecl) = self.get_or_translate(trait_id.into())? else {
-                        unreachable!()
-                    };
-                    let vtable_id = tdecl.vtable.as_ref().unwrap().id;
-                    let field = VTableField::SuperTrait(clause_id);
-                    field_path.push(find_vtable_field(self, vtable_id, field)?);
+                    if let Ok(ItemRef::TraitDecl(tdecl)) = self.get_or_translate(trait_id.into())
+                        && let vtable_id = tdecl.vtable.as_ref().unwrap().id
+                        && let field = VTableField::SuperTrait(clause_id)
+                        && let Some(field) = find_vtable_field(self, vtable_id, field)
+                    {
+                        field_path.push(field);
+                    } else {
+                        break;
+                    }
                 }
+
+                let field_path = (field_path.len() == clause_path.len()).then_some(field_path);
                 UnsizingMetadata::VTableUpcast(field_path)
             }
             front::UnsizingMetadata::RootVTable(src_principal) => {
-                let mut field_path = thin_vec::ThinVec::new();
                 // If the source has no principal, its vtable is already the root vtable.
-                if let Some(src_principal) = src_principal {
-                    let vtable =
-                        self.translate_region_binder(span, src_principal, |ctx, tref| {
-                            ctx.translate_vtable_struct_ref(span, tref)
-                        })?;
-                    let root_field =
-                        find_vtable_field(self, vtable.skip_binder.id, VTableField::Root)?;
-                    field_path.push(root_field);
-                }
+                let field_path = match src_principal {
+                    None => Some(thin_vec::ThinVec::new()),
+                    Some(src_principal) => {
+                        let vtable =
+                            self.translate_region_binder(span, src_principal, |ctx, tref| {
+                                ctx.translate_vtable_struct_ref(span, tref)
+                            })?;
+                        find_vtable_field(self, vtable.skip_binder.id, VTableField::Root)
+                            .map(|root_field| thin_vec::thin_vec![root_field])
+                    }
+                };
                 UnsizingMetadata::VTableUpcast(field_path)
             }
             front::UnsizingMetadata::UnsizeClause(trait_proof) => UnsizingMetadata::UnsizeClause(
@@ -553,13 +557,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     );
                     self.translate_fn_ptr(span, &assume_init_item)?
                 };
-                Call {
-                    func: FnOperand::Regular(assume_init_fn),
-                    args: vec![Operand::Move(input)],
-                    safety: CallSafety::Inherit,
-                }
+                FnOperand::Regular(assume_init_fn)
             };
-            builder.call(initialized_box.clone(), call);
+            builder.call(initialized_box.clone(), call, [input]);
 
             builder.push_statement({
                 let (path, meta) = front::compute_unsizing_metadata(
@@ -571,8 +571,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let path = self.translate_metadata_path(&path);
                 StatementKind::Assign(
                     box_slice.clone(),
-                    Rvalue::UnaryOp(
-                        UnOp::Cast(CastKind::Unsize(box_slice_ty, meta, path)),
+                    Rvalue::cast(
+                        CastKind::Unsize(box_slice_ty, meta, path),
                         Operand::Move(initialized_box),
                     ),
                 )
@@ -590,13 +590,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     );
                     self.translate_fn_ptr(span, &into_vec_item)?
                 };
-                Call {
-                    func: FnOperand::Regular(into_vec_fn),
-                    args: vec![Operand::Move(box_slice)],
-                    safety: CallSafety::Inherit,
-                }
+                FnOperand::Regular(into_vec_fn)
             };
-            builder.call(return_place, call);
+            builder.call(return_place, call, [box_slice]);
             builder.build()
         };
 
@@ -613,15 +609,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let type_id_ty = generics.types[0].clone();
 
         let mut builder = BodyBuilder::new(span, signature.inputs.len());
-        let return_place = builder.new_var(Some("ret".to_string()), signature.output.clone());
         let type_id = ConstantExpr::new(
             ConstantExprKind::TypeId(type_id_ty),
             signature.output.clone(),
         );
-        builder.push_statement(StatementKind::Assign(
-            return_place,
+        builder.assign_new_var(
+            Some("ret".to_string()),
+            signature.output.clone(),
             Rvalue::Use(Operand::Const(type_id), WithRetag::No),
-        ));
+        );
         Ok(Body::Unstructured(builder.build()))
     }
 
@@ -644,8 +640,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let fn_ptr = self.translate_drop_glue_method_call(span, pointee_ty)?;
 
         let mut builder = BodyBuilder::new(span, signature.inputs.len());
-        let return_place = builder.new_var(Some("ret".to_string()), signature.output.clone());
-        builder.push_statement(StatementKind::Assign(return_place, Rvalue::unit_value()));
+        builder.assign_new_var(
+            Some("ret".to_string()),
+            signature.output.clone(),
+            Rvalue::unit_value(),
+        );
         let input = builder.new_var(None, signature.inputs[0].clone());
         builder.insert_drop(input.deref(), fn_ptr);
         Ok(Body::Unstructured(builder.build()))
@@ -825,13 +824,6 @@ impl BodyTransformCtx for BlockTransCtx<'_, '_, '_, '_> {
 }
 
 impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
-    fn missing_ptr_metadata() -> Operand {
-        Operand::Const(ConstantExpr::new(
-            ConstantExprKind::Opaque("Missing metadata".to_string()),
-            Ty::mk_unit(),
-        ))
-    }
-
     fn translate_thread_local_ref(
         &mut self,
         span: Span,
@@ -856,7 +848,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             ty::TyKind::RawPtr(_, mutability) => {
@@ -869,7 +861,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             _ => raise_error!(
@@ -1248,7 +1240,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind: borrow_kind,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             mir::Rvalue::RawPtr(mtbl, place) => {
@@ -1262,7 +1254,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     place,
                     kind: mtbl,
                     // Will be fixed by the cleanup pass `insert_ptr_metadata`.
-                    ptr_metadata: Self::missing_ptr_metadata(),
+                    ptr_metadata: Operand::missing_ptr_metadata(),
                 })
             }
             mir::Rvalue::Cast(cast_kind, mir_operand, rust_tgt_ty) => {
@@ -2130,7 +2122,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
         let args = self.translate_arguments(span, args)?;
 
         let safety = match op_ty.kind() {
-            ty::TyKind::FnDef(def_id, generics) => 'safety_fndef: {
+            ty::TyKind::FnDef(def_id, _) => 'safety_fndef: {
                 let sig_is_unsafe = tcx.fn_sig(*def_id).skip_binder().safety().is_unsafe();
 
                 // Safe `#[target_feature]` functions still get an unsafe signature, but calling them is safe if
@@ -2158,19 +2150,6 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                     && tcx.is_lang_item(trait_id, LangItem::Drop)
                 {
                     break 'safety_fndef CallSafety::Unsafe;
-                }
-
-                // FIXME(#856) In mono mode, trait decls have no methods, so we track the safety of the function here,
-                // and `transform_dyn_trait_calls` moves it into the signature of the called function pointer.
-                let mono_dyn_call = self.monomorphize()
-                    && tcx.trait_of_assoc(*def_id).is_some()
-                    && generics.skip_binder().type_at(0).is_trait();
-                if mono_dyn_call {
-                    break 'safety_fndef if sig_is_unsafe {
-                        CallSafety::Unsafe
-                    } else {
-                        CallSafety::Safe
-                    };
                 }
 
                 CallSafety::Inherit

@@ -848,6 +848,32 @@ pub fn destruct_tref<'tcx>(tcx: ty::TyCtxt<'tcx>, ty: ty::Ty<'tcx>) -> ty::Trait
     ty::TraitRef::new(tcx, destruct_trait, [ty])
 }
 
+/// The traits that a `dyn` type implements through its principal trait: the principal trait
+/// itself, then its supertraits. The bound regions of the principal trait are liberated into
+/// late-bound params of `late_bound_scope`.
+// FIXME: higher-ranked supertraits should give higher-ranked trait refs.
+pub fn dyn_supertraits<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    typing_env: ty::TypingEnv<'tcx>,
+    dyn_ty: ty::Ty<'tcx>,
+    late_bound_scope: RDefId,
+) -> impl Iterator<Item = ty::TraitRef<'tcx>> {
+    let ty::Dynamic(preds, _) = dyn_ty.kind() else {
+        panic!("expected a `dyn` type, got {dyn_ty:?}")
+    };
+    let principal = preds.principal().map(|principal| {
+        tcx.liberate_late_bound_regions(late_bound_scope, principal)
+            .with_self_ty(tcx, dyn_ty)
+    });
+    principal
+        .into_iter()
+        .flat_map(move |principal| ty::elaborate::supertraits(tcx, ty::Binder::dummy(principal)))
+        .map(move |tref| {
+            let tref = normalize(tcx, typing_env, tref);
+            tcx.instantiate_bound_regions_with_erased(tref)
+        })
+}
+
 /// Generates a `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` type for the given trait ref.
 pub fn dyn_self_ty<'tcx>(
     tcx: ty::TyCtxt<'tcx>,

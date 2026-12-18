@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: test_crate::Tr
@@ -30,7 +30,7 @@ pub trait Tr<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::A: Sized)
     type A
-    vtable: test_crate::Tr::{vtable}<Self::A>
+    vtable: test_crate::Tr::{vtable}<'_, Self::A>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::W
@@ -42,7 +42,7 @@ where
 }
 
 // Full name: test_crate::W::{impl Destruct for W<T>[TraitClause0]}::drop_glue
-unsafe fn drop_glue<'_0, T>(_1: &'_0 mut W<T>[TraitClause0])
+unsafe fn impl_Destruct_for_W::drop_glue<'_0, T>(_1: &'_0 mut W<T>[TraitClause0])
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -110,7 +110,7 @@ where
 
     storage_live(_0)
     _0 = move x._0
-    conditional_drop[drop_glue<'0, W{alias#5}<T>[TraitClause0]>[{built_in impl Sized for W{alias#5}<T>[TraitClause0]}]] x
+    conditional_drop[impl_Destruct_for_W::drop_glue<'0, W{alias#5}<T>[TraitClause0]>[{built_in impl Sized for W{alias#5}<T>[TraitClause0]}]] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

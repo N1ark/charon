@@ -1,13 +1,13 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 // Full name: core::marker::Send
 #[lang_item(Send)]
 #[diagnostic_item("Send")]
 pub unsafe auto trait Send<Self>
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -17,10 +17,22 @@ pub trait MetaSized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
-vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+struct test_crate::MyTrait::{vtable}<'dyn0>
+where
+    Outlives0: ('dyn0: 'static),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyTrait + 'dyn0)),
+    method_foo: fn<'_0_1>(&'_0_1 (dyn MyTrait + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
 
 // Full name: test_crate::MyTrait
 pub trait MyTrait<Self>
@@ -30,16 +42,34 @@ where
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Send)
     fn foo<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::MyTrait::{vtable}
+    vtable: test_crate::MyTrait::{vtable}<'_>
 }
 
-struct test_crate::MyTrait::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyTrait)),
-    method_foo: fn<'_0_1>(&'_0_1 (dyn MyTrait)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+// Full name: {impl MyTrait for (dyn MyTrait + 'dyn0)}::foo
+fn {impl MyTrait for (dyn MyTrait + 'dyn0)}::foo<'dyn0, '_1>(_1: &'_1 (dyn MyTrait + 'dyn0))
+where
+    Outlives0: ('dyn0: 'static),
+    Outlives1: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn MyTrait + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn MyTrait + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn MyTrait + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn MyTrait + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_foo>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
 }
 
 // Full name: test_crate::MyStruct
@@ -93,7 +123,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn MyTrait))
 }
 
 // Full name: test_crate::{impl MyTrait for MyStruct}::{vtable}
-vtable impl_MyTrait_for_MyStruct::{vtable}: test_crate::MyTrait::{vtable} = test_crate::MyTrait::{vtable} { size: size_of::<MyStruct>(), align: align_of::<MyStruct>(), drop: fnptr({vtable_drop_shim}<'_>), method_foo: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<MyStruct>, root: &impl_Destruct_for_T::{vtable}<MyStruct> }
+vtable impl_MyTrait_for_MyStruct::{vtable}: test_crate::MyTrait::{vtable}<'_> = test_crate::MyTrait::{vtable} { size: size_of::<MyStruct>(), align: align_of::<MyStruct>(), drop: fnptr({vtable_drop_shim}<'_>), method_foo: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<MyStruct>, root: &impl_Destruct_for_T::{vtable}<MyStruct> }
 
 // Full name: test_crate::{impl MyTrait for MyStruct}
 impl "impl_MyTrait_for_MyStruct" MyTrait for MyStruct {
@@ -107,42 +137,38 @@ impl "impl_MyTrait_for_MyStruct" MyTrait for MyStruct {
 fn main()
 {
     let mut _0: (); // return
-    let x: &'3 (dyn MyTrait + '4); // local
-    let mut _2: &'6 MyStruct; // anonymous local
-    let _3: &'7 MyStruct; // anonymous local
+    let x: &'5 (dyn MyTrait + '6); // local
+    let mut _2: &'9 MyStruct; // anonymous local
+    let _3: &'10 MyStruct; // anonymous local
     let _4: (); // anonymous local
-    let mut _5: &'8 (dyn MyTrait + '9); // anonymous local
-    let mut _6: &'10 MyStruct; // anonymous local
-    let mut _7: fn<'_0_1>(&'_0_1 (dyn MyTrait)); // anonymous local
-    let mut _8: &'11 MyStruct; // anonymous local
-    let mut _9: &'24 MyStruct; // anonymous local
-    let mut _10: MyStruct; // anonymous local
+    let mut _5: &'11 (dyn MyTrait + '12); // anonymous local
+    let mut _6: &'14 MyStruct; // anonymous local
+    let mut _7: &'15 MyStruct; // anonymous local
+    let mut _8: &'29 MyStruct; // anonymous local
+    let mut _9: MyStruct; // anonymous local
 
+    storage_live(_7)
     storage_live(_8)
     storage_live(_9)
-    storage_live(_10)
-    _10 = MyStruct {  }
-    _9 = &_10
-    _8 = move _9
+    _9 = MyStruct {  }
+    _8 = &_9
+    _7 = move _8
     storage_live(_0)
     storage_live(_6)
     storage_live(x)
     storage_live(_2)
     storage_live(_3)
-    _6 = move _8
+    _6 = move _7
     _3 = &(*_6)
     _2 = &(*_3)
-    x = unsize_cast<&'12 (dyn MyTrait + '13), &impl_MyTrait_for_MyStruct::{vtable}>(move _2)
+    x = unsize_cast<&'16 (dyn MyTrait + '17), &impl_MyTrait_for_MyStruct::{vtable}>(move _2)
     storage_dead(_2)
     storage_dead(_3)
     storage_live(_4)
     storage_live(_5)
     _5 = &(*x) with_metadata(read x.metadata)
-    storage_live(_7)
-    _7 = vtable_lookup<method_foo>(read _5.metadata)
-    _4 = (read _7)<'23>(move _5)
+    _4 = {impl MyTrait for (dyn MyTrait + 'dyn0)}::foo<'24, '28>(move _5)
     ↳⚡ storage_dead(_6)
-        storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
         storage_dead(_7)
@@ -152,7 +178,6 @@ fn main()
     _0 = ()
     storage_dead(x)
     storage_dead(_6)
-    storage_dead(_10)
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(_7)

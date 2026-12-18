@@ -21,7 +21,7 @@ pub trait Lang<Self, Self_B>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_B: Sized)
-    vtable: test_crate::Lang::{vtable}<Self_B>
+    vtable: test_crate::Lang::{vtable}<'_, Self_B>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Values
@@ -33,7 +33,7 @@ where
     proof ImpliedClause1: (Self: Lang<Self::Self_Clause1_B>)
     proof ImpliedClause2: (Self::Self_Clause1_B: Typed)
     type Self_Clause1_B
-    vtable: test_crate::Values::{vtable}<Self::Self_Clause1_B>
+    vtable: test_crate::Values::{vtable}<'_, Self::Self_Clause1_B>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::Typed
@@ -43,7 +43,7 @@ pub trait Typed<Self>
     proof ImpliedClause1: (Self::V: Sized)
     proof ImpliedClause2: (Self::V: Values)
     type V
-    vtable: test_crate::Typed::{vtable}<Self::V>
+    vtable: test_crate::Typed::{vtable}<'_, Self::V>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::f

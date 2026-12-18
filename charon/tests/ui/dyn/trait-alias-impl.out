@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -10,34 +10,68 @@ pub trait MetaSized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
-vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+struct test_crate::Borrowed::{vtable}<'dyn0, 'dyn1, 'dyn2> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Borrowed<'dyn0, 'dyn1> + 'dyn2)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
 
 // Full name: test_crate::Borrowed
 trait Borrowed<'a, 'b, Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Borrowed::{vtable}<'a, 'b>
+    vtable: test_crate::Borrowed::{vtable}<'_, '_, '_>
 }
 
-struct test_crate::Borrowed::{vtable}<'a, 'b> {
+struct test_crate::Alias::{vtable}<'dyn0, 'dyn1> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Borrowed<'a, 'b>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias<'dyn0> + 'dyn1)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Borrowed::{vtable}<'_, '_, '_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Alias
+trait Alias<'a, Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: for<'b> (Self: Borrowed<'a, 'b>)
+    vtable: test_crate::Alias::{vtable}<'_, '_>
+}
+
+struct test_crate::Sub::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Alias::{vtable}<'_, '_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: for<'a> (Self: Alias<'a>)
+    vtable: test_crate::Sub::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Borrowed<'a, 'b> for ()}::{vtable_drop_shim}
@@ -60,29 +94,12 @@ where
 }
 
 // Full name: test_crate::{impl Borrowed<'a, 'b> for ()}::{vtable}
-vtable impl_Borrowed_for_unit::{vtable}<'a, 'b>: test_crate::Borrowed::{vtable}<'a, 'b> = test_crate::Borrowed::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Borrowed_for_unit::{vtable_drop_shim}<'a, 'b, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, root: &impl_Destruct_for_T::{vtable}<()> }
+vtable impl_Borrowed_for_unit::{vtable}<'a, 'b>: test_crate::Borrowed::{vtable}<'_, '_, '_> = test_crate::Borrowed::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Borrowed_for_unit::{vtable_drop_shim}<'a, 'b, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, root: &impl_Destruct_for_T::{vtable}<()> }
 
 // Full name: test_crate::{impl Borrowed<'a, 'b> for ()}
 impl<'a, 'b> "impl_Borrowed_for_unit" Borrowed<'a, 'b> for () {
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     vtable: impl_Borrowed_for_unit::{vtable}<'a, 'b>
-}
-
-// Full name: test_crate::Alias
-trait Alias<'a, Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: for<'b> (Self: Borrowed<'a, 'b>)
-    vtable: test_crate::Alias::{vtable}<'a>
-}
-
-struct test_crate::Alias::{vtable}<'a> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Alias<'a>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Borrowed::{vtable}<'a, '_>,
-    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::Alias::{impl Alias<'a> for Self}::{vtable_drop_shim}
@@ -100,7 +117,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_1 mut Self>(move dyn_self)
-    drop[{built_in impl Destruct for Self}::drop_glue<'2>] (*target_self)
+    drop[{built_in impl Destruct for Self}::drop_glue<'6>] (*target_self)
     ↳⚡ storage_dead(target_self)
         storage_dead(dyn_self)
         unwind_continue
@@ -110,7 +127,7 @@ where
 }
 
 // Full name: test_crate::Alias::{impl Alias<'a> for Self}::{vtable}
-vtable impl_Alias_for_T::{vtable}<'a, Self>: test_crate::Alias::{vtable}<'a>
+vtable impl_Alias_for_T::{vtable}<'a, Self>: test_crate::Alias::{vtable}<'_, '_>
 where
     TraitClause0: (Self: MetaSized),
     TraitClause1: for<'b> (Self: Borrowed<'a, 'b>),
@@ -130,14 +147,14 @@ where
 // Full name: test_crate::test
 fn test() -> &'static (dyn for<'a, 'b> Borrowed<'a, 'b> + 'static)
 {
-    let mut _0: &'3 (dyn for<'a, 'b> Borrowed<'a, 'b> + '4); // return
-    let mut _1: &'5 (dyn for<'a, 'b> Borrowed<'a, 'b> + '6); // anonymous local
-    let _2: &'7 (dyn for<'a, 'b> Borrowed<'a, 'b> + '8); // anonymous local
-    let mut _3: &'10 (); // anonymous local
-    let _4: &'11 (); // anonymous local
-    let mut _5: &'12 (); // anonymous local
-    let mut _6: &'13 (); // anonymous local
-    let mut _7: &'29 (); // anonymous local
+    let mut _0: &'9 (dyn for<'a, 'b> Borrowed<'a, 'b> + '10); // return
+    let mut _1: &'14 (dyn for<'a, 'b> Borrowed<'a, 'b> + '15); // anonymous local
+    let _2: &'19 (dyn for<'a, 'b> Borrowed<'a, 'b> + '20); // anonymous local
+    let mut _3: &'25 (); // anonymous local
+    let _4: &'26 (); // anonymous local
+    let mut _5: &'27 (); // anonymous local
+    let mut _6: &'28 (); // anonymous local
+    let mut _7: &'56 (); // anonymous local
     let mut _8: (); // anonymous local
 
     storage_live(_6)
@@ -155,10 +172,10 @@ fn test() -> &'static (dyn for<'a, 'b> Borrowed<'a, 'b> + 'static)
     _5 = move _6
     _4 = &(*_5)
     _3 = &(*_4)
-    _2 = unsize_cast<&'14 (dyn for<'a, 'b> Borrowed<'a, 'b> + '15), &impl_Borrowed_for_unit::{vtable}<'20, '21>>(move _3)
+    _2 = unsize_cast<&'29 (dyn for<'a, 'b> Borrowed<'a, 'b> + '30), &impl_Borrowed_for_unit::{vtable}<'41, '42>>(move _3)
     storage_dead(_3)
     _1 = &(*_2) with_metadata(read _2.metadata)
-    _0 = unsize_cast<&'25 (dyn for<'a, 'b> Borrowed<'a, 'b> + '26),  at []>(move _1)
+    _0 = unsize_cast<&'49 (dyn for<'a, 'b> Borrowed<'a, 'b> + '50),  at []>(move _1)
     storage_dead(_4)
     storage_dead(_2)
     storage_dead(_1)
@@ -167,23 +184,6 @@ fn test() -> &'static (dyn for<'a, 'b> Borrowed<'a, 'b> + 'static)
     storage_dead(_7)
     storage_dead(_6)
     return
-}
-
-// Full name: test_crate::Sub
-trait Sub<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: for<'a> (Self: Alias<'a>)
-    vtable: test_crate::Sub::{vtable}
-}
-
-struct test_crate::Sub::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static test_crate::Alias::{vtable}<'_>,
-    root: &'static core::marker::Destruct::{vtable},
 }
 
 // Full name: test_crate::{impl Sub for ()}::{vtable_drop_shim}
@@ -203,7 +203,7 @@ unsafe fn impl_Sub_for_unit::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Sub
 }
 
 // Full name: test_crate::{impl Sub for ()}::{vtable}
-vtable impl_Sub_for_unit::{vtable}: test_crate::Sub::{vtable} = test_crate::Sub::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Sub_for_unit::{vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, super_trait_1: &impl_Alias_for_T::{vtable}<'_, ()>[{built_in impl MetaSized for ()}, for<'b> impl_Borrowed_for_unit<'_, '_>], root: &impl_Destruct_for_T::{vtable}<()> }
+vtable impl_Sub_for_unit::{vtable}: test_crate::Sub::{vtable}<'_> = test_crate::Sub::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr(impl_Sub_for_unit::{vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, super_trait_1: &impl_Alias_for_T::{vtable}<'_, ()>[{built_in impl MetaSized for ()}, for<'b> impl_Borrowed_for_unit<'_, '_>], root: &impl_Destruct_for_T::{vtable}<()> }
 
 // Full name: test_crate::{impl Sub for ()}
 impl "impl_Sub_for_unit" Sub for () {
@@ -215,14 +215,14 @@ impl "impl_Sub_for_unit" Sub for () {
 // Full name: test_crate::test_supertrait
 fn test_supertrait() -> &'static (dyn Sub + 'static)
 {
-    let mut _0: &'3 (dyn Sub + '4); // return
-    let mut _1: &'5 (dyn Sub + '6); // anonymous local
-    let _2: &'7 (dyn Sub + '8); // anonymous local
-    let mut _3: &'10 (); // anonymous local
-    let _4: &'11 (); // anonymous local
-    let mut _5: &'12 (); // anonymous local
-    let mut _6: &'13 (); // anonymous local
-    let mut _7: &'19 (); // anonymous local
+    let mut _0: &'5 (dyn Sub + '6); // return
+    let mut _1: &'8 (dyn Sub + '9); // anonymous local
+    let _2: &'11 (dyn Sub + '12); // anonymous local
+    let mut _3: &'15 (); // anonymous local
+    let _4: &'16 (); // anonymous local
+    let mut _5: &'17 (); // anonymous local
+    let mut _6: &'18 (); // anonymous local
+    let mut _7: &'28 (); // anonymous local
     let mut _8: (); // anonymous local
 
     storage_live(_6)
@@ -240,10 +240,10 @@ fn test_supertrait() -> &'static (dyn Sub + 'static)
     _5 = move _6
     _4 = &(*_5)
     _3 = &(*_4)
-    _2 = unsize_cast<&'14 (dyn Sub + '15), &impl_Sub_for_unit::{vtable}>(move _3)
+    _2 = unsize_cast<&'19 (dyn Sub + '20), &impl_Sub_for_unit::{vtable}>(move _3)
     storage_dead(_3)
     _1 = &(*_2) with_metadata(read _2.metadata)
-    _0 = unsize_cast<&'17 (dyn Sub + '18),  at []>(move _1)
+    _0 = unsize_cast<&'25 (dyn Sub + '26),  at []>(move _1)
     storage_dead(_4)
     storage_dead(_2)
     storage_dead(_1)

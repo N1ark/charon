@@ -20,7 +20,7 @@ struct () {}
 pub trait Hasher<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Hasher::{vtable}
+    vtable: test_crate::Hasher::{vtable}<'_>
 }
 
 // Full name: test_crate::DefaultHasher

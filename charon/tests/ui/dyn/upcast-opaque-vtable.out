@@ -1,0 +1,66 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+struct () {}
+
+struct test_crate::Super::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super + 'dyn0)),
+    method_method: fn<'_0_1>(&'_0_1 (dyn Super + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Super
+trait Super<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn method<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Super::{vtable}<'_>
+}
+
+opaque type test_crate::opaque::Sub::{vtable}<'dyn0>
+
+// Full name: test_crate::opaque::Sub
+pub trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Super)
+    vtable: test_crate::opaque::Sub::{vtable}<'_>
+}
+
+// Full name: test_crate::upcast
+fn upcast<'_0>(x: &'_0 (dyn Sub + '_0)) -> &'_0 (dyn Super + '_0)
+{
+    let mut _0: &'5 (dyn Super + '6); // return
+    let x: &'13 (dyn Sub + '14); // arg #1
+    let mut _2: &'16 (dyn Super + '17); // anonymous local
+    let _3: &'19 (dyn Super + '20); // anonymous local
+    let mut _4: &'22 (dyn Sub + '23); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x) with_metadata(read x.metadata)
+    _3 = unsize_cast<&'27 (dyn Super + '28),  at <unknown>>(move _4)
+    storage_dead(_4)
+    _2 = &(*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'32 (dyn Super + '33),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+

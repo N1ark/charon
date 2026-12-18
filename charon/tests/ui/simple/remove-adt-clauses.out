@@ -21,7 +21,7 @@ trait Trait<Self, Self_Type>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Type: Sized)
-    vtable: test_crate::Trait::{vtable}<Self_Type>
+    vtable: test_crate::Trait::{vtable}<'_, Self_Type>
 }
 
 // Full name: test_crate::{impl Trait<bool> for u32}
