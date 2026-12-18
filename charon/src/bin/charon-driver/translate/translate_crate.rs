@@ -905,7 +905,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         ) || matches!(
             frontend_item.def_id.derived_base().kind,
             front::DefKind::Fn(_)
-                | front::DefKind::Ty(front::TyDefKind::FnPtr)
+                | front::DefKind::Ty(front::TyDefKind::FnPtr | front::TyDefKind::Dyn)
                 | front::DefKind::Closure
         ) {
             let def = self.frontend_def(frontend_item)?;

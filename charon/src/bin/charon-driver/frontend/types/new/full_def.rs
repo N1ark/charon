@@ -488,6 +488,31 @@ impl<'tcx> FullDef<'tcx> {
                             items: OnceCell::new(),
                         })
                     }
+                    DerivedItemKind::DynImpl(index) => {
+                        // A `dyn` type implements its principal trait and its supertraits.
+                        let self_ty = base_def.type_of(s).unwrap();
+                        let param_env = base_def.param_env().unwrap();
+                        let late_bound = param_env.late_bound.as_ref().unwrap();
+                        let late_bound_scope = late_bound.def_id.real_rust_def_id();
+                        let mut supertraits =
+                            dyn_supertraits(tcx, s.typing_env(), self_ty, late_bound_scope);
+                        let trait_ref = supertraits.nth(*index).expect(
+                            "a `dyn` impl is for the principal trait or one of its supertraits",
+                        );
+                        let implied_trait_proofs =
+                            solve_item_implied_traits(s, trait_ref.def_id.sinto(s), trait_ref.args);
+                        FullDefKind::TraitImpl(TraitImpl {
+                            this: this.clone(),
+                            param_env: param_env.clone(),
+                            trait_pred: TraitPredicate {
+                                trait_ref: trait_ref.sinto(s),
+                                is_positive: true,
+                            },
+                            rustc_trait_ref: trait_ref,
+                            implied_trait_proofs,
+                            items: OnceCell::new(),
+                        })
+                    }
                     DerivedItemKind::DropGlueMethodDef => {
                         // Rustc's `Destruct` has no methods; we give it `unsafe fn drop_glue(&mut self)`.
                         let parent = base_def.this();
@@ -1862,6 +1887,9 @@ impl<'tcx> Fn<'tcx> {
     }
     pub fn sig(&self) -> &PolyFnSig<'tcx> {
         &self.sig
+    }
+    pub fn rustc_sig(&self) -> ty::PolyFnSig<'tcx> {
+        self.rustc_sig
     }
 
     /// The signature of this method declaration as stored in a vtable, i.e. with its `Self` type

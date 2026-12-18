@@ -44,6 +44,16 @@ pub trait Trait<Self, Self_Output>
     vtable: test_crate::Trait::{vtable}<'_, Self_Output>[Self::ImpliedClause1]
 }
 
+// Full name: {impl Trait<A> for (dyn Trait<A> + 'dyn0)}
+impl<'dyn0, A> Trait<A> for (dyn Trait<A> + 'dyn0)
+where
+    TraitClause0: (A: Sized),
+{
+    proof ImpliedClause0: ((dyn Trait<A> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait<A> + 'dyn0)}
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    vtable: lazy
+}
+
 // Full name: test_crate::Deref
 pub trait Deref<Self, Self_Target>
 {
@@ -110,7 +120,7 @@ pub fn f()
     _2 = ()
     _1 = Wrap { _0: move _2 }
     storage_dead(_2)
-    _0 = assert_trait<Wrap<()>[{built_in impl Sized for ()}], u8>[{built_in impl Sized for Wrap<()>[{built_in impl Sized for ()}]}, impl_Trait_for_Wrap<(), (dyn Trait<u8> + 'static), u8>[{built_in impl Sized for ()}, impl_Deref_for_unit, Trait<(dyn Trait<u8> + 'static), u8>]](move _1)
+    _0 = assert_trait<Wrap<()>[{built_in impl Sized for ()}], u8>[{built_in impl Sized for Wrap<()>[{built_in impl Sized for ()}]}, impl_Trait_for_Wrap<(), (dyn Trait<u8> + 'static), u8>[{built_in impl Sized for ()}, impl_Deref_for_unit, {impl Trait<A> for (dyn Trait<A> + 'dyn0)}<'static, u8>[{built_in impl Sized for u8}]]](move _1)
     ↳⚡ unwind_continue
     storage_dead(_1)
     return

@@ -173,6 +173,39 @@ trait Modifiable<Self, T>
     vtable: test_crate::Modifiable::{vtable}<'_, T>[Self::ImpliedClause1, Self::ImpliedClause3]
 }
 
+// Full name: {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify
+fn {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify<'dyn0, '_1, '_2, A>(_1: &'_1 mut (dyn Modifiable<A> + 'dyn0), _2: &'_2 A) -> A
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (A: '_2),
+{
+    let mut _0: A; // return
+    let mut _1: &'_1 mut (dyn Modifiable<A> + 'dyn0); // arg #1
+    let mut _2: &'_2 A; // arg #2
+    let mut _3: &'0 mut (dyn Modifiable<A> + '1); // anonymous local
+    let mut _4: fn<'_0_1, '_1_1 where A: '_0_1, 'dyn0: '_0_1, A: '_1_1>(&'_0_1 mut (dyn Modifiable<A> + '2), &'_1_1 A) -> A; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 mut (dyn Modifiable<A> + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_modify>(read _3.metadata)
+    _0 = (read _4)<'11, '12>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::{impl Modifiable<T> for Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]}::modify
 fn impl_Modifiable_for_Box_i32::modify<'_0, '_1, T>(self: &'_0 mut Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}], arg: &'_1 T) -> T
 where
@@ -300,7 +333,6 @@ where
     let mut _5: Box<i32>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]; // anonymous local
     let mut _6: &'13 mut (dyn Modifiable<T> + '14); // anonymous local
     let mut _7: &'16 T; // anonymous local
-    let mut _8: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<T> + '30), &'_1_1 T) -> T; // anonymous local
 
     storage_live(_0)
     storage_live(x)
@@ -309,7 +341,6 @@ where
     storage_live(_5)
     _5 = new<i32>[{built_in impl Sized for i32}, {built_in impl Destruct for i32}](const 199i32)
     ↳⚡ storage_dead(arg)
-        storage_dead(_8)
         unwind_continue
     _4 = &mut _5
     _3 = &mut (*_4)
@@ -320,26 +351,20 @@ where
     _6 = &two-phase-mut (*x) with_metadata(read x.metadata)
     storage_live(_7)
     _7 = &(*arg)
-    storage_live(_8)
-    _8 = vtable_lookup<method_modify>(read _6.metadata)
-    _0 = (read _8)<'39, '40>(move _6, move _7)
-    ↳⚡ drop[impl_Destruct_for_Box::drop_glue<'41, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
+    _0 = {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify<'26, '32, '33, T>[TraitClause0, TraitClause2](move _6, move _7)
+    ↳⚡ drop[impl_Destruct_for_Box::drop_glue<'34, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
         ↳⚡ storage_dead(arg)
-            storage_dead(_8)
             unwind_terminate(in_cleanup)
         storage_dead(arg)
-        storage_dead(_8)
         unwind_continue
     storage_dead(_7)
     storage_dead(_6)
-    drop[impl_Destruct_for_Box::drop_glue<'42, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
+    drop[impl_Destruct_for_Box::drop_glue<'35, i32, Global>[{built_in impl MetaSized for i32}, {built_in impl Sized for Global}, {built_in impl Destruct for i32}, {built_in impl Destruct for Global}]] _5
     ↳⚡ storage_dead(arg)
-        storage_dead(_8)
         unwind_continue
     storage_dead(_5)
     storage_dead(x)
     storage_dead(arg)
-    storage_dead(_8)
     return
 }
 

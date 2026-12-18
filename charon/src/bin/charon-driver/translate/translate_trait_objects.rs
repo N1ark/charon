@@ -7,7 +7,7 @@ use super::{
     translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
     translate_generics::BindingLevel,
 };
-use crate::frontend::{self as front, SInto};
+use crate::frontend::{self as front, SInto, UnderOwnerState};
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::Pretty;
 use charon_lib::ullbc_ast::*;
@@ -999,6 +999,173 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         let drop_arg = target_self.clone().deref();
         builder.insert_drop(drop_arg, fn_ptr);
 
+        Ok(Body::Unstructured(builder.build()))
+    }
+}
+
+/// Generate the bodies of the methods of the generated `impl Trait for dyn ..` impls.
+impl<'tcx> ItemTransCtx<'tcx, '_> {
+    /// Body of a method of a `DynImpl`, or of the `drop_glue` method of a `dyn` type: calls the
+    /// corresponding vtable shim. The shims take the `dyn Trait<..>` of the trait they come from,
+    /// without auto traits. When the method comes from a supertrait of the principal trait or when
+    /// the `dyn` has auto traits, we first upcast the receiver to that type:
+    /// ```text
+    /// fn <dyn Sub + Send as Super>::method(x: &(dyn Sub + Send)) {
+    ///     x' := unsize_cast<&dyn Super, upcast at [super_trait_0]>(move x)
+    ///     f := vtable_lookup<method_method>(read x'.metadata)
+    ///     ret := f(move x')
+    /// }
+    /// ```
+    pub(crate) fn translate_dyn_method_body(
+        &mut self,
+        span: Span,
+        def: &front::FullDef<'tcx>,
+        signature: &FunSig,
+    ) -> Result<Body, Error> {
+        let tcx = self.tcx;
+        let s = &self.frontend_state_with_id().clone();
+        let typing_env = s.typing_env();
+        let f = def.kind().as_fn().unwrap();
+        let implemented_trait_ref = f.as_associated_item().unwrap().trait_ref(s).unwrap();
+        let impl_trait_ref = ty::TraitRef::new_from_args(
+            tcx,
+            implemented_trait_ref.def_id.real_rust_def_id(),
+            implemented_trait_ref.rustc_args(s),
+        );
+        let Some(front::DerivedItemKind::BuiltinAssocItemImpl(decl_id)) = def.def_id().as_derived()
+        else {
+            unreachable!()
+        };
+
+        // The trait whose vtable has the shim we call, and the `dyn Trait<..>` the shim takes.
+        let vtable_trait_ref;
+        let dyn_self;
+        let shim_sig;
+        let receiver_path;
+        let receiver_is_by_value;
+        let vtable_field;
+        if decl_id.as_derived() == Some(&front::DerivedItemKind::DropGlueMethodDef) {
+            // The drop shim is in every vtable; we use the vtable of the principal trait.
+            let ty::Dynamic(preds, _) = impl_trait_ref.self_ty().kind() else {
+                unreachable!("a `dyn` impl is for a `dyn` type")
+            };
+            let principal = preds
+                .principal()
+                .expect("only `dyn` types with a principal trait get a generated `Destruct` impl");
+            vtable_trait_ref = tcx
+                .instantiate_bound_regions_with_erased(principal)
+                .with_self_ty(tcx, impl_trait_ref.self_ty());
+            dyn_self = front::dyn_self_ty(tcx, typing_env, vtable_trait_ref)
+                .expect("a trait with a vtable must be dyn-compatible");
+            // `unsafe fn(&mut Self)`, with `Self` replaced by `dyn_self`.
+            shim_sig = f.rustc_sig().map_bound(|mut sig| {
+                let ty::Ref(region, _, mutbl) = sig.inputs()[0].kind() else {
+                    unreachable!()
+                };
+                let receiver = ty::Ty::new_ref(tcx, *region, dyn_self, *mutbl);
+                sig.inputs_and_output = tcx.mk_type_list(&[receiver, sig.output()]);
+                sig
+            });
+            receiver_path = MetadataPath::new();
+            receiver_is_by_value = false;
+            vtable_field = VTableField::Drop;
+        } else {
+            vtable_trait_ref = impl_trait_ref;
+            dyn_self = front::dyn_self_ty(tcx, typing_env, vtable_trait_ref)
+                .expect("a trait with a vtable must be dyn-compatible");
+            let decl_def = self.poly_frontend_def(decl_id)?;
+            let decl = decl_def.kind().as_fn().unwrap();
+            shim_sig = decl.vtable_sig_with_dyn_self(s, dyn_self);
+            receiver_path = self.translate_metadata_path(&decl.vtable_receiver_path(s));
+            receiver_is_by_value = decl.vtable_receiver_is_by_value(s);
+            let trait_id = self.translate_trait_ref(span, &implemented_trait_ref)?.id;
+            let method_id = self.translate_trait_method_id(trait_id, decl_def.def_id())?;
+            vtable_field = VTableField::Method(method_id, receiver_path.clone());
+        }
+
+        let vtable_ref = self.translate_vtable_struct_ref(
+            span,
+            &vtable_trait_ref
+                .with_replaced_self_ty(tcx, dyn_self)
+                .sinto(s),
+        )?;
+        // We can't call through a vtable whose fields we don't know.
+        if let Ok(ItemRef::Type(vtable_decl)) = self.get_or_translate(vtable_ref.id.into())
+            && let TypeDeclKind::Opaque = vtable_decl.kind
+        {
+            return Ok(Body::Opaque);
+        }
+        let shim_receiver = tcx.instantiate_bound_regions_with_erased(shim_sig).inputs()[0];
+        let shim_fn_ty = self.translate_rustc_ty(span, &ty::Ty::new_fn_ptr(tcx, shim_sig))?;
+
+        let (mut builder, ret, mut args) = BodyBuilder::new_with_sig(span, signature);
+
+        // By-value receivers are unsized `dyn` places, and the shim takes them as a `*mut dyn
+        // Trait`: we pass a pointer to the place.
+        let mut receiver_ty = tcx
+            .instantiate_bound_regions_with_erased(f.rustc_sig())
+            .inputs()[0];
+        if receiver_is_by_value {
+            let ptr_ty = TyKind::RawPtr(args[0].ty().clone(), RefKind::Mut).into_ty();
+            let rvalue = Rvalue::RawPtr {
+                place: args[0].clone(),
+                kind: RefKind::Mut,
+                ptr_metadata: Operand::missing_ptr_metadata(),
+            };
+            args[0] = builder.assign_new_var(None, ptr_ty, rvalue);
+            receiver_ty = ty::Ty::new_mut_ptr(tcx, receiver_ty);
+        }
+        if receiver_ty != shim_receiver {
+            let (path, meta) = front::compute_unsizing_metadata(s, receiver_ty, shim_receiver);
+            let meta = self.translate_unsizing_metadata(span, &meta)?;
+            let path = self.translate_metadata_path(&path);
+            let target_ty = self.translate_rustc_ty(span, &shim_receiver)?;
+            let rvalue = Rvalue::cast(
+                CastKind::Unsize(target_ty.clone(), meta, path),
+                Operand::Move(args[0].clone()),
+            );
+            args[0] = builder.assign_new_var(None, target_ty, rvalue);
+        }
+
+        // Read the vtable from the pointer that carries it in the receiver.
+        let mut vtable_ptr = args[0].clone();
+        for field in receiver_path.iter() {
+            // Make sure the type declaration is translated so we can project into it.
+            if let TyKind::Adt(tref) = vtable_ptr.ty().kind() {
+                let _ = self.get_or_translate(tref.id.into());
+            }
+            let Some(projected) =
+                vtable_ptr.project_auto_ty(&self.translated, ProjectionElem::Field(None, *field))
+            else {
+                raise_error!(self, span, "Could not project into the `dyn` receiver");
+            };
+            vtable_ptr = projected;
+        }
+        let vtable_ptr_ty =
+            TyKind::RawPtr(TyKind::Adt(vtable_ref.clone()).into_ty(), RefKind::Shared).into_ty();
+        let vtable_ptr = vtable_ptr.project(ProjectionElem::PtrMetadata, vtable_ptr_ty);
+
+        // Look up the shim. In mono mode the vtable stores erased function pointers, which we cast
+        // back to the shim's signature.
+        let lookup = Rvalue::UnaryOp(
+            UnOp::VTableLookup(vtable_ref, vtable_field),
+            Operand::Read(vtable_ptr),
+        );
+        let shim = if self.monomorphize() {
+            let erased_ty = TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared).into_ty();
+            let erased = builder.assign_new_var(None, erased_ty, lookup);
+            let cast = Rvalue::cast(CastKind::RawPtr(shim_fn_ty.clone()), Operand::Move(erased));
+            builder.assign_new_var(None, shim_fn_ty.clone(), cast)
+        } else {
+            builder.assign_new_var(None, shim_fn_ty.clone(), lookup)
+        };
+
+        let TyKind::FnPtr(shim_sig) = shim_fn_ty.kind() else {
+            unreachable!()
+        };
+        let regions = RegionArgs::new(shim_sig.regions.map_ref(|_| Region::Erased));
+        let func = FnOperand::Dynamic(Box::new(Operand::Read(shim)), regions);
+        builder.call(ret, func, args);
         Ok(Body::Unstructured(builder.build()))
     }
 }

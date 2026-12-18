@@ -74,26 +74,142 @@ trait SubSub<Self>
     vtable: test_crate::SubSub::{vtable}<'_>
 }
 
+// Full name: {impl Super for (dyn Super + Send + 'dyn0)}::method
+fn {impl Super for (dyn Super + Send + 'dyn0)}::method<'dyn0, '_1>(_1: &'_1 (dyn Super + Send + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Super + Send + 'dyn0); // arg #1
+    let mut _2: &'1 (dyn Super + '2); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Super + '4)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'9 (dyn Super + '10),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_method>(read _2.metadata)
+    _0 = (read _3)<'22>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super for (dyn Sub + 'dyn0)}::method
+fn {impl Super for (dyn Sub + 'dyn0)}::method<'dyn0, '_1>(_1: &'_1 (dyn Sub + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Sub + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Super + '1); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Super + '3)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn Super + '9),  at [4]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_method>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super for (dyn Sub + 'dyn0)}::by_value
+fn {impl Super for (dyn Sub + 'dyn0)}::by_value<'dyn0>(_1: (dyn Sub + 'dyn0))
+{
+    let mut _0: (); // return
+    let mut _1: (dyn Sub + 'dyn0); // arg #1
+    let mut _2: *mut (dyn Sub + 'dyn0); // anonymous local
+    let mut _3: *mut (dyn Super + '0); // anonymous local
+    let mut _4: fn(*mut (dyn Super + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &raw mut _1
+    storage_live(_3)
+    _3 = unsize_cast<*mut (dyn Super + '6),  at [4]>(move _2)
+    storage_live(_4)
+    _4 = vtable_lookup<method_by_value>(read _3.metadata)
+    _0 = (read _4)(move _3)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super for (dyn Sub + 'dyn0)}
+impl<'dyn0> Super for (dyn Sub + 'dyn0) {
+    fn method<'_0_1> = {impl Super for (dyn Sub + 'dyn0)}::method<'dyn0, '_0_1>
+    fn by_value = {impl Super for (dyn Sub + 'dyn0)}::by_value<'dyn0>
+    vtable: lazy
+}
+
+// Full name: {impl Sub for (dyn Sub + 'dyn0)}::sub_method
+fn sub_method<'dyn0, '_1>(_1: &'_1 (dyn Sub + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Sub + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Sub + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn Sub + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Sub + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_sub_method>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Sub for (dyn Sub + 'dyn0)}
+impl<'dyn0> Sub for (dyn Sub + 'dyn0) {
+    proof ImpliedClause0: ((dyn Sub + 'dyn0): Super) = {impl Super for (dyn Sub + 'dyn0)}<'dyn0>
+    fn sub_method<'_0_1> = sub_method<'dyn0, '_0_1>
+    vtable: lazy
+}
+
 // Full name: test_crate::call_with_auto_trait
 fn call_with_auto_trait<'_0>(x: &'_0 (dyn Super + Send + '_0))
 {
     let mut _0: (); // return
     let x: &'5 (dyn Super + Send + '6); // arg #1
     let mut _2: &'8 (dyn Super + Send + '9); // anonymous local
-    let mut _3: fn<'_0_1>(&'_0_1 (dyn Super + '19)); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    storage_live(_3)
-    _3 = vtable_lookup<method_method>(read _2.metadata)
-    _0 = (read _3)<'26>(move _2)
+    _0 = {impl Super for (dyn Super + Send + 'dyn0)}::method<'15, '19>(move _2)
     ↳⚡ storage_dead(x)
-        storage_dead(_3)
         unwind_continue
     storage_dead(_2)
     storage_dead(x)
-    storage_dead(_3)
     return
 }
 
@@ -103,60 +219,30 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
     let mut _0: (); // return
     let x: Box<(dyn Sub + '4)>; // arg #1
     let mut _2: Box<(dyn Sub + '6)>; // anonymous local
-    let mut _3: *mut (dyn Sub + '20); // anonymous local
-    let mut _4: &'static test_crate::Super::{vtable}<'_>; // anonymous local
-    let mut _5: fn(*mut (dyn Super)); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = move x
-    storage_live(_3)
-    _3 = &raw mut (*_2) with_metadata(read _2.metadata)
-    storage_live(_4)
-    _4 = vtable_lookup<super_trait_0>(read _3.metadata)
-    storage_live(_5)
-    _5 = vtable_lookup<method_by_value>(move _4)
-    _0 = (read _5)(move _3)
-    ↳⚡ conditional_drop[drop_glue<'30, (dyn Sub + '28), Global>] _2
+    _0 = {impl Super for (dyn Sub + 'dyn0)}::by_value<'9>(move (*_2))
+    ↳⚡ conditional_drop[drop_glue<'21, (dyn Sub + '19), Global>] _2
         ↳⚡ storage_dead(x)
-            storage_dead(_5)
-            storage_dead(_4)
-            storage_dead(_3)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'48, (dyn Sub + '46), Global>] x
+        conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] x
         ↳⚡ storage_dead(x)
-            storage_dead(_5)
-            storage_dead(_4)
-            storage_dead(_3)
             unwind_terminate(in_cleanup)
         storage_dead(x)
-        storage_dead(_5)
-        storage_dead(_4)
-        storage_dead(_3)
         unwind_continue
-    conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] _2
-    ↳⚡ conditional_drop[drop_glue<'48, (dyn Sub + '46), Global>] x
+    conditional_drop[drop_glue<'30, (dyn Sub + '28), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] x
         ↳⚡ storage_dead(x)
-            storage_dead(_5)
-            storage_dead(_4)
-            storage_dead(_3)
             unwind_terminate(in_cleanup)
         storage_dead(x)
-        storage_dead(_5)
-        storage_dead(_4)
-        storage_dead(_3)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue<'57, (dyn Sub + '55), Global>] x
+    conditional_drop[drop_glue<'48, (dyn Sub + '46), Global>] x
     ↳⚡ storage_dead(x)
-        storage_dead(_5)
-        storage_dead(_4)
-        storage_dead(_3)
         unwind_continue
     storage_dead(x)
-    storage_dead(_5)
-    storage_dead(_4)
-    storage_dead(_3)
     return
 }
 
@@ -215,7 +301,7 @@ fn call_generic_with_dyn<'_0>(x: &'_0 (dyn Sub + '_0))
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = call_generic<'32, (dyn Sub + '20)>[Sub<(dyn Sub + '22)>](move _2)
+    _0 = call_generic<'35, (dyn Sub + '21)>[{impl Sub for (dyn Sub + 'dyn0)}<'23>](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

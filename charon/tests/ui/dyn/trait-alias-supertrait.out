@@ -55,6 +55,19 @@ trait Sub<Self>
     vtable: test_crate::Sub::{vtable}<'_>
 }
 
+// Full name: {impl Base for (dyn Sub + 'dyn0)}
+impl<'dyn0> Base for (dyn Sub + 'dyn0) {
+    proof ImpliedClause0: ((dyn Sub + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Sub + 'dyn0)}
+    vtable: lazy
+}
+
+// Full name: {impl Alias for (dyn Sub + 'dyn0)}
+impl<'dyn0> Alias for (dyn Sub + 'dyn0) {
+    proof ImpliedClause0: ((dyn Sub + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Sub + 'dyn0)}
+    proof ImpliedClause1: ((dyn Sub + 'dyn0): Base) = {impl Base for (dyn Sub + 'dyn0)}<'dyn0>
+    vtable: lazy
+}
+
 // Full name: test_crate::needs_alias
 fn needs_alias<'_0, T>(_1: &'_0 T)
 where
@@ -83,7 +96,7 @@ fn test<'_0>(x: &'_0 (dyn Sub + '_0))
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _2 = needs_alias<'54, (dyn Sub + '28)>[{built_in impl MetaSized for (dyn Sub + '32)}, Sub<(dyn Sub + '34)>::ImpliedClause1](move _3)
+    _2 = needs_alias<'55, (dyn Sub + '29)>[{built_in impl MetaSized for (dyn Sub + '33)}, {impl Alias for (dyn Sub + 'dyn0)}<'35>](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)

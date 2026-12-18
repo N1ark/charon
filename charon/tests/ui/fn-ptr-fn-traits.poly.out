@@ -590,6 +590,74 @@ where
     vtable: lazy
 }
 
+// Full name: {impl Fn<A> for (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)}::call
+extern "rust-call" fn {impl Fn<A> for (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)}::call<'dyn0, '_1, A, B>(_1: &'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0), _2: A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+{
+    let mut _0: B; // return
+    let mut _1: &'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0); // arg #1
+    let mut _2: A; // arg #2
+    let mut _3: &'0 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '1); // anonymous local
+    let mut _4: extern "rust-call" fn<'_0_1 where A: '_0_1, B: '_0_1, 'dyn0: '_0_1>(&'_0_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '2), A) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_call>(read _3.metadata)
+    _0 = (read _4)<'11>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl FnMut<A> for (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0)}::call_mut
+extern "rust-call" fn {impl FnMut<A> for (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0)}::call_mut<'dyn0, '_1, A, B>(_1: &'_1 mut (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0), _2: A) -> B
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+{
+    let mut _0: B; // return
+    let mut _1: &'_1 mut (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0); // arg #1
+    let mut _2: A; // arg #2
+    let mut _3: &'0 mut (dyn FnMut<A, ImpliedClause1::Output = B> + '1); // anonymous local
+    let mut _4: extern "rust-call" fn<'_0_1 where A: '_0_1, B: '_0_1, 'dyn0: '_0_1>(&'_0_1 mut (dyn FnMut<A, ImpliedClause1::Output = B> + '2), A) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 mut (dyn FnMut<A, ImpliedClause1::Output = B> + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_call_mut>(read _3.metadata)
+    _0 = (read _4)<'11>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: (_,)::{impl Destruct for (A,)}::drop_glue
 unsafe fn {impl Destruct for (A,)}::drop_glue<'_0, A>(_1: &'_0 mut (A,))
 where
@@ -1321,7 +1389,6 @@ pub fn test_dyn_fn(x: u32) -> u32
     let mut _6: &'25 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '26); // anonymous local
     let mut _7: (u32,); // anonymous local
     let mut _8: u32; // anonymous local
-    let mut _9: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '40), (u32,)) -> u32; // anonymous local
 
     storage_live(_0)
     set '4: '5
@@ -1346,11 +1413,8 @@ pub fn test_dyn_fn(x: u32) -> u32
     storage_live(_8)
     _8 = copy x
     _7 = (move _8,)
-    storage_live(_9)
-    _9 = vtable_lookup<method_call>(read _6.metadata)
-    _0 = (read _9)<'47>(move _6, move _7)
+    _0 = {impl Fn<A> for (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)}::call<'36, '40, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}](move _6, move _7)
     ↳⚡ storage_dead(x)
-        storage_dead(_9)
         unwind_continue
     storage_dead(_8)
     storage_dead(_7)
@@ -1358,7 +1422,6 @@ pub fn test_dyn_fn(x: u32) -> u32
     storage_dead(dyn_fn)
     storage_dead(fn_ptr)
     storage_dead(x)
-    storage_dead(_9)
     return
 }
 
@@ -1378,7 +1441,6 @@ pub fn test_dyn_fn_mut(x: u32) -> u32
     let mut _6: &'25 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '26); // anonymous local
     let mut _7: (u32,); // anonymous local
     let mut _8: u32; // anonymous local
-    let mut _9: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32> + '40), (u32,)) -> u32; // anonymous local
 
     storage_live(_0)
     set '4: '5
@@ -1403,11 +1465,8 @@ pub fn test_dyn_fn_mut(x: u32) -> u32
     storage_live(_8)
     _8 = copy x
     _7 = (move _8,)
-    storage_live(_9)
-    _9 = vtable_lookup<method_call_mut>(read _6.metadata)
-    _0 = (read _9)<'47>(move _6, move _7)
+    _0 = {impl FnMut<A> for (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0)}::call_mut<'36, '40, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}](move _6, move _7)
     ↳⚡ storage_dead(x)
-        storage_dead(_9)
         unwind_continue
     storage_dead(_8)
     storage_dead(_7)
@@ -1415,7 +1474,6 @@ pub fn test_dyn_fn_mut(x: u32) -> u32
     storage_dead(dyn_fn)
     storage_dead(fn_ptr)
     storage_dead(x)
-    storage_dead(_9)
     return
 }
 

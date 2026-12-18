@@ -73,6 +73,12 @@ trait Trait<Self>
     vtable: test_crate::Trait::{vtable}<'_>
 }
 
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}
+impl<'dyn0> Trait for (dyn Trait + 'dyn0) {
+    proof ImpliedClause0: ((dyn Trait + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait + 'dyn0)}
+    vtable: lazy
+}
+
 // Full name: test_crate::Wrap
 struct Wrap<P>
 where
@@ -126,7 +132,7 @@ fn pass_to_wrap<'_0>(p: &'_0 (dyn Trait + '_0))
     _4 = copy p
     _3 = Wrap { _0: move _4 }
     storage_dead(_4)
-    _2 = use_trait<Wrap<&'335 (dyn Trait + '327)>[{built_in impl Sized for &'335 (dyn Trait + '336)}]>[{built_in impl Sized for Wrap<&'335 (dyn Trait + '363)>[{built_in impl Sized for &'335 (dyn Trait + '372)}]}, impl_Trait_for_Wrap<&'335 (dyn Trait + '375)>[{built_in impl Sized for &'335 (dyn Trait + '384)}, impl_Deref_for_ref<'335, (dyn Trait + '387)>[{built_in impl MetaSized for (dyn Trait + '391)}], Trait<(dyn Trait + '396)>]](move _3)
+    _2 = use_trait<Wrap<&'336 (dyn Trait + '328)>[{built_in impl Sized for &'336 (dyn Trait + '337)}]>[{built_in impl Sized for Wrap<&'336 (dyn Trait + '364)>[{built_in impl Sized for &'336 (dyn Trait + '373)}]}, impl_Trait_for_Wrap<&'336 (dyn Trait + '376)>[{built_in impl Sized for &'336 (dyn Trait + '385)}, impl_Deref_for_ref<'336, (dyn Trait + '388)>[{built_in impl MetaSized for (dyn Trait + '392)}], {impl Trait for (dyn Trait + 'dyn0)}<'397>]](move _3)
     ↳⚡ storage_dead(p)
         unwind_continue
     storage_dead(_3)

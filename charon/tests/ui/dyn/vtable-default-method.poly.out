@@ -30,6 +30,32 @@ pub trait Trait<Self>
     vtable: test_crate::Trait::{vtable}<'_>
 }
 
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}::dflt
+fn {impl Trait for (dyn Trait + 'dyn0)}::dflt<'dyn0, '_1>(_1: &'_1 (dyn Trait + 'dyn0)) -> i32
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: i32; // return
+    let mut _1: &'_1 (dyn Trait + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Trait + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn Trait + '2)) -> i32; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Trait + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_dflt>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 pub fn test_crate::Trait::dflt<'_0, Self>(self: &'_0 Self) -> i32
 where
     TraitClause0: (Self: Trait),
@@ -179,17 +205,16 @@ pub fn main()
     let mut _4: i32; // anonymous local
     let mut _5: &'25 (dyn Trait + '26); // anonymous local
     let mut _6: &'28 Struct; // anonymous local
-    let mut _7: fn<'_0_1>(&'_0_1 (dyn Trait + '42)) -> i32; // anonymous local
-    let mut _8: &'29 Struct; // anonymous local
-    let mut _9: &'50 Struct; // anonymous local
-    let mut _10: Struct; // anonymous local
+    let mut _7: &'29 Struct; // anonymous local
+    let mut _8: &'43 Struct; // anonymous local
+    let mut _9: Struct; // anonymous local
 
+    storage_live(_7)
     storage_live(_8)
     storage_live(_9)
-    storage_live(_10)
-    _10 = Struct {  }
-    _9 = &_10
-    _8 = move _9
+    _9 = Struct {  }
+    _8 = &_9
+    _7 = move _8
     storage_live(_0)
     storage_live(_6)
     set '4: '5
@@ -199,7 +224,7 @@ pub fn main()
     storage_live(b)
     storage_live(_2)
     storage_live(_3)
-    _6 = move _8
+    _6 = move _7
     _3 = &(*_6)
     _2 = &(*_3)
     b = unsize_cast<&'30 (dyn Trait + '31), &impl_Trait_for_Struct::{vtable}>(move _2)
@@ -209,11 +234,8 @@ pub fn main()
     storage_live(_4)
     storage_live(_5)
     _5 = &(*b) with_metadata(read b.metadata)
-    storage_live(_7)
-    _7 = vtable_lookup<method_dflt>(read _5.metadata)
-    _4 = (read _7)<'49>(move _5)
+    _4 = {impl Trait for (dyn Trait + 'dyn0)}::dflt<'38, '42>(move _5)
     ↳⚡ storage_dead(_6)
-        storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
         storage_dead(_7)
@@ -223,7 +245,6 @@ pub fn main()
     _0 = ()
     storage_dead(b)
     storage_dead(_6)
-    storage_dead(_10)
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(_7)

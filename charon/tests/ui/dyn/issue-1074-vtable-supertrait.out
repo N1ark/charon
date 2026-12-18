@@ -45,6 +45,33 @@ where
     vtable: test_crate::MyTrait::{vtable}<'_>
 }
 
+// Full name: {impl MyTrait for (dyn MyTrait + 'dyn0)}::foo
+fn {impl MyTrait for (dyn MyTrait + 'dyn0)}::foo<'dyn0, '_1>(_1: &'_1 (dyn MyTrait + 'dyn0))
+where
+    Outlives0: ('dyn0: 'static),
+    Outlives1: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn MyTrait + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn MyTrait + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn MyTrait + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn MyTrait + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_foo>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 // Full name: test_crate::MyStruct
 pub struct MyStruct {}
 
@@ -116,23 +143,22 @@ fn main()
     let _4: (); // anonymous local
     let mut _5: &'11 (dyn MyTrait + '12); // anonymous local
     let mut _6: &'14 MyStruct; // anonymous local
-    let mut _7: fn<'_0_1>(&'_0_1 (dyn MyTrait + '28)); // anonymous local
-    let mut _8: &'15 MyStruct; // anonymous local
-    let mut _9: &'36 MyStruct; // anonymous local
-    let mut _10: MyStruct; // anonymous local
+    let mut _7: &'15 MyStruct; // anonymous local
+    let mut _8: &'29 MyStruct; // anonymous local
+    let mut _9: MyStruct; // anonymous local
 
+    storage_live(_7)
     storage_live(_8)
     storage_live(_9)
-    storage_live(_10)
-    _10 = MyStruct {  }
-    _9 = &_10
-    _8 = move _9
+    _9 = MyStruct {  }
+    _8 = &_9
+    _7 = move _8
     storage_live(_0)
     storage_live(_6)
     storage_live(x)
     storage_live(_2)
     storage_live(_3)
-    _6 = move _8
+    _6 = move _7
     _3 = &(*_6)
     _2 = &(*_3)
     x = unsize_cast<&'16 (dyn MyTrait + '17), &impl_MyTrait_for_MyStruct::{vtable}>(move _2)
@@ -141,11 +167,8 @@ fn main()
     storage_live(_4)
     storage_live(_5)
     _5 = &(*x) with_metadata(read x.metadata)
-    storage_live(_7)
-    _7 = vtable_lookup<method_foo>(read _5.metadata)
-    _4 = (read _7)<'35>(move _5)
+    _4 = {impl MyTrait for (dyn MyTrait + 'dyn0)}::foo<'24, '28>(move _5)
     ↳⚡ storage_dead(_6)
-        storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
         storage_dead(_7)
@@ -155,7 +178,6 @@ fn main()
     _0 = ()
     storage_dead(x)
     storage_dead(_6)
-    storage_dead(_10)
     storage_dead(_9)
     storage_dead(_8)
     storage_dead(_7)

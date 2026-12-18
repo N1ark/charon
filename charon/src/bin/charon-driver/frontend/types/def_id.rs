@@ -255,6 +255,11 @@ pub enum DerivedItemKind {
     /// `DefId` is that of the impl the vtable is for.
     // FIXME: record `Destruct` as a supertrait instead.
     VTableDropShim,
+    /// A fictitious `impl Trait for dyn ..` impl, where `Trait` is the principal trait of the
+    /// `dyn` type or one of its supertraits. Its methods call the corresponding method found in
+    /// the vtable. The `DefId` is that of the synthetic `Dyn` item; the index is that of `Trait`
+    /// in [`dyn_supertraits`] (a trait may be a supertrait several times, with different args).
+    DynImpl(usize),
 }
 
 /// A trait whose built-in impls have a single required method, implemented by a rustc shim.
@@ -289,7 +294,8 @@ impl DerivedItemKind {
             | DerivedItemKind::DestructImpl
             | DerivedItemKind::FnImpl(_)
             | DerivedItemKind::ShimImpl(_)
-            | DerivedItemKind::CoroutineImpl => DefKind::TraitImpl,
+            | DerivedItemKind::CoroutineImpl
+            | DerivedItemKind::DynImpl(_) => DefKind::TraitImpl,
         }
     }
 }
@@ -637,6 +643,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
                         tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
                         && tcx.lang_items().get(coroutine_lang_items(kind).1)
                             == self.as_real_def_id() => {}
+                (
+                    DerivedItemKind::DynImpl(_),
+                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc),
+                ) => {}
                 _ => return None,
             };
             let item = trait_impl

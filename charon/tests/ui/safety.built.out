@@ -549,6 +549,60 @@ trait DynTrait<Self>
     vtable: test_crate::DynTrait::{vtable}<'_>
 }
 
+// Full name: {impl DynTrait for (dyn DynTrait + 'dyn0)}::safe_method
+fn {impl DynTrait for (dyn DynTrait + 'dyn0)}::safe_method<'dyn0, '_1>(_1: &'_1 (dyn DynTrait + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn DynTrait + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn DynTrait + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn DynTrait + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn DynTrait + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_safe_method>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl DynTrait for (dyn DynTrait + 'dyn0)}::unsafe_method
+// unsafe to call
+unsafe fn {impl DynTrait for (dyn DynTrait + 'dyn0)}::unsafe_method<'dyn0, '_1>(_1: &'_1 (dyn DynTrait + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn DynTrait + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn DynTrait + '1); // anonymous local
+    let mut _3: unsafe fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn DynTrait + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn DynTrait + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_unsafe_method>(read _2.metadata)
+    // unsafe
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
 struct (_, _)<A, B>
 where
     TraitClause0: (A: Sized),
@@ -1004,21 +1058,16 @@ fn unsafe_call_unsafe_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
     let mut _0: (); // return
     let s: &'5 (dyn DynTrait + '6); // arg #1
     let mut _2: &'8 (dyn DynTrait + '9); // anonymous local
-    let mut _3: unsafe fn<'_0_1>(&'_0_1 (dyn DynTrait + '19)); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = &(*s) with_metadata(read s.metadata)
-    storage_live(_3)
-    _3 = vtable_lookup<method_unsafe_method>(read _2.metadata)
     // unsafe
-    _0 = (read _3)<'26>(move _2)
+    _0 = {impl DynTrait for (dyn DynTrait + 'dyn0)}::unsafe_method<'15, '19>(move _2)
     ↳⚡ storage_dead(s)
-        storage_dead(_3)
         unwind_continue
     storage_dead(_2)
     storage_dead(s)
-    storage_dead(_3)
     return
 }
 
@@ -1341,20 +1390,15 @@ fn safe_call_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
     let mut _0: (); // return
     let s: &'5 (dyn DynTrait + '6); // arg #1
     let mut _2: &'8 (dyn DynTrait + '9); // anonymous local
-    let mut _3: fn<'_0_1>(&'_0_1 (dyn DynTrait + '19)); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = &(*s) with_metadata(read s.metadata)
-    storage_live(_3)
-    _3 = vtable_lookup<method_safe_method>(read _2.metadata)
-    _0 = (read _3)<'26>(move _2)
+    _0 = {impl DynTrait for (dyn DynTrait + 'dyn0)}::safe_method<'15, '19>(move _2)
     ↳⚡ storage_dead(s)
-        storage_dead(_3)
         unwind_continue
     storage_dead(_2)
     storage_dead(s)
-    storage_dead(_3)
     return
 }
 
