@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: test_crate::Apply
@@ -30,7 +30,7 @@ trait Apply<Self, A, Self_Output>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (A: Sized)
     proof ImpliedClause2: (Self_Output: Sized)
-    vtable: test_crate::Apply::{vtable}<A, Self_Output>
+    vtable: test_crate::Apply::{vtable}<'_, A, Self_Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::F

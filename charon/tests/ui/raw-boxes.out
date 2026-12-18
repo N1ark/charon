@@ -33,7 +33,7 @@ pub unsafe trait Allocator<Self>
     fn grow<'_0_1, Outlives0: (Self: '_0_1)> = grow<'_0_1, Self>[Self]
     fn grow_zeroed<'_0_1, Outlives0: (Self: '_0_1)> = grow_zeroed<'_0_1, Self>[Self]
     fn shrink<'_0_1, Outlives0: (Self: '_0_1)> = shrink<'_0_1, Self>[Self]
-    vtable: core::alloc::Allocator::{vtable}
+    vtable: core::alloc::Allocator::{vtable}<'_>
 }
 
 pub fn core::ptr::non_null::{NonNull<T>}::as_ptr<T>(self: NonNull<T>) -> *mut T
@@ -1583,7 +1583,7 @@ where
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::mem::manually_drop::ManuallyDrop

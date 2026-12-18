@@ -450,8 +450,11 @@ and dyn_predicate = {
           [--lift-associated-types] is used; these types are also existentially
           quantified.
 
-          Only the first trait clause may have methods. We use the vtable of
-          this trait in the [dyn Trait] pointer metadata. *)
+          Only the first trait clause may have methods. *)
+  vtable : type_decl_ref;
+      (** The vtable struct of the first trait clause, which is the type of the
+          [dyn Trait] pointer metadata. If the [dyn] type only has auto traits,
+          this is the root vtable, i.e. the vtable of [Destruct]. *)
 }
 
 (** ABI we expect to see within [extern "{abi}"] *)
@@ -877,7 +880,6 @@ and trait_ref_kind =
           - [types]: The values of the associated types for this trait.
           - [vtable]: The vtable value for this builtin implementation, if we
             generated one. *)
-  | Dyn  (** The automatically-generated implementation for [dyn Trait]. *)
   | UnknownTrait of string  (** For error reporting. *)
 
 (** A constraint over a trait associated type.
@@ -995,10 +997,12 @@ and unsizing_metadata =
       (** Cast from a sized value to a [dyn Trait] value. The [TraitRef] is the
           proof of the [dyn Trait] predicate; the constant expression is a
           reference to the vtable global value. *)
-  | MetaVTableUpcast of field_id list
+  | MetaVTableUpcast of field_id list option
       (** Cast from [dyn Trait] to [dyn OtherTrait]. The fields indicate how to
           retreive the vtable: it's always either the same we already had, or
-          the vtable for a (possibly nested) supertrait.
+          the vtable for a (possibly nested) supertrait. The path is [None] if
+          it goes through a vtable whose fields we don't know, e.g. because its
+          trait is opaque.
 
           Note that we cheat in one case: when upcasting to a marker trait (e.g.
           [dyn Trait -> dyn Sized]), we keep the current vtable. *)
@@ -1571,9 +1575,8 @@ and layout = {
       (** Whether the type is inhabited on the operational-semantics level, i.e.
           whether its validity invariant may be satisfiable. Unlike
           [layout_inhabited], this looks through references: [&!] is
-          opsem-uninhabited. Mirrors rustc's [Ty::is_opsem_inhabited]; in
-          particular, if [layout_inhabited] is false then so is
-          [opsem_inhabited]. *)
+          opsem-uninhabited. This also means that if [layout_inhabited] is
+          false, then so is [opsem_inhabited]. *)
   variant_layouts : variant_layout option list;
       (** Map from [VariantId] to the corresponding field layouts. Some variants
           don't have a meaningful layout due to being uninhabited (though an

@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,12 +19,22 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 // Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
-vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+struct test_crate::Tr::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr + 'dyn0)),
+    method_inherited: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> u8,
+    method_overridden: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> u8,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
 
 // Full name: test_crate::Tr
 trait Tr<Self>
@@ -32,17 +42,7 @@ trait Tr<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn inherited<'_0_1, Outlives0: (Self: '_0_1)>;
     fn overridden<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Tr::{vtable}
-}
-
-struct test_crate::Tr::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr)),
-    method_inherited: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
-    method_overridden: fn<'_0_1>(&'_0_1 (dyn Tr)) -> u8,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+    vtable: test_crate::Tr::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Tr for T}::overridden
@@ -155,7 +155,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Tr))
 }
 
 // Full name: test_crate::{impl Tr for u8}::{vtable}
-vtable impl_Tr_for_u8::{vtable}: test_crate::Tr::{vtable} = test_crate::Tr::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), method_inherited: fnptr(impl_Tr_for_T::inherited::{vtable_method}<'_, u8>[{built_in impl Sized for u8}]), method_overridden: fnptr(impl_Tr_for_u8::overridden::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, root: &impl_Destruct_for_T::{vtable}<u8> }
+vtable impl_Tr_for_u8::{vtable}: test_crate::Tr::{vtable}<'_> = test_crate::Tr::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), method_inherited: fnptr(impl_Tr_for_T::inherited::{vtable_method}<'_, u8>[{built_in impl Sized for u8}]), method_overridden: fnptr(impl_Tr_for_u8::overridden::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, root: &impl_Destruct_for_T::{vtable}<u8> }
 
 // Full name: test_crate::{impl Tr for u8}
 impl "impl_Tr_for_u8" Tr for u8 {
@@ -170,24 +170,24 @@ fn main()
 {
     let mut _0: (); // return
     let _1: u8; // anonymous local
-    let mut _2: &'3 u8; // anonymous local
+    let mut _2: &'8 u8; // anonymous local
     let _3: u8; // anonymous local
-    let mut _4: &'4 u8; // anonymous local
-    let mut _5: &'8 (dyn Tr + '9); // anonymous local
-        where _5 := &'0 (dyn Tr + '1);
-    let mut _6: &'10 u8; // anonymous local
-    let _7: &'11 u8; // anonymous local
-    let mut _8: &'12 u8; // anonymous local
-    let mut _9: &'13 u8; // anonymous local
-    let mut _10: &'14 u8; // anonymous local
-    let mut _11: &'15 u8; // anonymous local
-    let mut _12: &'20 u8; // anonymous local
-    let mut _13: &'25 u8; // anonymous local
-    let mut _14: &'28 u8; // anonymous local
+    let mut _4: &'9 u8; // anonymous local
+    let mut _5: &'15 (dyn Tr + '16); // anonymous local
+        where _5 := &'5 (dyn Tr + '6);
+    let mut _6: &'18 u8; // anonymous local
+    let _7: &'19 u8; // anonymous local
+    let mut _8: &'20 u8; // anonymous local
+    let mut _9: &'21 u8; // anonymous local
+    let mut _10: &'22 u8; // anonymous local
+    let mut _11: &'23 u8; // anonymous local
+    let mut _12: &'28 u8; // anonymous local
+    let mut _13: &'33 u8; // anonymous local
+    let mut _14: &'38 u8; // anonymous local
     let mut _15: u8; // anonymous local
-    let mut _16: &'29 u8; // anonymous local
+    let mut _16: &'39 u8; // anonymous local
     let mut _17: u8; // anonymous local
-    let mut _18: &'30 u8; // anonymous local
+    let mut _18: &'40 u8; // anonymous local
     let mut _19: u8; // anonymous local
 
     storage_live(_11)
@@ -200,12 +200,13 @@ fn main()
     storage_live(_8)
     storage_live(_9)
     storage_live(_10)
-    set '1: '0
+    set '4: '5
+    set '6: '5
     storage_live(_1)
     storage_live(_2)
     _10 = move _11
     _2 = &(*_10)
-    _1 = inherited<'19, u8>[{built_in impl Sized for u8}](move _2)
+    _1 = inherited<'27, u8>[{built_in impl Sized for u8}](move _2)
     ↳⚡ storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
@@ -231,7 +232,7 @@ fn main()
     storage_live(_4)
     _9 = move _12
     _4 = &(*_9)
-    _3 = impl_Tr_for_u8::overridden<'24>(move _4)
+    _3 = impl_Tr_for_u8::overridden<'32>(move _4)
     ↳⚡ storage_dead(_10)
         storage_dead(_9)
         storage_dead(_8)
@@ -259,7 +260,7 @@ fn main()
     _8 = move _13
     _7 = &(*_8)
     _6 = &(*_7)
-    _5 = unsize_cast<&'26 (dyn Tr + '27), &impl_Tr_for_u8::{vtable}>(move _6)
+    _5 = unsize_cast<&'34 (dyn Tr + '35), &impl_Tr_for_u8::{vtable}>(move _6)
     storage_dead(_6)
     storage_dead(_7)
     storage_dead(_5)

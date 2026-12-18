@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::marker::Tuple
@@ -44,7 +44,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -57,7 +57,7 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::ops::function::Fn
@@ -70,7 +70,7 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::option::Option
@@ -162,7 +162,7 @@ pub trait BoolTrait<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn get_bool<'_0_1, Outlives0: (Self: '_0_1)>;
     fn ret_true<'_0_1, Outlives0: (Self: '_0_1)> = test_crate::BoolTrait::ret_true<'_0_1, Self>[Self]
-    vtable: test_crate::BoolTrait::{vtable}
+    vtable: test_crate::BoolTrait::{vtable}<'_>
 }
 
 pub fn test_crate::BoolTrait::ret_true<'_0, Self>(self: &'_0 Self) -> bool
@@ -373,7 +373,7 @@ pub trait ToU64<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn to_u64;
-    vtable: test_crate::ToU64::{vtable}
+    vtable: test_crate::ToU64::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl ToU64 for u64}::to_u64
@@ -665,7 +665,7 @@ pub trait ToType<Self, T>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
     fn to_type;
-    vtable: test_crate::ToType::{vtable}<T>
+    vtable: test_crate::ToType::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl ToType<bool> for u64}::to_type
@@ -697,7 +697,7 @@ pub trait OfType<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn of_type<T, TraitClause0_1: (T: Sized), TraitClause1_1: (T: ToType<Self>), TraitClause2_1: (Self: Sized)>;
-    vtable: test_crate::OfType::{vtable}
+    vtable: test_crate::OfType::{vtable}<'_>
 }
 
 // Full name: test_crate::h3
@@ -884,7 +884,7 @@ trait TestTrait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn test<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::{TestType<T>[TraitClause0]}::test::TestTrait::{vtable}
+    vtable: test_crate::{TestType<T>[TraitClause0]}::test::TestTrait::{vtable}<'_>
 }
 
 // Full name: test_crate::{TestType<T>[TraitClause0]}::test::{impl TestTrait for TestType1}
@@ -1106,14 +1106,14 @@ pub trait ParentTrait0<Self>
     type W
     fn get_name<'_0_1, Outlives0: (Self: '_0_1)>;
     fn get_w<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::ParentTrait0::{vtable}<Self::W>
+    vtable: test_crate::ParentTrait0::{vtable}<'_, Self::W>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::ParentTrait1
 pub trait ParentTrait1<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::ParentTrait1::{vtable}
+    vtable: test_crate::ParentTrait1::{vtable}<'_>
 }
 
 // Full name: test_crate::ChildTrait
@@ -1122,7 +1122,7 @@ pub trait ChildTrait<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: ParentTrait0)
     proof ImpliedClause2: (Self: ParentTrait1)
-    vtable: test_crate::ChildTrait::{vtable}<Self::ImpliedClause1::W>
+    vtable: test_crate::ChildTrait::{vtable}<'_, Self::ImpliedClause1::W>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::test_child_trait1
@@ -1190,7 +1190,7 @@ pub trait ChildTrait1<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: ParentTrait1)
-    vtable: test_crate::ChildTrait1::{vtable}
+    vtable: test_crate::ChildTrait1::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl ParentTrait1 for usize}
@@ -1212,7 +1212,7 @@ pub trait Iterator<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
-    vtable: test_crate::Iterator::{vtable}<Self::Item>
+    vtable: test_crate::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::IntoIterator
@@ -1227,7 +1227,7 @@ where
     type Item
     type IntoIter
     fn into_iter;
-    vtable: test_crate::IntoIterator::{vtable}<Self::Item, Self::IntoIter>
+    vtable: test_crate::IntoIterator::{vtable}<'_, Self::Item, Self::IntoIter>[Self::ImpliedClause1, Self::ImpliedClause3, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::FromResidual
@@ -1235,7 +1235,7 @@ trait FromResidual<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::FromResidual::{vtable}<T>
+    vtable: test_crate::FromResidual::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Try
@@ -1254,7 +1254,7 @@ pub trait WithTarget<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Target: Sized)
     type Target
-    vtable: test_crate::WithTarget::{vtable}<Self::Target>
+    vtable: test_crate::WithTarget::{vtable}<'_, Self::Target>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::ParentTrait2
@@ -1264,7 +1264,7 @@ pub trait ParentTrait2<Self>
     proof ImpliedClause1: (Self::U: Sized)
     proof ImpliedClause2: (Self::U: WithTarget)
     type U
-    vtable: test_crate::ParentTrait2::{vtable}<Self::U>
+    vtable: test_crate::ParentTrait2::{vtable}<'_, Self::U>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::ChildTrait2
@@ -1321,7 +1321,7 @@ pub trait CFnOnce<Self, Args>
     proof ImpliedClause2: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: test_crate::CFnOnce::{vtable}<Args, Self::Output>
+    vtable: test_crate::CFnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::CFnMut
@@ -1331,7 +1331,7 @@ pub trait CFnMut<Self, Args>
     proof ImpliedClause1: (Self: CFnOnce<Args>)
     proof ImpliedClause2: (Args: Sized)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::CFnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: test_crate::CFnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause2]
 }
 
 // Full name: test_crate::CFn
@@ -1341,7 +1341,7 @@ pub trait CFn<Self, Args>
     proof ImpliedClause1: (Self: CFnMut<Args>)
     proof ImpliedClause2: (Args: Sized)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::CFn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: test_crate::CFn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1::ImpliedClause2]
 }
 
 // Full name: test_crate::GetTrait
@@ -1351,7 +1351,7 @@ pub trait GetTrait<Self>
     proof ImpliedClause1: (Self::W: Sized)
     type W
     fn get_w<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::GetTrait::{vtable}<Self::W>
+    vtable: test_crate::GetTrait::{vtable}<'_, Self::W>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::test_get_trait
@@ -1523,7 +1523,7 @@ trait RecursiveImpl<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     proof ImpliedClause2: (Self::Item: RecursiveImpl)
     type Item
-    vtable: test_crate::RecursiveImpl::{vtable}<Self::Item>
+    vtable: test_crate::RecursiveImpl::{vtable}<'_, Self::Item>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl RecursiveImpl for ()}
@@ -1667,7 +1667,7 @@ trait test_crate::assoc_ty_trait_ref::SliceIndex<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Output: Sized)
     type Output
-    vtable: test_crate::assoc_ty_trait_ref::SliceIndex::{vtable}<Self::Output>
+    vtable: test_crate::assoc_ty_trait_ref::SliceIndex::{vtable}<'_, Self::Output>[Self::ImpliedClause1]
 }
 
 fn test_crate::assoc_ty_trait_ref::index<I>() -> TraitClause1::Output

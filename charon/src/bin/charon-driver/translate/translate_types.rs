@@ -324,23 +324,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         Ok(ty)
                     })?;
 
-                if let Some(clause) = dyn_trait.principal_trait_clause()
-                    && let front::ClauseKind::Trait(trait_predicate) =
-                        clause.frontend_skip_binder_ref()
-                {
-                    let def_id = &trait_predicate.trait_ref.def_id;
-                    if self.trait_is_dyn_compatible(def_id) && !def_id.is_auto_trait(self.tcx) {
-                        // Ensure the vtable type is translated. The first predicate is the one that
-                        // can have methods, i.e. a vtable. We don't do this for auto-traits as they
-                        // just reuse the root vtable.
-                        let s = self.frontend_state_with_id();
-                        let vtable_ref = trait_predicate
-                            .trait_ref
-                            .make_derived(s, front::DerivedItemKind::VTableDef);
-                        let _: TypeDeclId = self.register_item(span, &vtable_ref);
-                    }
-                }
-                TyKind::DynTrait(DynPredicate { binder })
+                let vtable = self.translate_type_decl_ref(span, &dyn_trait.vtable)?;
+                TyKind::DynTrait(DynPredicate { binder, vtable })
             }
 
             front::TyKind::Infer(_) => {
@@ -622,7 +607,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 front::SyntheticItem::Str => Some(BuiltinAdt::Str),
                 front::SyntheticItem::Array
                 | front::SyntheticItem::Slice
-                | front::SyntheticItem::FnPtr(_) => None,
+                | front::SyntheticItem::FnPtr(_)
+                | front::SyntheticItem::Dyn(_) => None,
             })
             .or_else(|| {
                 item.def_id
@@ -661,19 +647,11 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                     && let rustc_dyn_ty = args.type_at(0)
                     && let ty::Dynamic(predicates, _) = rustc_dyn_ty.kind() =>
             {
-                // Use the `dyn Trait` type as self type so that assoc types projections on it can
-                // be normalized.
-                let tref = match predicates.principal() {
-                    Some(principal) => principal.with_self_ty(tcx, rustc_dyn_ty),
-                    // `dyn` types without principal (e.g. `dyn Send`) use the root vtable.
-                    None => ty::Binder::dummy(front::destruct_tref(tcx, rustc_dyn_ty)),
-                };
-                let tref = self.catch_sinto(span, &tref)?;
-                let vtable = self.translate_region_binder(span, &tref, |ctx, tref| {
-                    ctx.translate_vtable_struct_ref(span, tref)
-                })?;
-                let vtable = self.erase_region_binder(vtable);
-                PtrMetadata::VTable(vtable)
+                let vtable = front::ItemRef::translate_dyn_vtable_def(
+                    self.frontend_state_with_id(),
+                    predicates,
+                );
+                PtrMetadata::VTable(self.translate_type_decl_ref(span, &vtable)?)
             }
             Ok(_) => unreachable!("unexpected unsized tail type"),
             // extra check, as `ptr_metadata_ty_or_tail` ignores `Sized` bounds

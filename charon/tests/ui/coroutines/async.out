@@ -43,7 +43,7 @@ pub trait Future<Self>
     proof ImpliedClause1: (Self::Output: Sized)
     type Output
     fn poll<'_0_1, '_1_1, '_2_1, Outlives0: (Self: '_0_1), Outlives1: ('_2_1: '_1_1)>;
-    vtable: core::future::future::Future::{vtable}<Self::Output>
+    vtable: core::future::future::Future::{vtable}<'_, Self::Output>[Self::ImpliedClause1]
 }
 
 // Full name: core::future::into_future::{impl IntoFuture for F}::into_future
@@ -77,7 +77,7 @@ pub trait Deref<Self>
     proof ImpliedClause0: (Self::Target: MetaSized)
     type Target
     fn deref<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Target: '_0_1)>;
-    vtable: core::ops::deref::Deref::{vtable}<Self::Target>
+    vtable: core::ops::deref::Deref::{vtable}<'_, Self::Target>[Self::ImpliedClause0]
 }
 
 // Full name: core::ops::deref::{impl Deref for &'_0 mut T}::deref
@@ -103,17 +103,21 @@ where
 
 // Full name: core::panicking::panic_const::panic_const_async_fn_resumed
 #[track_caller]
+#[cold]
 #[lang_item(PanicAsyncFnResumed)]
 pub fn panic_const_async_fn_resumed() -> !
 = <opaque>
 
 // Full name: core::panicking::panic_const::panic_const_async_fn_resumed_panic
 #[track_caller]
+#[cold]
 #[lang_item(PanicAsyncFnResumedPanic)]
 pub fn panic_const_async_fn_resumed_panic() -> !
 = <opaque>
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>

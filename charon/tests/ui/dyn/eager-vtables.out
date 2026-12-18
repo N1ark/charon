@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,12 +19,12 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
-opaque type core::marker::Destruct::{vtable}
+opaque type core::marker::Destruct::{vtable}<'dyn0>
 
 // Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
-vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::result::Result
 #[diagnostic_item("Result")]
@@ -37,8 +37,13 @@ where
     Err { _0: E },
 }
 
-struct str {
-    _0: [u8],
+struct test_crate::Foo::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Foo + 'dyn0)),
+    method_bar: fn<'_0_1>(&'_0_1 (dyn Foo + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
 // Full name: test_crate::Foo
@@ -46,16 +51,11 @@ trait Foo<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn bar<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Foo::{vtable}
+    vtable: test_crate::Foo::{vtable}<'_>
 }
 
-struct test_crate::Foo::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Foo)),
-    method_bar: fn<'_0_1>(&'_0_1 (dyn Foo)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    root: &'static core::marker::Destruct::{vtable},
+struct str {
+    _0: [u8],
 }
 
 // Full name: test_crate::S
@@ -150,7 +150,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Foo))
 }
 
 // Full name: test_crate::{impl Foo for ()}::{vtable}
-vtable impl_Foo_for_unit::{vtable}: test_crate::Foo::{vtable} = test_crate::Foo::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr({vtable_drop_shim}<'_>), method_bar: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, root: &impl_Destruct_for_T::{vtable}<()> }
+vtable impl_Foo_for_unit::{vtable}: test_crate::Foo::{vtable}<'_> = test_crate::Foo::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr({vtable_drop_shim}<'_>), method_bar: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, root: &impl_Destruct_for_T::{vtable}<()> }
 
 // Full name: test_crate::{impl Foo for ()}
 impl "impl_Foo_for_unit" Foo for () {

@@ -29,7 +29,7 @@ pub trait Parent<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::Parent::{vtable}<T>
+    vtable: test_crate::Parent::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Child
@@ -38,7 +38,7 @@ pub trait Child<Self, T>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Parent<Wrapper<T>[Self::ImpliedClause2]>)
     proof ImpliedClause2: (T: Sized)
-    vtable: test_crate::Child::{vtable}<T>
+    vtable: test_crate::Child::{vtable}<'_, T>[Self::ImpliedClause2, {built_in impl Sized for Wrapper<T>[Self::ImpliedClause2]}]
 }
 
 // Full name: test_crate::{impl Parent<Wrapper<u8>[{built_in impl Sized for u8}]> for ()}

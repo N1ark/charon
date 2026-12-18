@@ -12,7 +12,7 @@ pub fn used() -> u32
 pub trait Describe<Self>
 {
     fn describe<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: crate_a::Describe::{vtable}
+    vtable: crate_a::Describe::{vtable}<'_>
 }
 
 // Full name: crate_b::entry

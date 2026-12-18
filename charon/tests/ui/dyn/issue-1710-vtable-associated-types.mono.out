@@ -1,11 +1,11 @@
 # Final LLBC before serialization:
 
+opaque type core::iter::traits::iterator::Iterator::{vtable}
+
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]
 pub trait MetaSized<Self>
-
-opaque type core::iter::traits::iterator::Iterator::{vtable}
 
 // Full name: core::iter::traits::iterator::Iterator
 #[lang_item(Iterator)]
@@ -17,6 +17,8 @@ pub trait Iterator<Self>
 }
 
 // Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
 #[lang_item(PanicInCleanup)]
 fn panic_in_cleanup() -> !
 = <opaque>

@@ -41,7 +41,7 @@ impl "impl_Clone_for_i32" Clone for i32 {
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Ordering
@@ -70,7 +70,7 @@ pub trait PartialOrd<Self, Rhs>
 {
     proof ImpliedClause0: (Self: PartialEq<Rhs>)
     fn partial_cmp<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::impls::{impl PartialEq<i32> for i32}::eq
@@ -169,7 +169,7 @@ pub trait Iterator<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: core::iter::range::{impl Iterator for Range<A>[TraitClause0]}::next

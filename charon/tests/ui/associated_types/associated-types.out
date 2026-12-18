@@ -12,7 +12,7 @@ pub trait Borrow<Self, Borrowed>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Borrowed: MetaSized)
     fn borrow<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Borrowed: '_0_1)>;
-    vtable: core::borrow::Borrow::{vtable}<Borrowed>
+    vtable: core::borrow::Borrow::{vtable}<'_, Borrowed>[Self::ImpliedClause1]
 }
 
 // Full name: core::marker::Sized
@@ -79,7 +79,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::option::Option
@@ -342,7 +342,7 @@ trait test_crate::loopy::Bar<Self, Self_BarTy>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_BarTy: Sized)
-    vtable: test_crate::loopy::Bar::{vtable}<Self_BarTy>
+    vtable: test_crate::loopy::Bar::{vtable}<'_, Self_BarTy>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::loopy::{impl test_crate::loopy::Bar<bool> for ()}
@@ -360,7 +360,7 @@ trait test_crate::loopy::Foo<Self>
     proof ImpliedClause3: (Self::FooTy: test_crate::loopy::Bar<Self::Self_Clause3_BarTy>)
     type FooTy
     type Self_Clause3_BarTy
-    vtable: test_crate::loopy::Foo::{vtable}<Self::FooTy>
+    vtable: test_crate::loopy::Foo::{vtable}<'_, Self::FooTy>[Self::ImpliedClause3, Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::loopy::{impl test_crate::loopy::Foo for ()}
@@ -384,7 +384,7 @@ trait Baz<Self, T>
     proof ImpliedClause4: (Self::BazTy: Sized)
     type BazTy
     type Self_Clause3_BarTy
-    vtable: test_crate::loopy::Baz::{vtable}<T, Self::BazTy>
+    vtable: test_crate::loopy::Baz::{vtable}<'_, T, Self::BazTy>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause4]
 }
 
 // Full name: test_crate::loopy::{impl Baz<()> for ()}
@@ -405,7 +405,7 @@ trait test_crate::loopy_with_generics::Bar<'a, Self, T, U, Self_BarTy>
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (U: Sized)
     proof ImpliedClause3: (Self_BarTy: Sized)
-    vtable: test_crate::loopy_with_generics::Bar::{vtable}<'a, T, U, Self_BarTy>
+    vtable: test_crate::loopy_with_generics::Bar::{vtable}<'_, '_, T, U, Self_BarTy>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::loopy_with_generics::{impl test_crate::loopy_with_generics::Bar<'a, u8, T, &'a T> for ()}
@@ -430,7 +430,7 @@ trait test_crate::loopy_with_generics::Foo<'b, Self, T>
     proof ImpliedClause4: (Self::FooTy: test_crate::loopy_with_generics::Bar<'b, u8, Option<T>[Self::ImpliedClause1], Self::Self_Clause4_BarTy>)
     type FooTy
     type Self_Clause4_BarTy
-    vtable: test_crate::loopy_with_generics::Foo::{vtable}<'b, T, Self::FooTy>
+    vtable: test_crate::loopy_with_generics::Foo::{vtable}<'_, '_, T, Self::FooTy>[Self::ImpliedClause1, Self::ImpliedClause4, Self::ImpliedClause3, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::loopy_with_generics::{impl test_crate::loopy_with_generics::Foo<'static, u16> for ()}
@@ -466,7 +466,7 @@ where
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (Self_X: Sized)
     proof ImpliedClause3: (Self_Item: Sized)
-    vtable: test_crate::params::Foo::{vtable}<'a, T, Self_X, Self_Item>
+    vtable: test_crate::params::Foo::{vtable}<'_, '_, T, Self_Item, Self_X>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::params::{impl test_crate::params::Foo<'a, Option<T>[TraitClause0], &'a (), &'a (Option<T>[TraitClause0], &'a ())> for ()}

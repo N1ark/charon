@@ -30,7 +30,6 @@ pub mod normalize {
     pub mod normalize_trait_refs;
     pub mod partial_monomorphization;
     pub mod skip_trait_refs_when_known;
-    pub mod transform_dyn_trait_calls;
 }
 
 /// Passes that undo some lowering done by rustc to recover an operation closer to what the user
@@ -158,9 +157,6 @@ pub fn run_transformation_passes(options: &CliOpts, ctx: &mut TransformCtx) {
         // directly instead of going via a `TraitRef`. This is done before associated-type lifting
         // because it messes up generic args order.
         CowBox::Borrowed(&normalize::skip_trait_refs_when_known::Transform),
-        // Transform dyn trait method calls to vtable function pointer calls.
-        // This should be early to handle the calls before other transformations.
-        CowBox::Borrowed(&normalize::transform_dyn_trait_calls::Transform),
         // Replace promoted and inline consts with calls to their initializers.
         simplify_output::anon_const_to_call::Transform::new(ctx),
         // Inline promoted and inline consts, as well as dummy auto-generated panic functions.

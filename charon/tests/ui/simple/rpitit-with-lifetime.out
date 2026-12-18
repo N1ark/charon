@@ -34,7 +34,7 @@ pub trait Iterator<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Foo

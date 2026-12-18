@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    non-dyn-compatible
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: test_crate::W
@@ -59,7 +59,7 @@ where
     TraitClause1: (T: Destruct),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_W::drop_glue<'_0_1, T>[TraitClause0, TraitClause1]
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::W{alias#1}
@@ -75,7 +75,7 @@ where
     TraitClause1: (T: Destruct),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_W::drop_glue<'_0_1, W<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W<T>[TraitClause0, TraitClause1]}, {alias#2}<T>[TraitClause0, TraitClause1]]
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::W{alias#2}
@@ -91,7 +91,7 @@ where
     TraitClause1: (T: Destruct),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_W::drop_glue<'_0_1, W{alias#1}<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W{alias#1}<T>[TraitClause0, TraitClause1]}, {alias#3}<T>[TraitClause0, TraitClause1]]
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::W{alias#3}
@@ -107,7 +107,7 @@ where
     TraitClause1: (T: Destruct),
 {
     fn drop_glue<'_0_1> = impl_Destruct_for_W::drop_glue<'_0_1, W{alias#2}<T>[TraitClause0, TraitClause1]>[{built_in impl Sized for W{alias#2}<T>[TraitClause0, TraitClause1]}, {alias#4}<T>[TraitClause0, TraitClause1]]
-    non-dyn-compatible
+    vtable: lazy
 }
 
 // Full name: test_crate::f

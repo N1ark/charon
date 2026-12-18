@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -36,7 +36,7 @@ trait Trait<Self, Self_Assoc>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Assoc: Sized)
-    vtable: test_crate::Trait::{vtable}<Self_Assoc>
+    vtable: test_crate::Trait::{vtable}<'_, Self_Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::takes_trait
@@ -63,7 +63,7 @@ trait IntoIterator<Self, Self_IntoIter>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_IntoIter: Sized)
     proof ImpliedClause2: (Self_IntoIter: Trait<()>)
-    vtable: test_crate::IntoIterator::{vtable}<Self_IntoIter>
+    vtable: test_crate::IntoIterator::{vtable}<'_, Self_IntoIter>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::collect

@@ -21,7 +21,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -35,7 +35,7 @@ fn panic_in_cleanup() -> !
 trait OtherTrait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::OtherTrait::{vtable}
+    vtable: test_crate::OtherTrait::{vtable}<'_>
 }
 
 // Full name: test_crate::ImpliesOtherTrait
@@ -43,7 +43,7 @@ trait ImpliesOtherTrait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: OtherTrait)
-    vtable: test_crate::ImpliesOtherTrait::{vtable}
+    vtable: test_crate::ImpliesOtherTrait::{vtable}<'_>
 }
 
 // Full name: test_crate::HasMethod
@@ -51,7 +51,7 @@ trait HasMethod<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::HasMethod::{vtable}
+    vtable: test_crate::HasMethod::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl HasMethod for T}::method

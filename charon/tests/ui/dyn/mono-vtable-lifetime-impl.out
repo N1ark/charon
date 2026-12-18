@@ -26,10 +26,6 @@ opaque type core::marker::Destruct::{vtable}
 // Full name: core::marker::Destruct::{impl Destruct for Pattern::<'_>}::{vtable}::<Pattern::<'_>>
 vtable {impl Destruct for Pattern::<'_>}::{vtable}::<Pattern::<'_>>: core::marker::Destruct::{vtable} = Opaque(VTable was chosen to be opaque)
 
-struct str {
-    _0: [u8],
-}
-
 struct test_crate::Trait::{vtable} {
     size: usize,
     align: usize,
@@ -37,6 +33,10 @@ struct test_crate::Trait::{vtable} {
     method_method: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
     root: &'static core::marker::Destruct::{vtable},
+}
+
+struct str {
+    _0: [u8],
 }
 
 // Full name: test_crate::Trait

@@ -37,7 +37,7 @@ where
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Eq
@@ -54,7 +54,7 @@ pub trait Eq<Self>
 pub trait StructuralPartialEq<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: core::marker::StructuralPartialEq::{vtable}
+    vtable: core::marker::StructuralPartialEq::{vtable}<'_>
 }
 
 // Full name: core::marker::ConstParamTy_

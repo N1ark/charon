@@ -1,0 +1,320 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: core::marker::Send
+#[lang_item(Send)]
+#[diagnostic_item("Send")]
+pub unsafe auto trait Send<Self>
+
+// Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+// Full name: alloc::boxed::Box
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box<T>
+
+struct () {}
+
+// Full name: alloc::boxed::Box::{impl Destruct for Box<T>}::drop_glue
+unsafe fn drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>)
+where
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+struct test_crate::Super::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super + 'dyn0)),
+    method_method: fn<'_0_1>(&'_0_1 (dyn Super + 'dyn0)),
+    method_by_value: fn(*mut (dyn Super + 'dyn0)),
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Super
+trait Super<Self>
+{
+    fn method<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn by_value;
+    vtable: test_crate::Super::{vtable}<'_>
+}
+
+struct test_crate::Sub::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Sub + 'dyn0)),
+    method_sub_method: fn<'_0_1>(&'_0_1 (dyn Sub + 'dyn0)),
+    super_trait_0: &'static test_crate::Super::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: Super)
+    fn sub_method<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Sub::{vtable}<'_>
+}
+
+struct test_crate::SubSub::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn SubSub + 'dyn0)),
+    super_trait_0: &'static test_crate::Sub::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::SubSub
+trait SubSub<Self>
+{
+    proof ImpliedClause0: (Self: Sub)
+    vtable: test_crate::SubSub::{vtable}<'_>
+}
+
+// Full name: {impl Super for (dyn Super + Send + 'dyn0)}::method
+fn {impl Super for (dyn Super + Send + 'dyn0)}::method<'dyn0, '_1>(_1: &'_1 (dyn Super + Send + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Super + Send + 'dyn0); // arg #1
+    let mut _2: &'1 (dyn Super + '2); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Super + '4)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'9 (dyn Super + '10),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_method>(read _2.metadata)
+    _0 = (read _3)<'22>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super for (dyn Sub + 'dyn0)}::method
+fn {impl Super for (dyn Sub + 'dyn0)}::method<'dyn0, '_1>(_1: &'_1 (dyn Sub + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Sub + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Super + '1); // anonymous local
+    let mut _3: fn<'_0_1>(&'_0_1 (dyn Super + '3)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn Super + '9),  at [4]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_method>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super for (dyn Sub + 'dyn0)}::by_value
+fn {impl Super for (dyn Sub + 'dyn0)}::by_value<'dyn0>(_1: (dyn Sub + 'dyn0))
+{
+    let mut _0: (); // return
+    let mut _1: (dyn Sub + 'dyn0); // arg #1
+    let mut _2: *mut (dyn Sub + 'dyn0); // anonymous local
+    let mut _3: *mut (dyn Super + '0); // anonymous local
+    let mut _4: fn(*mut (dyn Super + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &raw mut _1
+    storage_live(_3)
+    _3 = unsize_cast<*mut (dyn Super + '6),  at [4]>(move _2)
+    storage_live(_4)
+    _4 = vtable_lookup<method_by_value>(read _3.metadata)
+    _0 = (read _4)(move _3)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super for (dyn Sub + 'dyn0)}
+impl<'dyn0> Super for (dyn Sub + 'dyn0) {
+    fn method<'_0_1> = {impl Super for (dyn Sub + 'dyn0)}::method<'dyn0, '_0_1>
+    fn by_value = {impl Super for (dyn Sub + 'dyn0)}::by_value<'dyn0>
+    vtable: lazy
+}
+
+// Full name: {impl Sub for (dyn Sub + 'dyn0)}::sub_method
+fn sub_method<'dyn0, '_1>(_1: &'_1 (dyn Sub + 'dyn0))
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: (); // return
+    let mut _1: &'_1 (dyn Sub + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Sub + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn Sub + '2)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Sub + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_sub_method>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Sub for (dyn Sub + 'dyn0)}
+impl<'dyn0> Sub for (dyn Sub + 'dyn0) {
+    proof ImpliedClause0: ((dyn Sub + 'dyn0): Super) = {impl Super for (dyn Sub + 'dyn0)}<'dyn0>
+    fn sub_method<'_0_1> = sub_method<'dyn0, '_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::call_with_auto_trait
+fn call_with_auto_trait<'_0>(x: &'_0 (dyn Super + Send + '_0))
+{
+    let mut _0: (); // return
+    let x: &'5 (dyn Super + Send + '6); // arg #1
+    let mut _2: &'8 (dyn Super + Send + '9); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = {impl Super for (dyn Super + Send + 'dyn0)}::method<'15, '19>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::call_super_by_value
+fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
+{
+    let mut _0: (); // return
+    let x: Box<(dyn Sub + '4)>; // arg #1
+    let mut _2: Box<(dyn Sub + '6)>; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move x
+    _0 = {impl Super for (dyn Sub + 'dyn0)}::by_value<'9>(move (*_2))
+    ↳⚡ conditional_drop[drop_glue<'21, (dyn Sub + '19), Global>] _2
+        ↳⚡ storage_dead(x)
+            unwind_terminate(in_cleanup)
+        conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] x
+        ↳⚡ storage_dead(x)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        unwind_continue
+    conditional_drop[drop_glue<'30, (dyn Sub + '28), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] x
+        ↳⚡ storage_dead(x)
+            unwind_terminate(in_cleanup)
+        storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    conditional_drop[drop_glue<'48, (dyn Sub + '46), Global>] x
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::upcast_nested
+fn upcast_nested<'_0>(x: &'_0 (dyn SubSub + '_0)) -> &'_0 (dyn Super + '_0)
+{
+    let mut _0: &'5 (dyn Super + '6); // return
+    let x: &'13 (dyn SubSub + '14); // arg #1
+    let mut _2: &'16 (dyn Super + '17); // anonymous local
+    let _3: &'19 (dyn Super + '20); // anonymous local
+    let mut _4: &'22 (dyn SubSub + '23); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x) with_metadata(read x.metadata)
+    _3 = unsize_cast<&'27 (dyn Super + '28),  at [3, 4]>(move _4)
+    storage_dead(_4)
+    _2 = &(*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'32 (dyn Super + '33),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::call_generic
+fn call_generic<'_0, T>(x: &'_0 T)
+where
+    TraitClause0: (T: Sub),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = TraitClause0::ImpliedClause0::method<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::call_generic_with_dyn
+fn call_generic_with_dyn<'_0>(x: &'_0 (dyn Sub + '_0))
+{
+    let mut _0: (); // return
+    let x: &'5 (dyn Sub + '6); // arg #1
+    let mut _2: &'8 (dyn Sub + '9); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = call_generic<'35, (dyn Sub + '21)>[{impl Sub for (dyn Sub + 'dyn0)}<'23>](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+

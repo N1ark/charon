@@ -44,7 +44,7 @@ trait ProveWithParentClause<Self, T, Self_X, Self_Item>
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (Self_X: Sized)
     proof ImpliedClause3: (Self_Item: Sized)
-    vtable: test_crate::ProveWithParentClause::{vtable}<T, Self_X, Self_Item>
+    vtable: test_crate::ProveWithParentClause::{vtable}<'_, T, Self_X, Self_Item>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::{impl ProveWithParentClause<Option<T>[TraitClause0], (), Tuple<Option<T>[TraitClause0], ()>[{built_in impl Sized for Option<T>[TraitClause0]}, {built_in impl MetaSized for ()}]> for ()}
@@ -66,7 +66,7 @@ trait ProveWithItemClause<Self, T, Self_X, Self_Item>
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (Self_X: Sized)
     proof ImpliedClause3: (Self_Item: Sized)
-    vtable: test_crate::ProveWithItemClause::{vtable}<T, Self_X, Self_Item>
+    vtable: test_crate::ProveWithItemClause::{vtable}<'_, T, Self_X, Self_Item>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::{impl ProveWithItemClause<Option<T>[TraitClause0], (), Tuple<(), Option<T>[TraitClause0]>[{built_in impl Sized for ()}, {built_in impl MetaSized for Option<T>[TraitClause0]}]> for ()}

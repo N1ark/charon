@@ -23,6 +23,12 @@ pub trait Tuple<Self>
     non-dyn-compatible
 }
 
+opaque type core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -34,7 +40,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -47,10 +53,8 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
-
-opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
 
 // Full name: core::ops::function::Fn
 #[fundamental]
@@ -62,7 +66,7 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::option::Option
@@ -120,7 +124,7 @@ where
 {}
 
 // Full name: test_crate::foo::{closure}::{impl Fn<(&'_7 u8,)> for test_crate::foo::{closure}::{closure}<'a, '_1, '_2, '_3, '_4, '_5, '_6, T>[TraitClause0]}::{vtable}
-vtable impl_Fn_tuple_for_closure::{vtable}<'a, '_1, '_2, '_3, '_4, '_5, '_6, '_7, T>: core::ops::function::Fn::{vtable}<(&'_7 u8,), (&'_ u8, Option<&'_ T>[{built_in impl Sized for &'_ T}])>
+vtable impl_Fn_tuple_for_closure::{vtable}<'a, '_1, '_2, '_3, '_4, '_5, '_6, '_7, T>: core::ops::function::Fn::{vtable}<'_, (&'_ u8,), (&'_ u8, Option<&'_ T>[{built_in impl Sized for &'_ T}])>[{built_in impl Sized for (&'_ u8,)}, {built_in impl Tuple for (&'_ u8,)}, {built_in impl Sized for (&'_ u8, Option<&'_ T>[{built_in impl Sized for &'_ T}])}]
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
@@ -292,15 +296,16 @@ where
     Outlives10: ('_4: '_2),
     Outlives11: ('_3: '_2),
     Outlives12: (T: '_3),
+    Outlives13: (T: '_2),
 {
-    let mut _0: (&'47 T, &'48 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'53 T>[{built_in impl Sized for &'53 T}])> + '49)); // return
-    let mut _1: &'67 test_crate::foo::{closure}<'a, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]; // arg #1
+    let mut _0: (&'238 T, &'239 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'244 T>[{built_in impl Sized for &'244 T}])> + '240)); // return
+    let mut _1: &'298 test_crate::foo::{closure}<'a, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]; // arg #1
     let mut tupled_args: (); // arg #2
-    let mut _3: &'68 T; // anonymous local
-    let mut _4: &'69 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'74 T>[{built_in impl Sized for &'74 T}])> + '70); // anonymous local
-    let mut _5: &'93 test_crate::foo::{closure}::{closure}<'94, '95, '96, '97, '98, '99, '100, T>[TraitClause0]; // anonymous local
-    let _6: &'101 test_crate::foo::{closure}::{closure}<'102, '103, '104, '105, '106, '107, '108, T>[TraitClause0]; // anonymous local
-    let mut _7: &'116 test_crate::foo::{closure}::{closure}<'117, '118, '119, '120, '121, '122, '123, T>[TraitClause0]; // anonymous local
+    let mut _3: &'299 T; // anonymous local
+    let mut _4: &'300 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'305 T>[{built_in impl Sized for &'305 T}])> + '301); // anonymous local
+    let mut _5: &'364 test_crate::foo::{closure}::{closure}<'365, '366, '367, '368, '369, '370, '371, T>[TraitClause0]; // anonymous local
+    let _6: &'372 test_crate::foo::{closure}::{closure}<'373, '374, '375, '376, '377, '378, '379, T>[TraitClause0]; // anonymous local
+    let mut _7: &'387 test_crate::foo::{closure}::{closure}<'388, '389, '390, '391, '392, '393, '394, T>[TraitClause0]; // anonymous local
 
     storage_live(_0)
     storage_live(_7)
@@ -309,10 +314,10 @@ where
     storage_live(_4)
     storage_live(_5)
     storage_live(_6)
-    _7 = const {promoted_const}<'128, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]
+    _7 = const {promoted_const}<'399, '_1, '_2, '_3, '_4, '_5, T>[TraitClause0]
     _6 = &(*_7)
     _5 = &(*_6)
-    _4 = unsize_cast<&'151 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'156 T>[{built_in impl Sized for &'159 T}])> + '152), &impl_Fn_tuple_for_closure::{vtable}<'225, '226, '227, '228, '229, '230, '231, '232, T>[TraitClause0]>(move _5)
+    _4 = unsize_cast<&'422 (dyn for<'b> Fn<(&'b u8,), ImpliedClause1::ImpliedClause1::Output = (&'b u8, Option<&'427 T>[{built_in impl Sized for &'430 T}])> + '423), &impl_Fn_tuple_for_closure::{vtable}<'627, '628, '629, '630, '631, '632, '633, '634, T>[TraitClause0]>(move _5)
     storage_dead(_5)
     _0 = (move _3, move _4)
     storage_dead(_6)

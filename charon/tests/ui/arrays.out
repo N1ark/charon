@@ -40,7 +40,7 @@ pub trait Index<Self, Idx, Self_Output>
     proof ImpliedClause2: (Self_Output: MetaSized)
     #[track_caller]
     fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self_Output: '_0_1)>;
-    vtable: core::ops::index::Index::{vtable}<Idx, Self_Output>
+    vtable: core::ops::index::Index::{vtable}<'_, Idx, Self_Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::array::{impl Index<I, Clause2_Output> for [T; N]}::index
@@ -62,7 +62,7 @@ pub trait IndexMut<Self, Idx, Self_Clause1_Output>
     proof ImpliedClause2: (Idx: MetaSized)
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self_Clause1_Output: '_0_1)>;
-    vtable: core::ops::index::IndexMut::{vtable}<Idx, Self_Clause1_Output>
+    vtable: core::ops::index::IndexMut::{vtable}<'_, Idx, Self_Clause1_Output>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause2]
 }
 
 // Full name: core::array::{impl IndexMut<I, Clause2_Clause1_Output> for [T; N]}::index_mut
@@ -107,7 +107,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::ops::range::Range
@@ -183,7 +183,7 @@ pub impl(in core) unsafe trait SliceIndex<Self, T, Self_Output>
     fn index<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self_Output: '_0_1)>;
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self_Output: '_0_1)>;
-    vtable: core::slice::index::SliceIndex::{vtable}<T, Self_Output>
+    vtable: core::slice::index::SliceIndex::{vtable}<'_, T, Self_Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::slice::index::{impl Index<I, Clause2_Output> for [T]}::index

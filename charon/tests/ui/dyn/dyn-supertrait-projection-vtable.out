@@ -1,12 +1,113 @@
+# Final LLBC before serialization:
 
-thread 'rustc' panicked at src/bin/charon-driver/translate/translate_trait_objects.rs:42:43:
-Found unexpected `Self`
-                        type when constructing vtable
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-error: Thread panicked when extracting item `test_crate::Callback::VTableDef`.
-  --> tests/ui/dyn/dyn-supertrait-projection-vtable.rs:11:1
-   |
-11 | trait Callback<T: Foo>: Super<T::V, A = ()> {}
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
-ERROR Charon failed to translate this code (1 errors)
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+// Full name: alloc::boxed::Box
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box<T>
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (type_error("removed allocator parameter"): Sized),
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: test_crate::Foo
+trait Foo<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::V: Sized)
+    type V
+    vtable: test_crate::Foo::{vtable}<'_, Self::V>[Self::ImpliedClause1]
+}
+
+struct () {}
+
+struct test_crate::Super::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<A, A = B> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Super
+trait Super<Self, X>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (X: Sized)
+    proof ImpliedClause2: (Self::A: Sized)
+    type A
+    vtable: test_crate::Super::{vtable}<'_, X, Self::A>[Self::ImpliedClause1, Self::ImpliedClause2]
+}
+
+struct test_crate::Callback::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Foo),
+    TraitClause2: (TraitClause1::V: Sized),
+    TraitClause3: (B: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Callback<A, ImpliedClause1::A = B> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, TraitClause1::V, B>[TraitClause2, TraitClause3],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Callback
+trait Callback<Self, T>
+where
+    TypeConstraint0: Self::ImpliedClause1::A = (),
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Super<Self::ImpliedClause3::V>)
+    proof ImpliedClause2: (T: Sized)
+    proof ImpliedClause3: (T: Foo)
+    vtable: test_crate::Callback::{vtable}<'_, T, ()>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1, {built_in impl Sized for ()}]
+}
+
+// Full name: test_crate::Bar
+struct Bar<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Foo),
+{
+    callback: Box<(dyn Callback<T, ImpliedClause1::A = ()> + 'static)>[{built_in impl MetaSized for (dyn Callback<T, ImpliedClause1::A = ()> + 'static)}, {built_in impl Sized for Global}],
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+
+

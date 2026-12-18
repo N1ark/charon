@@ -25,7 +25,7 @@ pub trait PrimeField<Self, Self_Repr>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Repr: Sized)
-    vtable: test_crate::PrimeField::{vtable}<Self_Repr>
+    vtable: test_crate::PrimeField::{vtable}<'_, Self_Repr>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::SqrtTables

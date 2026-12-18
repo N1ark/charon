@@ -24,7 +24,7 @@ pub trait Index<Self, Idx>
     type Output
     #[track_caller]
     fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::ops::index::Index::{vtable}<Idx, Self::Output>
+    vtable: core::ops::index::Index::{vtable}<'_, Idx, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::ops::index::IndexMut
@@ -36,7 +36,7 @@ pub trait IndexMut<Self, Idx>
     proof ImpliedClause2: (Idx: MetaSized)
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::ImpliedClause1::Output: '_0_1)>;
-    vtable: core::ops::index::IndexMut::{vtable}<Idx, Self::ImpliedClause1::Output>
+    vtable: core::ops::index::IndexMut::{vtable}<'_, Idx, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause2]
 }
 
 struct () {}

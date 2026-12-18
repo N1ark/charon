@@ -1,5 +1,3 @@
-//@ known-failure
-
 trait Foo {
     type V;
 }

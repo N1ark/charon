@@ -37,7 +37,8 @@ struct Plain {
 //     size: 16usize (guaranteed: at_least(align_to(max((offset_of(Plain._0) + size_of::<u32>()), (offset_of(Plain._1) + size_of::<u64>())), max(align_of::<u32>(), align_of::<u64>())))),
 //     align: 8usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<u64>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 8 (guaranteed: aligned(align_of::<u32>())),
@@ -58,7 +59,8 @@ struct WithCell {
 //     size: 8usize (guaranteed: at_least(align_to(max((offset_of(WithCell._0) + size_of::<u8>()), (offset_of(WithCell._1) + size_of::<Cell<u32>[{built_in impl MetaSized for u32}]>()), (offset_of(WithCell._2) + size_of::<u16>())), max(align_of::<u8>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>(), align_of::<u16>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>(), align_of::<u16>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: if_opsem_inhabited(Cell<u32>[{built_in impl MetaSized for u32}]),
 //     variants: [
 //         _: {
 //             offset of _0: 6 (guaranteed: aligned(align_of::<u8>())),
@@ -80,7 +82,8 @@ struct Nested {
 //     size: 12usize (guaranteed: at_least(align_to(max((offset_of(Nested._0) + size_of::<u32>()), (offset_of(Nested._1) + size_of::<WithCell>())), max(align_of::<u32>(), align_of::<WithCell>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<WithCell>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: if_opsem_inhabited(Cell<u32>[{built_in impl MetaSized for u32}]),
 //     variants: [
 //         _: {
 //             offset of _0: 8 (guaranteed: aligned(align_of::<u32>())),
@@ -101,7 +104,8 @@ enum Enum {
 //     size: 8usize (guaranteed: at_least(align_to(max((offset_of(Enum.A._0) + size_of::<u8>()), (offset_of(Enum.A._1) + size_of::<Cell<u8>[{built_in impl MetaSized for u8}]>()), (offset_of(Enum.B._0) + size_of::<Cell<u32>[{built_in impl MetaSized for u32}]>())), max(align_of::<u8>(), align_of::<Cell<u8>[{built_in impl MetaSized for u8}]>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<u8>(), align_of::<Cell<u8>[{built_in impl MetaSized for u8}]>(), align_of::<Cell<u32>[{built_in impl MetaSized for u32}]>()))),
 //     discriminator: read at offset 0 { 0u8 => A, 1u8 => B, _ => invalid },
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: (if_opsem_inhabited(Cell<u8>[{built_in impl MetaSized for u8}]) || if_opsem_inhabited(Cell<u32>[{built_in impl MetaSized for u32}])),
 //     variants: [
 //         A: {
 //             offset of _0: 1 (guaranteed: aligned(align_of::<u8>())),
@@ -127,7 +131,8 @@ struct Array {
 //     size: 8usize (guaranteed: at_least(align_to(max((offset_of(Array._0) + size_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>()), (offset_of(Array._1) + size_of::<u8>())), max(align_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>(), align_of::<u8>())))),
 //     align: 2usize (guaranteed: at_least(max(align_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>(), align_of::<u8>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: if_opsem_inhabited(Cell<u16>[{built_in impl MetaSized for u16}]),
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[Cell<u16>[{built_in impl MetaSized for u16}]; 3usize]>())),
@@ -148,7 +153,8 @@ union Union {
 //     size: 4usize (guaranteed: at_least(align_to(max((offset_of(Union.a) + size_of::<u32>()), (offset_of(Union.b) + size_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>())), max(align_of::<u32>(), align_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<u32>(), align_of::<ManuallyDrop<Cell<u16>[{built_in impl MetaSized for u16}]>[{built_in impl MetaSized for Cell<u16>[{built_in impl MetaSized for u16}]}]>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of a: 0 (guaranteed: aligned(align_of::<u32>())),
@@ -172,7 +178,8 @@ where
 //     size: ? (guaranteed: at_least(align_to((offset_of(Generic<T>[TraitClause0]._0) + size_of::<Cell<T>[TraitClause0::ImpliedClause0]>()), align_of::<Cell<T>[TraitClause0::ImpliedClause0]>()))),
 //     align: ? (guaranteed: at_least(align_of::<Cell<T>[TraitClause0::ImpliedClause0]>())),
 //     discriminator: none,
-//     inhabited: if_inhabited(Cell<T>[TraitClause0::ImpliedClause0]),
+//     layout_inhabited: if_inhabited(Cell<T>[TraitClause0::ImpliedClause0]),
+//     opsem_inhabited: if_opsem_inhabited(Cell<T>[TraitClause0::ImpliedClause0]),
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<Cell<T>[TraitClause0::ImpliedClause0]>())),

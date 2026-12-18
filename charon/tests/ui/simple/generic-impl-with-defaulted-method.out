@@ -32,7 +32,7 @@ pub trait BoolTrait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn foo<'_0_1, Outlives0: (Self: '_0_1)> = test_crate::BoolTrait::foo<'_0_1, Self>[Self]
-    vtable: test_crate::BoolTrait::{vtable}
+    vtable: test_crate::BoolTrait::{vtable}<'_>
 }
 
 pub fn test_crate::BoolTrait::foo<'_0, Self>(self: &'_0 Self)

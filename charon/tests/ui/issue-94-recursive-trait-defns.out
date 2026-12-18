@@ -59,7 +59,7 @@ pub trait T3<Self>
     proof ImpliedClause1: (Self::T: Sized)
     proof ImpliedClause2: (Self::T: T5)
     type T
-    vtable: test_crate::T3::{vtable}<Self::T>
+    vtable: test_crate::T3::{vtable}<'_, Self::T>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::T4
@@ -67,7 +67,7 @@ pub trait T4<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: T3)
-    vtable: test_crate::T4::{vtable}<Self::ImpliedClause1::T>
+    vtable: test_crate::T4::{vtable}<'_, Self::ImpliedClause1::T>[Self::ImpliedClause1::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::T5
@@ -77,7 +77,7 @@ pub trait T5<Self>
     proof ImpliedClause1: (Self::T: Sized)
     proof ImpliedClause2: (Self::T: T4)
     type T
-    vtable: test_crate::T5::{vtable}<Self::T>
+    vtable: test_crate::T5::{vtable}<'_, Self::T>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::T6

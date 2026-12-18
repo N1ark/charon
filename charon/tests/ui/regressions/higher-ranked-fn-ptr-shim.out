@@ -69,6 +69,24 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 1 | //@ known-failure
   | ^
 
+error: Error during trait resolution: Could not find a clause for `Binder { value: <for<'a> fn(&'a A) -> <B as Yokeable<'a>>::Output as std::ops::FnOnce<(&A,)>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <<for<'a> fn(&'a A) -> <B as Yokeable<'a>>::Output as std::ops::FnOnce<(&A,)>>::Output as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
+ --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
 error: Error during trait resolution: Could not find a clause for `Binder { value: <B as Yokeable<'_>>, bound_vars: [] }` in the current context: `Unimplemented`
  --> tests/ui/regressions/higher-ranked-fn-ptr-shim.rs:1:1
   |
@@ -285,7 +303,7 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
   | ^
 
 
-thread 'rustc' panicked at src/bin/charon-driver/translate/translate_items.rs:638:26:
+thread 'rustc' panicked at src/bin/charon-driver/translate/translate_items.rs:659:26:
 `ShimImpl`s have a shim
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 error: Thread panicked when extracting item `<fn_ptr>::ShimImpl(Clone)::BuiltinAssocItemImpl(core::clone::Clone::clone)`.

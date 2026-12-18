@@ -21,7 +21,7 @@ pub trait HasOutput<Self, Self_Output>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Output: Sized)
-    vtable: test_crate::HasOutput::{vtable}<Self_Output>
+    vtable: test_crate::HasOutput::{vtable}<'_, Self_Output>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl HasOutput<()> for ()}
@@ -36,7 +36,7 @@ pub trait HasOutput2<Self, Self_Clause1_Output>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: HasOutput<Self_Clause1_Output>)
-    vtable: test_crate::HasOutput2::{vtable}<Self_Clause1_Output>
+    vtable: test_crate::HasOutput2::{vtable}<'_, Self_Clause1_Output>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl HasOutput2<()> for ()}

@@ -21,7 +21,7 @@ pub trait Tr<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Tr::{vtable}
+    vtable: test_crate::Tr::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Tr for u32}::method
@@ -159,7 +159,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &x
-    _0 = TraitClause0::method<'12>(move _2)
+    _0 = TraitClause0::method<'14>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

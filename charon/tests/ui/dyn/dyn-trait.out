@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::cmp::PartialEq::{vtable}<Rhs>
+opaque type core::cmp::PartialEq::{vtable}<'dyn0, A>
 
 // Full name: core::cmp::PartialEq
 #[lang_item(PartialEq)]
@@ -8,7 +8,7 @@ opaque type core::cmp::PartialEq::{vtable}<Rhs>
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::marker::MetaSized
@@ -34,6 +34,12 @@ pub trait Tuple<Self>
     non-dyn-compatible
 }
 
+opaque type core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -45,7 +51,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -58,10 +64,8 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
-
-opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
 
 // Full name: core::ops::function::Fn
 #[fundamental]
@@ -73,7 +77,7 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::option::Option
@@ -85,6 +89,17 @@ where
 {
     None,
     Some { _0: T },
+}
+
+// Full name: core::result::Result
+#[diagnostic_item("Result")]
+pub enum Result<T, E>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (E: Sized),
+{
+    Ok { _0: T },
+    Err { _0: E },
 }
 
 // Full name: alloc::alloc::Global
@@ -113,6 +128,42 @@ where
 
 struct () {}
 
+// Full name: {impl Display for (dyn Display + 'dyn0)}::fmt
+fn fmt<'dyn0, '_1, '_2, '_3>(_1: &'_1 (dyn Display + 'dyn0), _2: &'_2 mut Formatter<'_3>) -> Result<(), Error>[{built_in impl Sized for ()}, {built_in impl Sized for Error}]
+where
+    Outlives0: ('dyn0: '_1),
+    Outlives1: ('_3: '_2),
+{
+    let mut _0: Result<(), Error>[{built_in impl Sized for ()}, {built_in impl Sized for Error}]; // return
+    let mut _1: &'_1 (dyn Display + 'dyn0); // arg #1
+    let mut _2: &'_2 mut Formatter<'_3>; // arg #2
+    let mut _3: &'0 (dyn Display + '1); // anonymous local
+    let mut _4: fn<'_0_1, '_1_1, '_2_1 where 'dyn0: '_0_1, '_2_1: '_1_1>(&'_0_1 (dyn Display + '2), &'_1_1 mut Formatter<'_2_1>) -> Result<(), Error>[{built_in impl Sized for ()}, {built_in impl Sized for Error}]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'5 (dyn Display + '6),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_0>(read _3.metadata)
+    _0 = (read _4)<'11, '12, '13>(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Display for (dyn Display + 'dyn0)}
+impl<'dyn0> Display for (dyn Display + 'dyn0) {
+    fn fmt<'_0_1, '_1_1, '_2_1> = fmt<'dyn0, '_0_1, '_1_1, '_2_1>
+    vtable: unknown // the vtable struct of the trait is excluded
+}
+
 struct (_,)<A> {
     _0: A,
 }
@@ -130,13 +181,13 @@ where
 fn destruct<'_0>(x: &'_0 (dyn Display + '_0)) -> String
 {
     let mut _0: String; // return
-    let x: &'3 (dyn Display + '4); // arg #1
-    let mut _2: &'5 (dyn Display + '6); // anonymous local
+    let x: &'5 (dyn Display + '6); // arg #1
+    let mut _2: &'8 (dyn Display + '9); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = to_string<'29, (dyn Display + '16)>[{built_in impl MetaSized for (dyn Display + '18)}, Display<(dyn Display + '19)>](move _2)
+    _0 = to_string<'55, (dyn Display + '29)>[{built_in impl MetaSized for (dyn Display + '33)}, {impl Display for (dyn Display + 'dyn0)}<'35>](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -157,8 +208,8 @@ where
     Outlives1: (T: '_1),
 {
     let mut _0: (); // return
-    let mut _1: &'10 (dyn for<'a where T: 'a> Fn<(&'a T,), ImpliedClause1::ImpliedClause1::Output = T> + '11); // arg #1
-    let mut _2: &'18 (dyn PartialEq<Option<T>[TraitClause0]> + '19); // arg #2
+    let mut _1: &'38 (dyn for<'a where T: 'a> Fn<(&'a T,), ImpliedClause1::ImpliedClause1::Output = T> + '39); // arg #1
+    let mut _2: &'56 (dyn PartialEq<Option<T>[TraitClause0]> + '57); // arg #2
 
     storage_live(_0)
     _0 = ()
@@ -171,7 +222,7 @@ where
 fn bar<'_0>(_1: &'_0 (dyn for<'_0_2> Fn<(&'_0_2 (dyn Display + '_0_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '_0))
 {
     let mut _0: (); // return
-    let mut _1: &'16 (dyn for<'_0_2> Fn<(&'_0_2 (dyn Display + '_0_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '17); // arg #1
+    let mut _1: &'128 (dyn for<'_0_2> Fn<(&'_0_2 (dyn Display + '_0_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '130); // arg #1
 
     storage_live(_0)
     _0 = ()

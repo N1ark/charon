@@ -26,41 +26,80 @@ let rec translated_crate_pretty : translated_crate -> fmt_ctx -> output -> unit
       fun_decl_ref_pretty x'1 c out;
       pp_string out "\n\n"
   | _ -> ());
+  fmt_ctx_join_with c out self.global_ctors "" (fun x'11 x'12 x'13 ->
+      let ctors = snd x'13 in
+      if
+        not
+          (match ctors with
+          | [] -> true
+          | _ -> false)
+      then (
+        pp_string x'12 "// Global ctors for ";
+        pp_string x'12 (fst x'13);
+        pp_string x'12 ": ";
+        fmt_ctx_join_with x'11 x'12 ctors ", " (fun x'25 x'26 x'27 ->
+            global_decl_id_pretty x'27 x'25 x'26);
+        pp_string x'12 "\n\n"));
   match self.declarations with
   | None ->
-      fmt_ctx_join_with c out (TypeDeclId.Map.values self.type_decls) ""
-        (fun x'11 x'12 x'13 ->
-          type_decl_pretty x'13 x'11 x'12;
-          pp_string x'12 "\n\n");
-      fmt_ctx_join_with c out (GlobalDeclId.Map.values self.global_decls) ""
-        (fun x'18 x'19 x'20 ->
-          global_decl_pretty x'20 x'18 x'19;
-          pp_string x'19 "\n\n");
-      fmt_ctx_join_with c out (TraitDeclId.Map.values self.trait_decls) ""
-        (fun x'25 x'26 x'27 ->
-          trait_decl_pretty x'27 x'25 x'26;
-          pp_string x'26 "\n\n");
-      fmt_ctx_join_with c out (TraitImplId.Map.values self.trait_impls) ""
-        (fun x'32 x'33 x'34 ->
-          trait_impl_pretty x'34 x'32 x'33;
-          pp_string x'33 "\n\n");
-      fmt_ctx_join_with c out (FunDeclId.Map.values self.fun_decls) ""
-        (fun x'39 x'40 x'41 ->
-          fun_decl_pretty x'41 x'39 x'40;
-          pp_string x'40 "\n\n")
-  | Some x'9 ->
-      fmt_ctx_join_with c out x'9 "" (fun x'46 x'47 x'48 ->
-          fmt_ctx_join_with x'46 x'47 (GAstUtils.declaration_group_to_list x'48)
-            "" (fun x'50 x'51 x'52 ->
-              let x'55 =
-                match translated_crate_get_item self x'52 with
+      fmt_ctx_join_with c out
+        (TypeDeclId.Map.values
+           (TypeDeclId.Map.filter_map
+              (fun x'34 x'35 -> Result.to_option x'35)
+              self.type_decls))
+        ""
+        (fun x'37 x'38 x'39 ->
+          type_decl_pretty x'39 x'37 x'38;
+          pp_string x'38 "\n\n");
+      fmt_ctx_join_with c out
+        (GlobalDeclId.Map.values
+           (GlobalDeclId.Map.filter_map
+              (fun x'44 x'45 -> Result.to_option x'45)
+              self.global_decls))
+        ""
+        (fun x'47 x'48 x'49 ->
+          global_decl_pretty x'49 x'47 x'48;
+          pp_string x'48 "\n\n");
+      fmt_ctx_join_with c out
+        (TraitDeclId.Map.values
+           (TraitDeclId.Map.filter_map
+              (fun x'54 x'55 -> Result.to_option x'55)
+              self.trait_decls))
+        ""
+        (fun x'57 x'58 x'59 ->
+          trait_decl_pretty x'59 x'57 x'58;
+          pp_string x'58 "\n\n");
+      fmt_ctx_join_with c out
+        (TraitImplId.Map.values
+           (TraitImplId.Map.filter_map
+              (fun x'64 x'65 -> Result.to_option x'65)
+              self.trait_impls))
+        ""
+        (fun x'67 x'68 x'69 ->
+          trait_impl_pretty x'69 x'67 x'68;
+          pp_string x'68 "\n\n");
+      fmt_ctx_join_with c out
+        (FunDeclId.Map.values
+           (FunDeclId.Map.filter_map
+              (fun x'74 x'75 -> Result.to_option x'75)
+              self.fun_decls))
+        ""
+        (fun x'77 x'78 x'79 ->
+          fun_decl_pretty x'79 x'77 x'78;
+          pp_string x'78 "\n\n")
+  | Some x'32 ->
+      fmt_ctx_join_with c out x'32 "" (fun x'84 x'85 x'86 ->
+          fmt_ctx_join_with x'84 x'85 (GAstUtils.declaration_group_to_list x'86)
+            "" (fun x'88 x'89 x'90 ->
+              let x'93 =
+                match translated_crate_get_item self x'90 with
                 | None ->
-                    pp_string x'51 "Missing decl: ";
-                    item_id_pretty x'52 x'50 x'51;
-                    pp_string x'51 "\n\n"
-                | Some x'54 ->
-                    item_ref_pretty x'54 x'50 x'51;
-                    pp_string x'51 "\n\n"
+                    pp_string x'89 "Missing decl: ";
+                    item_id_pretty x'90 x'88 x'89;
+                    pp_string x'89 "\n\n"
+                | Some x'92 ->
+                    item_ref_pretty x'92 x'88 x'89;
+                    pp_string x'89 "\n\n"
               in
               ()))
 
@@ -258,12 +297,13 @@ and assertion_pretty : assertion -> fmt_ctx -> output -> unit =
   pp_string out " == ";
   pp_string out (Bool.to_string self.expected);
   pp_string out ")";
-  match self.check_kind with
+  (match self.check_kind with
   | Some x'13 ->
       pp_string out " (";
       builtin_assert_kind_pretty x'13 c out;
       pp_string out ")"
-  | _ -> ()
+  | _ -> ());
+  if self.mode = AssertIfOverflowChecks then pp_string out " if overflow_checks"
 
 and pp_assertion (env : fmt_ctx) (fmt : Format.formatter) (x : assertion) : unit
     =
@@ -361,29 +401,29 @@ and body_pretty : body -> fmt_ctx -> output -> unit =
     | TargetDispatchBody x'2 ->
         pp_string out "= target_dispatch {";
         fmt_ctx_join_with (fmt_ctx_increase_indent c) out x'2 ""
-          (fun x'21 x'22 x'23 ->
-            fmt_ctx_newline x'21 x'22;
-            pp_string x'22 (fst x'23);
-            pp_string x'22 " => ";
-            fun_decl_ref_pretty (snd x'23) x'21 x'22;
-            pp_string x'22 ",");
+          (fun x'23 x'24 x'25 ->
+            fmt_ctx_newline x'23 x'24;
+            pp_string x'24 (fst x'25);
+            pp_string x'24 " => ";
+            fun_decl_ref_pretty (snd x'25) x'23 x'24;
+            pp_string x'24 ",");
         fmt_ctx_newline c out;
         pp_string out "}"
     | ExternBody (symbol, definition) ->
         pp_string out "= <extern:";
         pp_string out symbol;
         pp_string out ">";
-        let x'48 =
+        let x'50 =
           match definition with
-          | StronglyLinked x'45 ->
+          | StronglyLinked x'47 ->
               pp_string out " linked(strong) to ";
-              fun_decl_ref_pretty x'45 c out
-          | WeaklyLinked x'46 ->
-              pp_string out " linked(weak) to ";
-              fmt_ctx_list fun_decl_ref_pretty c out ", " x'46
-          | AllocatorShim x'47 ->
-              pp_string out " linked(alloc) to ";
               fun_decl_ref_pretty x'47 c out
+          | WeaklyLinked x'48 ->
+              pp_string out " linked(weak) to ";
+              fmt_ctx_list fun_decl_ref_pretty c out ", " x'48
+          | AllocatorShim x'49 ->
+              pp_string out " linked(alloc) to ";
+              fun_decl_ref_pretty x'49 c out
           | Unlinked -> ()
         in
         ()
@@ -392,11 +432,11 @@ and body_pretty : body -> fmt_ctx -> output -> unit =
         pp_string out name;
         pp_string out ">";
         match fallback with
-        | Some x'70 ->
+        | Some x'72 ->
             pp_string out " with fallback";
             if fallback_is_spec then pp_string out " (spec)";
             pp_string out " ";
-            fun_decl_ref_pretty x'70 c out
+            fun_decl_ref_pretty x'72 c out
         | _ -> ())
     | OpaqueBody -> pp_string out "= <opaque>"
     | MissingBody -> pp_string out "= <missing>"
@@ -553,10 +593,13 @@ and unsizing_metadata_pretty : unsizing_metadata -> fmt_ctx -> output -> unit =
   match self with
   | MetaLength x'0 -> constant_expr_pretty x'0 c out
   | MetaVTable (x'1, x'2) -> constant_expr_pretty x'2 c out
-  | MetaVTableUpcast x'3 ->
-      pp_string out " at [";
-      fmt_ctx_list field_id_pretty c out ", " x'3;
-      pp_string out "]"
+  | MetaVTableUpcast x'3 -> (
+      match x'3 with
+      | None -> pp_string out " at <unknown>"
+      | Some x'7 ->
+          pp_string out " at [";
+          fmt_ctx_list field_id_pretty c out ", " x'7;
+          pp_string out "]")
   | MetaUnsizeClause x'4 -> x'6 x'4
   | MetaCoerceUnsizedClause x'5 -> x'6 x'5
 
@@ -1276,17 +1319,23 @@ and inhabited_predicate_pretty :
   | InhabitedPredicateConstIsZero x'1 ->
       constant_expr_pretty x'1 c out;
       pp_string out " == 0"
-  | InhabitedPredicateGenericType x'2 ->
-      pp_string out "if_inhabited(";
-      ty_pretty x'2 c out;
-      pp_string out ")"
-  | InhabitedPredicateAnd x'3 ->
+  | InhabitedPredicateGenericType (x'2, x'3) -> (
+      match x'3 with
+      | Layout ->
+          pp_string out "if_inhabited(";
+          ty_pretty x'2 c out;
+          pp_string out ")"
+      | Opsem ->
+          pp_string out "if_opsem_inhabited(";
+          ty_pretty x'2 c out;
+          pp_string out ")")
+  | InhabitedPredicateAnd x'4 ->
       pp_string out "(";
-      fmt_ctx_list inhabited_predicate_pretty c out " && " x'3;
+      fmt_ctx_list inhabited_predicate_pretty c out " && " x'4;
       pp_string out ")"
-  | InhabitedPredicateOr x'4 ->
+  | InhabitedPredicateOr x'5 ->
       pp_string out "(";
-      fmt_ctx_list inhabited_predicate_pretty c out " || " x'4;
+      fmt_ctx_list inhabited_predicate_pretty c out " || " x'5;
       pp_string out ")"
 
 and pp_inhabited_predicate (env : fmt_ctx) (fmt : Format.formatter)
@@ -1312,8 +1361,12 @@ and layout_pretty : layout -> fmt_ctx -> output -> unit =
   in
   pp_string out ",";
   fmt_ctx_newline c out;
-  pp_string out "inhabited: ";
-  inhabited_predicate_pretty (self : layout).inhabited c out;
+  pp_string out "layout_inhabited: ";
+  inhabited_predicate_pretty self.layout_inhabited c out;
+  pp_string out ",";
+  fmt_ctx_newline c out;
+  pp_string out "opsem_inhabited: ";
+  inhabited_predicate_pretty self.opsem_inhabited c out;
   pp_string out ",";
   fmt_ctx_newline c out;
   pp_string out "variants: [";
@@ -1321,31 +1374,48 @@ and layout_pretty : layout -> fmt_ctx -> output -> unit =
     (fmt_ctx_increase_indent c)
     out
     (List.map
-       (fun x'42 -> (VariantId.of_int (fst x'42), snd x'42))
-       (List.mapi (fun x'40 x'41 -> (x'40, x'41)) self.variant_layouts))
+       (fun x'48 -> (VariantId.of_int (fst x'48), snd x'48))
+       (List.mapi (fun x'46 x'47 -> (x'46, x'47)) self.variant_layouts))
     ""
-    (fun x'45 x'46 x'47 ->
-      let variant_id = fst x'47 in
-      fmt_ctx_newline x'45 x'46;
-      fmt_ctx_current_variant_name x'45 x'46 variant_id;
-      pp_string x'46 ": ";
-      let x'55 =
-        match snd x'47 with
-        | None -> pp_string x'46 "none"
-        | Some x'54 -> variant_layout_pretty_variant x'54 x'45 x'46 variant_id
+    (fun x'51 x'52 x'53 ->
+      let variant_id = fst x'53 in
+      fmt_ctx_newline x'51 x'52;
+      fmt_ctx_current_variant_name x'51 x'52 variant_id;
+      pp_string x'52 ": ";
+      let x'61 =
+        match snd x'53 with
+        | None -> pp_string x'52 "none"
+        | Some x'60 -> variant_layout_pretty_variant x'60 x'51 x'52 variant_id
       in
-      pp_string x'46 ",");
+      pp_string x'52 ",");
   fmt_ctx_newline c out;
   pp_string out "],";
+  (match self.unsafe_cells with
+  | Some x'75 ->
+      if
+        not
+          (match x'75 with
+          | [] -> true
+          | _ -> false)
+      then (
+        fmt_ctx_newline c out;
+        pp_string out "unsafe cells: [";
+        fmt_ctx_join_with c out x'75 ", " (fun x'81 x'82 x'83 ->
+            let offset = fst x'83 in
+            Format.pp_print_int x'82 offset;
+            pp_string x'82 "..";
+            Format.pp_print_int x'82 (offset + snd x'83));
+        pp_string out "],")
+  | _ -> ());
   (match self.union_chunks with
-  | Some x'69 ->
+  | Some x'97 ->
       fmt_ctx_newline c out;
       pp_string out "union chunks: [";
-      fmt_ctx_join_with c out x'69 ", " (fun x'74 x'75 x'76 ->
-          let offset = fst x'76 in
-          Format.pp_print_int x'75 offset;
-          pp_string x'75 "..";
-          Format.pp_print_int x'75 (offset + snd x'76));
+      fmt_ctx_join_with c out x'97 ", " (fun x'102 x'103 x'104 ->
+          let offset1 = fst x'104 in
+          Format.pp_print_int x'103 offset1;
+          pp_string x'103 "..";
+          Format.pp_print_int x'103 (offset1 + snd x'104));
       pp_string out "],"
   | _ -> ());
   fmt_ctx_newline c out;
@@ -1492,7 +1562,7 @@ and path_elem_pretty : path_elem -> fmt_ctx -> output -> unit =
       match x'2 with
       | ImplElemTrait (impl_id, impl_trait, is_negative) -> (
           match trait_impl_short_name c impl_id with
-          | Some x'17 -> name_pretty x'17 c out
+          | Some x'18 -> name_pretty x'18 c out
           | _ -> impl_elem_pretty x'2 c out)
       | _ -> impl_elem_pretty x'2 c out)
   | PeInstantiated x'3 ->
@@ -1504,13 +1574,13 @@ and path_elem_pretty : path_elem -> fmt_ctx -> output -> unit =
   | PeTarget x'4 -> pp_string out x'4
   | PeBuiltin (x'5, x'6) -> (
       match x'5 with
-      | PeTuple x'31 ->
+      | PeTuple x'32 ->
           pp_string out "(";
           fmt_ctx_list
-            (fun x'38 x'39 x'40 -> pp_string x'40 x'38)
+            (fun x'39 x'40 x'41 -> pp_string x'41 x'39)
             c out ", "
-            (List.init x'31 (fun x'37 -> "_"));
-          if x'31 = 1 then pp_string out ",";
+            (List.init x'32 (fun x'38 -> "_"));
+          if x'32 = 1 then pp_string out ",";
           pp_string out ")"
       | _ ->
           if not (builtin_path_elem_is_rust_name x'5) then pp_string out "{";
@@ -1519,6 +1589,10 @@ and path_elem_pretty : path_elem -> fmt_ctx -> output -> unit =
             pp_string out "#";
             disambiguator_pretty x'6 c out);
           if not (builtin_path_elem_is_rust_name x'5) then pp_string out "}")
+  | PeError x'7 ->
+      pp_string out "{error(\"";
+      pp_string out x'7.msg;
+      pp_string out "\")}"
 
 and pp_path_elem (env : fmt_ctx) (fmt : Format.formatter) (x : path_elem) : unit
     =
@@ -3173,7 +3247,6 @@ and trait_ref_pretty : trait_ref -> fmt_ctx -> output -> unit =
             pp_string x'46 "  = ";
             ty_pretty (snd x'47 : trait_assoc_ty_impl).value x'45 x'46));
       pp_string out "}"
-  | Dyn -> trait_decl_ref_pretty self.trait_decl_ref c out
   | UnknownTrait x'9 ->
       pp_string out "UNKNOWN(";
       pp_string out x'9;
@@ -3422,6 +3495,7 @@ and v_table_field_pretty : v_table_field -> fmt_ctx -> output -> unit =
   | VTableSuperTrait x'2 ->
       pp_string out "super_trait_";
       trait_clause_id_pretty x'2 c out
+  | VTableRoot -> pp_string out "root"
 
 and pp_v_table_field (env : fmt_ctx) (fmt : Format.formatter)
     (x : v_table_field) : unit =
@@ -4198,7 +4272,11 @@ and fmt_ctx_enum_variant_name :
   in
   match fmt_ctx_get_crate self with
   | Some x'1 -> (
-      match TypeDeclId.Map.find_opt type_id x'1.type_decls with
+      match
+        Option.bind
+          (TypeDeclId.Map.find_opt type_id x'1.type_decls)
+          Result.to_option
+      with
       | Some x'6 -> (
           match (x'6 : type_decl).kind with
           | Struct x'8 -> pp_string out "_"
@@ -4221,7 +4299,11 @@ and fmt_ctx_field_name :
   let x'2 = fun () -> field_id_pretty field_id self out in
   match fmt_ctx_get_crate self with
   | Some x'1 -> (
-      match TypeDeclId.Map.find_opt type_id x'1.type_decls with
+      match
+        Option.bind
+          (TypeDeclId.Map.find_opt type_id x'1.type_decls)
+          Result.to_option
+      with
       | Some x'6 -> (
           match (x'6 : type_decl).kind with
           | Struct x'8 ->
@@ -4480,7 +4562,9 @@ and vtable_field_name :
   | Some x'1 -> (
       let x'7 = fun x'6 -> x'6 in
       match
-        TypeDeclId.Map.find_opt (vtable : type_decl_ref).id x'1.type_decls
+        Option.bind
+          (TypeDeclId.Map.find_opt (vtable : type_decl_ref).id x'1.type_decls)
+          Result.to_option
       with
       | Some x'5 -> (
           let x'11 = fun x'10 -> x'7 x'10 in
@@ -4734,7 +4818,7 @@ and variant_layout_pretty_variant :
       pp_string x'13 ",");
   fmt_ctx_newline c1 out;
   pp_string out "inhabited: ";
-  inhabited_predicate_pretty (self : variant_layout).inhabited c1 out;
+  inhabited_predicate_pretty self.inhabited c1 out;
   pp_string out ",";
   fmt_ctx_newline c1 out;
   pp_string out "tagger: [";

@@ -23,7 +23,7 @@ trait HasAssoc<Self, T>
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasAssoc::{vtable}<T, Self::Assoc>
+    vtable: test_crate::HasAssoc::{vtable}<'_, T, Self::Assoc>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::Trait

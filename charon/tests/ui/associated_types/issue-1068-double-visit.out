@@ -27,7 +27,7 @@ pub trait HasType1<Self, Self_Type1>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Type1: Sized)
-    vtable: test_crate::HasType1::{vtable}<Self_Type1>
+    vtable: test_crate::HasType1::{vtable}<'_, Self_Type1>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl HasType1<()> for Witness1}
@@ -42,7 +42,7 @@ pub trait HasType2<Self, Self_Type2>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Type2: Sized)
-    vtable: test_crate::HasType2::{vtable}<Self_Type2>
+    vtable: test_crate::HasType2::{vtable}<'_, Self_Type2>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Comparator
@@ -66,7 +66,7 @@ pub trait HasType3<Self, Self_Type3>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Type3: Sized)
-    vtable: test_crate::HasType3::{vtable}<Self_Type3>
+    vtable: test_crate::HasType3::{vtable}<'_, Self_Type3>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl HasType3<Clause1_Type2> for T}

@@ -28,7 +28,7 @@ struct () {}
 pub trait Destruct<Self>
 {
     fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::marker::Destruct::{vtable}
+    vtable: core::marker::Destruct::{vtable}<'_>
 }
 
 // Full name: core::ops::range::RangeFrom
@@ -81,7 +81,7 @@ pub impl(in core) unsafe trait SliceIndex<Self, T>
     fn index<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::slice::index::SliceIndex::{vtable}<T, Self::Output>
+    vtable: core::slice::index::SliceIndex::{vtable}<'_, T, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::slice::index::{impl Index<I> for [T]}::index
@@ -563,7 +563,7 @@ trait Get<'a, Self, T>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
     fn get<Outlives0: (T: 'a)>;
-    vtable: test_crate::Get::{vtable}<'a, T>
+    vtable: test_crate::Get::{vtable}<'_, '_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Get<'a, T> for &'a MonoContainer<T>[TraitClause0]}::get

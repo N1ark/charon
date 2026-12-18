@@ -21,7 +21,7 @@ trait Has<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::Has::{vtable}<T>
+    vtable: test_crate::Has::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Trait

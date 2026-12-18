@@ -34,7 +34,7 @@ pub trait Iterator<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Trait
@@ -43,7 +43,7 @@ pub trait Trait<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::AssocType: Sized)
     type AssocType
-    vtable: test_crate::Trait::{vtable}<Self::AssocType>
+    vtable: test_crate::Trait::{vtable}<'_, Self::AssocType>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Alias
@@ -58,7 +58,7 @@ pub trait C<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::C::{vtable}<T>
+    vtable: test_crate::C::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::S

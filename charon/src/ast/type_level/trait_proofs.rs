@@ -134,9 +134,6 @@ pub enum TraitRefKind {
         vtable: Option<GlobalDeclRef>,
     },
 
-    /// The automatically-generated implementation for `dyn Trait`.
-    Dyn,
-
     /// For error reporting.
     #[cfg_attr(feature = "charon_on_charon", charon::rename("UnknownTrait"))]
     Unknown(String),
