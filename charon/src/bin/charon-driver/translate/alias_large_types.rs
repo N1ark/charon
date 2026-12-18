@@ -165,12 +165,10 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return ty;
         };
         let (body, ptr_metadata, layout) = binder.skip_binder;
-        let layout = TargetLayouts(
-            layout
-                .into_iter()
-                .map(|l| (self.get_target_triple(), l))
-                .collect(),
-        );
+        let layout = layout
+            .into_iter()
+            .map(|l| (self.get_target_triple(), l))
+            .collect();
 
         let name = self.alias_name(head.id.into(), self.type_aliases.len());
         let id = self.t_ctx.translated.type_decls.push_with(|id| TypeDecl {
