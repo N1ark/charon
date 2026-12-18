@@ -34,14 +34,14 @@ pub trait Iterator<Self, Self_Item>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Item: Sized)
-    vtable: test_crate::Iterator::{vtable}<Self_Item>
+    vtable: test_crate::Iterator::{vtable}<'_, Self_Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::IsIterator
 pub trait IsIterator<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::IsIterator::{vtable}
+    vtable: test_crate::IsIterator::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl IsIterator for I}
@@ -79,7 +79,7 @@ pub trait IntoIterator<Self, Self_Item, Self_IntoIter>
     proof ImpliedClause1: (Self_Item: Sized)
     proof ImpliedClause2: (Self_IntoIter: Sized)
     proof ImpliedClause3: (Self_IntoIter: Iterator<Self_Item>)
-    vtable: test_crate::IntoIterator::{vtable}<Self_Item, Self_IntoIter>
+    vtable: test_crate::IntoIterator::{vtable}<'_, Self_Item, Self_IntoIter>[Self::ImpliedClause1, Self::ImpliedClause3, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::check

@@ -29,7 +29,7 @@ pub trait IntoIterator<Self, Self_Item>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Item: Sized)
-    vtable: test_crate::IntoIterator::{vtable}<Self_Item>
+    vtable: test_crate::IntoIterator::{vtable}<'_, Self_Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::FromIterator

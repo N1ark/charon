@@ -24,14 +24,14 @@ pub trait HasOutput<Self, Self_Output>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Output: Sized)
-    vtable: test_crate::HasOutput::{vtable}<Self_Output>
+    vtable: test_crate::HasOutput::{vtable}<'_, Self_Output>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Bound
 pub trait Bound<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Bound::{vtable}
+    vtable: test_crate::Bound::{vtable}<'_>
 }
 
 // Full name: test_crate::HasBlockSize
@@ -40,7 +40,7 @@ pub trait HasBlockSize<Self, Self_BlockSize, Self_Clause2_Output>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_BlockSize: Sized)
     proof ImpliedClause2: (Self_BlockSize: HasOutput<Self_Clause2_Output>)
-    vtable: test_crate::HasBlockSize::{vtable}<Self_BlockSize>
+    vtable: test_crate::HasBlockSize::{vtable}<'_, Self_BlockSize>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::HasReaderCore
@@ -49,7 +49,7 @@ pub trait HasReaderCore<Self, Self_ReaderCore, Self_Clause2_BlockSize, Self_Clau
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_ReaderCore: Sized)
     proof ImpliedClause2: (Self_ReaderCore: HasBlockSize<Self_Clause2_BlockSize, Self_Clause2_Clause2_Output>)
-    vtable: test_crate::HasReaderCore::{vtable}<Self_ReaderCore>
+    vtable: test_crate::HasReaderCore::{vtable}<'_, Self_ReaderCore>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Wrapper

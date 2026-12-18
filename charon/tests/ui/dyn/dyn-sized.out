@@ -1,13 +1,11 @@
-error: Trait core::marker::Sized is not dyn-compatible
- --> tests/ui/dyn/dyn-sized.rs:3:1
-  |
-3 | pub type DynSized = dyn Sized;
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-error: Item `test_crate::DynSized` caused errors; ignoring.
+thread 'rustc' panicked at src/bin/charon-driver/translate/translate_types.rs:656:18:
+expected a principal trait for vtable metadata
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: Thread panicked when extracting item `test_crate::DynSized`.
  --> tests/ui/dyn/dyn-sized.rs:3:1
   |
 3 | pub type DynSized = dyn Sized;
   | ^^^^^^^^^^^^^^^^^
 
-ERROR Charon failed to translate this code (2 errors)
+ERROR Charon failed to translate this code (1 errors)

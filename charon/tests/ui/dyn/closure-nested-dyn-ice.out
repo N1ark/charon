@@ -1,7 +1,5 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::Send::{vtable}
-
 // Full name: core::marker::Send
 #[lang_item(Send)]
 #[diagnostic_item("Send")]
@@ -30,6 +28,12 @@ pub trait Tuple<Self>
     non-dyn-compatible
 }
 
+opaque type core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -41,7 +45,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -54,10 +58,8 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
-
-opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
 
 // Full name: core::ops::function::Fn
 #[fundamental]
@@ -69,7 +71,7 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: alloc::alloc::Global
@@ -118,7 +120,7 @@ where
     let mut _0: (); // return
     let mut _1: &'3 {closure}<'_0, '_1>; // arg #1
     let mut tupled_args: (&'_2 (dyn Fn<(Box<(dyn Send + '_0)>[{built_in impl MetaSized for (dyn Send + '_0)}, {built_in impl Sized for Global}],), ImpliedClause1::ImpliedClause1::Output = ()> + '_2),); // arg #2
-    let mut _3: &'67 (dyn Fn<(Box<(dyn Send + '68)>[{built_in impl MetaSized for (dyn Send + '70)}, {built_in impl Sized for Global}],), ImpliedClause1::ImpliedClause1::Output = ()> + '71); // anonymous local
+    let mut _3: &'165 (dyn Fn<(Box<(dyn Send + '166)>[{built_in impl MetaSized for (dyn Send + '168)}, {built_in impl Sized for Global}],), ImpliedClause1::ImpliedClause1::Output = ()> + '169); // anonymous local
 
     storage_live(_0)
     storage_live(_3)

@@ -450,8 +450,11 @@ and dyn_predicate = {
           [--lift-associated-types] is used; these types are also existentially
           quantified.
 
-          Only the first trait clause may have methods. We use the vtable of
-          this trait in the [dyn Trait] pointer metadata. *)
+          Only the first trait clause may have methods. *)
+  vtable : type_decl_ref option;
+      (** The vtable struct of the first trait clause, which is the type of the
+          [dyn Trait] pointer metadata. [None] if the [dyn] type only has auto
+          traits. *)
 }
 
 (** ABI we expect to see within [extern "{abi}"] *)

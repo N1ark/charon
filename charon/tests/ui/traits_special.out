@@ -35,7 +35,7 @@ pub trait From<Self, T>
     proof ImpliedClause2: (Self::Error: Sized)
     type Error
     fn from<TraitClause0_1: (Self: Sized)>;
-    vtable: test_crate::From::{vtable}<T, Self::Error>
+    vtable: test_crate::From::{vtable}<'_, T, Self::Error>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::{impl From<&'_0 bool> for bool}::from

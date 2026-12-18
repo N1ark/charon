@@ -102,7 +102,7 @@ pub unsafe trait Allocator<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn allocate<'_0_1, Outlives0: (Self: '_0_1)>;
     fn deallocate<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::alloc::Allocator::{vtable}
+    vtable: core::alloc::Allocator::{vtable}<'_>
 }
 
 // Full name: core::clone::Clone
@@ -172,7 +172,7 @@ where
 //     ],
 //     repr(Rust),
 
-opaque type core::fmt::Debug::{vtable}
+opaque type core::fmt::Debug::{vtable}<'dyn0>
 // layout: none
 
 // Full name: core::fmt::Debug
@@ -181,7 +181,7 @@ opaque type core::fmt::Debug::{vtable}
 pub trait Debug<Self>
 {
     fn fmt<'_0_1, '_1_1, '_2_1, Outlives0: (Self: '_0_1), Outlives1: ('_2_1: '_1_1)>;
-    vtable: core::fmt::Debug::{vtable}
+    vtable: core::fmt::Debug::{vtable}<'_>
 }
 
 // Full name: core::marker::Copy

@@ -185,6 +185,7 @@ impl<'tcx, S: UnderOwnerState<'tcx>> SInto<S, TyKind<'tcx>> for ty::TyKind<'tcx>
                 binder: resolve_for_dyn(s, preds, |_, _| ()),
                 region: region.sinto(s),
                 item: ItemRef::translate_dyn(s, preds, *region),
+                vtable: ItemRef::translate_dyn_vtable_def(s, preds),
             }),
             Self::Coroutine(def_id, generics) => TyKind::Coroutine(CoroutineTy {
                 item: translate_item_ref(s, *def_id, *generics),
@@ -325,18 +326,8 @@ pub struct DynTraitTy<'tcx> {
     pub binder: DynBinder<'tcx, ()>,
     pub region: Region<'tcx>,
     pub item: ItemRef<'tcx>,
-}
-
-impl<'tcx> DynTraitTy<'tcx> {
-    /// The principal trait clause, if any.
-    pub fn principal_trait_clause(&self) -> Option<&Binder<ClauseKind<'tcx>>> {
-        let clause = &self.binder.predicates.predicates.first()?.clause.kind;
-        if matches!(clause.frontend_skip_binder_ref(), ClauseKind::Trait(_)) {
-            Some(clause)
-        } else {
-            None
-        }
-    }
+    /// The vtable struct of the principal trait, if any.
+    pub vtable: Option<ItemRef<'tcx>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

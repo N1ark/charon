@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -25,6 +25,12 @@ pub trait Tuple<Self>
     non-dyn-compatible
 }
 
+opaque type core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+
 // Full name: core::ops::function::FnOnce
 #[fundamental]
 #[lang_item(FnOnce)]
@@ -36,7 +42,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -49,10 +55,8 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
-
-opaque type core::ops::function::Fn::{vtable}<Args, Ty0>
 
 // Full name: core::ops::function::Fn
 #[fundamental]
@@ -64,10 +68,29 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 struct () {}
+
+struct test_crate::Obj::{vtable}<'dyn0, 'dyn1, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Obj<'dyn0, V = A> + 'dyn1)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
+// Full name: test_crate::Obj
+pub trait Obj<'a, Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::V: Sized)
+    type V
+    vtable: test_crate::Obj::{vtable}<'_, '_, Self::V>[Self::ImpliedClause1]
+}
 
 struct (_,)<A> {
     _0: A,
@@ -79,7 +102,7 @@ where
     Outlives0: ('a: '_1),
 {
     let mut _0: (); // return
-    let mut _1: &'19 (dyn Fn<(&'20 i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '21); // arg #1
+    let mut _1: &'47 (dyn Fn<(&'48 i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '49); // arg #1
 
     storage_live(_0)
     _0 = ()
@@ -103,28 +126,12 @@ pub fn hrtb_fn_pointer(_1: fn<'a>(&'a (dyn Fn<(&'a u8,), ImpliedClause1::Implied
 pub fn hrtb_dyn_fn<'_0>(_1: &'_0 (dyn for<'a, '_1_2 where 'a: '_1_2> Fn<(&'_1_2 (dyn Fn<(&'a i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '_1_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '_0))
 {
     let mut _0: (); // return
-    let mut _1: &'90 (dyn for<'a, '_1_2 where 'a: '_1_2> Fn<(&'_1_2 (dyn Fn<(&'a i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '_1_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '93); // arg #1
+    let mut _1: &'882 (dyn for<'a, '_1_2 where 'a: '_1_2> Fn<(&'_1_2 (dyn Fn<(&'a i32,), ImpliedClause1::ImpliedClause1::Output = ()> + '_1_2),), ImpliedClause1::ImpliedClause1::Output = ()> + '893); // arg #1
 
     storage_live(_0)
     _0 = ()
     storage_dead(_1)
     return
-}
-
-// Full name: test_crate::Obj
-pub trait Obj<'a, Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: (Self::V: Sized)
-    type V
-    vtable: test_crate::Obj::{vtable}<'a, Self::V>
-}
-
-struct test_crate::Obj::{vtable}<'a, Ty0> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Obj<'a, V = Ty0>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::f
@@ -133,7 +140,7 @@ where
     Outlives0: ('a: '_1),
 {
     let mut _0: (); // return
-    let mut _1: &'7 (dyn Obj<'8, V = i32> + '9); // arg #1
+    let mut _1: &'11 (dyn Obj<'12, V = i32> + '13); // arg #1
 
     storage_live(_0)
     _0 = ()

@@ -7,10 +7,10 @@ struct () {}
 #[diagnostic_item("Send")]
 pub unsafe auto trait Send<Self>
 
-struct core::marker::Send::{vtable} {
+struct core::marker::Send::{vtable}<'dyn0> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Send)),
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Send + 'dyn0)),
 }
 
 // Full name: core::marker::Destruct
@@ -32,7 +32,7 @@ unsafe fn {vtable_drop_shim}<'_0, Self>(dyn_self: &'_0 mut (dyn Send))
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut Self>(move dyn_self)
-    drop[{built_in impl Destruct for Self}::drop_glue<'2>] (*target_self)
+    drop[{built_in impl Destruct for Self}::drop_glue<'4>] (*target_self)
     ↳⚡ storage_dead(target_self)
         storage_dead(dyn_self)
         unwind_continue
@@ -42,7 +42,7 @@ unsafe fn {vtable_drop_shim}<'_0, Self>(dyn_self: &'_0 mut (dyn Send))
 }
 
 // Full name: core::marker::Send::{impl Send for Self}::{vtable}
-vtable impl_Send_for_T::{vtable}<Self>: core::marker::Send::{vtable} = core::marker::Send::{vtable} { size: size_of::<Self>(), align: align_of::<Self>(), drop: fnptr({vtable_drop_shim}<'_, Self>) }
+vtable impl_Send_for_T::{vtable}<Self>: core::marker::Send::{vtable}<'_> = core::marker::Send::{vtable} { size: size_of::<Self>(), align: align_of::<Self>(), drop: fnptr({vtable_drop_shim}<'_, Self>) }
 
 // Full name: test_crate::main
 fn main()
@@ -55,7 +55,7 @@ fn main()
     let _3: &'11 i32; // anonymous local
     let mut _4: &'12 i32; // anonymous local
     let mut _5: &'13 i32; // anonymous local
-    let mut _6: &'16 i32; // anonymous local
+    let mut _6: &'17 i32; // anonymous local
     let mut _7: i32; // anonymous local
 
     storage_live(_5)

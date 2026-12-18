@@ -33,7 +33,7 @@ pub trait FnOnce<Self, Args, Self_Output>
     proof ImpliedClause2: (Args: Tuple)
     proof ImpliedClause3: (Self_Output: Sized)
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self_Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self_Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::ops::function::FnMut
@@ -46,7 +46,7 @@ pub trait FnMut<Self, Args, Self_Clause1_Output>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self_Clause1_Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self_Clause1_Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::ops::function::Fn
@@ -59,7 +59,7 @@ pub trait Fn<Self, Args, Self_Clause1_Clause1_Output>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self_Clause1_Clause1_Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self_Clause1_Clause1_Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
 struct () {}
@@ -71,7 +71,7 @@ pub trait Trait<Self, Self_Foo>
     proof ImpliedClause1: (Self_Foo: Sized)
     proof ImpliedClause2: (Self_Foo: Fn<(), ()>)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Trait::{vtable}<Self_Foo>
+    vtable: test_crate::Trait::{vtable}<'_, Self_Foo>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Trait<F> for F}::call

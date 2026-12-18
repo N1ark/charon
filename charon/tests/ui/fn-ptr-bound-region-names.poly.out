@@ -44,7 +44,7 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: core::panicking::panic_in_cleanup

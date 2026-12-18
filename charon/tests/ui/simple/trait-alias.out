@@ -56,7 +56,7 @@ trait Trait<Self, T, Self_Item>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (Self_Item: Sized)
-    vtable: test_crate::Trait::{vtable}<T, Self_Item>
+    vtable: test_crate::Trait::{vtable}<'_, T, Self_Item>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::Struct
@@ -122,7 +122,7 @@ where
 trait Borrowed<'a, Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Borrowed::{vtable}<'a>
+    vtable: test_crate::Borrowed::{vtable}<'_, '_>
 }
 
 // Full name: test_crate::{impl Borrowed<'a> for Struct}
@@ -136,7 +136,7 @@ trait HrtbAlias<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: for<'a> (Self: Borrowed<'a>)
-    vtable: test_crate::HrtbAlias::{vtable}
+    vtable: test_crate::HrtbAlias::{vtable}<'_>
 }
 
 // Full name: test_crate::HrtbAlias::{impl HrtbAlias for Self}

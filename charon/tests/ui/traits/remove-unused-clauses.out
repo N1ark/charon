@@ -20,7 +20,7 @@ struct () {}
 trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}
+    vtable: test_crate::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::callee
@@ -104,7 +104,7 @@ trait HasAssoc<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasAssoc::{vtable}<Self::Assoc>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::clause_dep

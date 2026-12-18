@@ -15,7 +15,7 @@ pub trait Index<Self, Idx>
     type Output
     #[track_caller]
     fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::ops::index::Index::{vtable}<Idx, Self::Output>
+    vtable: core::ops::index::Index::{vtable}<'_, Idx, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::marker::Sized
@@ -86,7 +86,7 @@ impl "impl_Clone_for_u32" Clone for u32 {
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Ordering
@@ -115,7 +115,7 @@ pub trait PartialOrd<Self, Rhs>
 {
     proof ImpliedClause0: (Self: PartialEq<Rhs>)
     fn partial_cmp<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::impls::{impl PartialEq<i32> for i32}::eq
@@ -322,7 +322,7 @@ pub trait Iterator<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: core::iter::range::{impl Iterator for Range<A>[TraitClause0]}::next
@@ -384,7 +384,7 @@ pub impl(in core) unsafe trait SliceIndex<Self, T>
     fn index<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::slice::index::SliceIndex::{vtable}<T, Self::Output>
+    vtable: core::slice::index::SliceIndex::{vtable}<'_, T, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::slice::index::{impl Index<I> for [T]}::index

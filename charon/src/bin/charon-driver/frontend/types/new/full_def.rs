@@ -602,10 +602,8 @@ impl<'tcx> FullDef<'tcx> {
                     }
                     DerivedItemKind::VTableImpl => {
                         let timpl = base_def.kind().as_trait_impl().unwrap();
-                        let item = timpl
-                            .trait_pred()
-                            .trait_ref
-                            .make_derived(s, DerivedItemKind::VTableDef);
+                        let item = ItemRef::translate_vtable_def(s, timpl.rustc_trait_ref)
+                            .expect("a vtable instance is for a dyn-compatible trait");
                         FullDefKind::Static(Static {
                             def_id: def_id.clone(),
                             param_env: timpl.param_env().clone(),
@@ -1868,7 +1866,7 @@ impl<'tcx> Fn<'tcx> {
 
     /// The signature of this method declaration as stored in a vtable, i.e. with its `Self` type
     /// replaced by the given `dyn Trait<..>` type.
-    fn vtable_sig_with_dyn_self(
+    pub fn vtable_sig_with_dyn_self(
         &self,
         s: &impl UnderOwnerState<'tcx>,
         dyn_self: ty::Ty<'tcx>,
@@ -1951,14 +1949,6 @@ impl<'tcx> Fn<'tcx> {
         Some((s, sig))
     }
 
-    /// The function signature when this method is used in a vtable. `None` if this function is not
-    /// a method or is not vtable safe. `Some(sig)` if it is vtable safe, where `sig` is the trait
-    /// method declaration's signature with `Self` replaced by `dyn Trait` and associated types
-    /// normalized.
-    pub fn vtable_sig(&self, s: &impl BaseState<'tcx>) -> Option<PolyFnSig<'tcx>> {
-        let (s, sig) = self.gen_vtable_sig(s)?;
-        Some(sig.sinto(&s))
-    }
     /// For a vtable-safe method, the fields to follow from its vtable receiver to the built-in
     /// pointer that carries the vtable.
     pub fn vtable_receiver_path(&self, s: &impl BaseState<'tcx>) -> Vec<FieldIdx> {

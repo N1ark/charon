@@ -720,9 +720,10 @@ and dyn_predicate_of_json (ctx : of_json_ctx) (js : json) :
     (dyn_predicate, string) result =
   combine_error_msgs js __FUNCTION__
     (match js with
-    | `Assoc [ ("binder", binder) ] ->
+    | `Assoc [ ("binder", binder); ("vtable", vtable) ] ->
         let* binder = binder_of_json ty_of_json ctx binder in
-        Ok ({ binder } : dyn_predicate)
+        let* vtable = option_of_json type_decl_ref_of_json ctx vtable in
+        Ok ({ binder; vtable } : dyn_predicate)
     | _ -> Error "")
 
 and rustc_extern_abi_of_json (ctx : of_json_ctx) (js : json) :

@@ -15,7 +15,7 @@ pub trait Index<Self, Idx>
     type Output
     #[track_caller]
     fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::ops::index::Index::{vtable}<Idx, Self::Output>
+    vtable: core::ops::index::Index::{vtable}<'_, Idx, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::marker::Sized
@@ -104,7 +104,7 @@ pub impl(in core) unsafe trait SliceIndex<Self, T>
     fn index<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::slice::index::SliceIndex::{vtable}<T, Self::Output>
+    vtable: core::slice::index::SliceIndex::{vtable}<'_, T, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::slice::index::{impl Index<I> for [T]}::index
@@ -620,7 +620,7 @@ pub trait Project<'a, Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Output: Sized)
     type Output
-    vtable: test_crate::Project::{vtable}<'a, Self::Output>
+    vtable: test_crate::Project::{vtable}<'_, '_, Self::Output>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Project<'a> for &'b u32}
@@ -661,7 +661,7 @@ pub trait SameAs<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::SameAs::{vtable}<T>
+    vtable: test_crate::SameAs::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl SameAs<T> for T}

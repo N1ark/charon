@@ -61,16 +61,16 @@ where
     let mut _0: !; // return
     let msg: &'1 str; // arg #1
     let error: T; // arg #2
-    let mut _3: &'5 (dyn Debug + '6); // anonymous local
-    let _4: &'8 T; // anonymous local
+    let mut _3: &'7 (dyn Debug + '8); // anonymous local
+    let _4: &'11 T; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
     storage_live(_4)
     _4 = &error
-    _3 = unsize_cast<&'9 (dyn Debug + '10), &vtable_of(TraitClause1)>(copy _4)
-    _0 = unwrap_failed_inner<'20, '21>(move msg, move _3)
-    ↳⚡ drop[{built_in impl Destruct for T}::drop_glue<'22>] error
+    _3 = unsize_cast<&'12 (dyn Debug + '13), &vtable_of(TraitClause1)>(copy _4)
+    _0 = unwrap_failed_inner<'25, '26>(move msg, move _3)
+    ↳⚡ drop[{built_in impl Destruct for T}::drop_glue<'27>] error
         ↳⚡ storage_dead(_4)
             storage_dead(_3)
             storage_dead(error)

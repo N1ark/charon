@@ -37,7 +37,6 @@ pub enum ItemKind {
 #[derive(Debug)]
 #[derive(EnumAsInner)]
 #[derive(Drive, DriveMut, DriveTwo)]
-#[expect(clippy::large_enum_variant)]
 pub enum ItemByVal {
     Type(TypeDecl),
     Fun(FunDecl),

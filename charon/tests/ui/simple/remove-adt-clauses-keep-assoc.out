@@ -35,7 +35,7 @@ trait HasAssoc<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Output: Sized)
     type Output
-    vtable: test_crate::HasAssoc::{vtable}<Self::Output>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self::Output>
 }
 
 // Full name: test_crate::Direct
@@ -72,7 +72,7 @@ trait BaseWithAssoc<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
-    vtable: test_crate::BaseWithAssoc::{vtable}<Self::Item>
+    vtable: test_crate::BaseWithAssoc::{vtable}<'_, Self::Item>
 }
 
 // Full name: test_crate::DerivedNoAssoc
@@ -80,7 +80,7 @@ trait DerivedNoAssoc<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: BaseWithAssoc)
-    vtable: test_crate::DerivedNoAssoc::{vtable}<Self::ImpliedClause1::Item>
+    vtable: test_crate::DerivedNoAssoc::{vtable}<'_, Self::ImpliedClause1::Item>
 }
 
 // Full name: test_crate::Transitive
@@ -115,7 +115,7 @@ where
 trait MarkerParent<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::MarkerParent::{vtable}
+    vtable: test_crate::MarkerParent::{vtable}<'_>
 }
 
 // Full name: test_crate::MarkerChild
@@ -123,7 +123,7 @@ trait MarkerChild<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: MarkerParent)
-    vtable: test_crate::MarkerChild::{vtable}
+    vtable: test_crate::MarkerChild::{vtable}<'_>
 }
 
 // Full name: test_crate::Marker

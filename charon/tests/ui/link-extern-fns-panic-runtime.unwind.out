@@ -2,6 +2,10 @@
 
 // Entry point: main
 
+opaque type core::any::Any::{vtable}<'dyn0>
+where
+    Outlives0: ('dyn0: 'static),
+
 // Full name: core::marker::MetaSized
 #[fundamental]
 #[lang_item(MetaSized)]
@@ -11,8 +15,6 @@ pub trait MetaSized<Self>
 #[lang_item(TypeId)]
 pub opaque type TypeId
 
-opaque type core::any::Any::{vtable}
-
 // Full name: core::any::Any
 #[diagnostic_item("Any")]
 pub trait Any<Self>
@@ -21,7 +23,7 @@ where
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn type_id<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::any::Any::{vtable}
+    vtable: core::any::Any::{vtable}<'_>
 }
 
 // Full name: core::marker::Send
@@ -38,7 +40,7 @@ pub trait Sized<Self>
     non-dyn-compatible
 }
 
-opaque type alloc::panicking::PanicPayload::{vtable}
+opaque type alloc::panicking::PanicPayload::{vtable}<'dyn0>
 
 // Full name: alloc::boxed::Box
 #[fundamental]
@@ -59,7 +61,7 @@ pub trait PanicPayload<Self>
     proof ImpliedClause1: (Self: Display)
     fn take_box<'_0_1, Outlives0: (Self: '_0_1)>;
     fn get<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: alloc::panicking::PanicPayload::{vtable}
+    vtable: alloc::panicking::PanicPayload::{vtable}<'_>
 }
 
 pub fn panic_unwind::__rust_start_panic<'_0>(_1: &'_0 mut (dyn PanicPayload + '_0)) -> u32

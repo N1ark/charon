@@ -62,7 +62,7 @@ trait Left<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::Left::{vtable}<T>
+    vtable: test_crate::Left::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Right
@@ -70,7 +70,7 @@ trait Right<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::Right::{vtable}<T>
+    vtable: test_crate::Right::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Join

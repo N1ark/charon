@@ -14,7 +14,7 @@ pub trait Try<Self, Self_Output, Self_Residual>
 pub trait Residual<Self, O, Self_TryType>
 {
     proof ImpliedClause0: (Self_TryType: Try<O, Self>)
-    vtable: test_crate::Residual::{vtable}<O, Self_TryType>
+    vtable: test_crate::Residual::{vtable}<'_, O, Self_TryType>[Self::ImpliedClause0]
 }
 
 

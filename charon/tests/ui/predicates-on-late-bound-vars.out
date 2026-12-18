@@ -160,7 +160,7 @@ trait Foo<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::S: Sized)
     type S
-    vtable: test_crate::Foo::{vtable}<Self::S>
+    vtable: test_crate::Foo::{vtable}<'_, Self::S>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::f

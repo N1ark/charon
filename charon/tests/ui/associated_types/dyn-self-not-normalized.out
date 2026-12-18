@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -26,19 +26,22 @@ pub trait Destruct<Self>
     non-dyn-compatible
 }
 
+struct test_crate::Trait::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<A> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
 // Full name: test_crate::Trait
 pub trait Trait<Self, Self_Output>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Output: Sized)
-    vtable: test_crate::Trait::{vtable}<Self_Output>
-}
-
-struct test_crate::Trait::{vtable}<Ty0> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<Ty0>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    vtable: test_crate::Trait::{vtable}<'_, Self_Output>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Deref
@@ -46,7 +49,7 @@ pub trait Deref<Self, Self_Target>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Target: MetaSized)
-    vtable: test_crate::Deref::{vtable}<Self_Target>
+    vtable: test_crate::Deref::{vtable}<'_, Self_Target>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Deref<(dyn Trait<u8> + 'static)> for ()}

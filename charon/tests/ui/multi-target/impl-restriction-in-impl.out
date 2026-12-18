@@ -51,7 +51,7 @@ impl "impl_Tr_for_unit" Tr for () {
 pub impl(in test_crate::impl_Tr_for_unit::f::m) trait T<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: impl_Tr_for_unit::f::m::T::{vtable}
+    vtable: impl_Tr_for_unit::f::m::T::{vtable}<'_>
 }
 
 

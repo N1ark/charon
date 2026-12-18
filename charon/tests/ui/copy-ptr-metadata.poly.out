@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -17,7 +17,7 @@ pub trait Index<Self, Idx>
     type Output
     #[track_caller]
     fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::ops::index::Index::{vtable}<Idx, Self::Output>
+    vtable: core::ops::index::Index::{vtable}<'_, Idx, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::marker::Sized
@@ -55,7 +55,7 @@ pub trait Clone<Self>
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Eq
@@ -89,7 +89,7 @@ where
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::cmp::PartialOrd
 #[lang_item(PartialOrd)]
@@ -98,7 +98,7 @@ pub trait PartialOrd<Self, Rhs>
 {
     proof ImpliedClause0: (Self: PartialEq<Rhs>)
     fn partial_cmp<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Ord
@@ -117,7 +117,7 @@ pub trait Hasher<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn finish<'_0_1, Outlives0: (Self: '_0_1)>;
     fn write<'_0_1, '_1_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::hash::Hasher::{vtable}
+    vtable: core::hash::Hasher::{vtable}<'_>
 }
 
 // Full name: core::hash::Hash
@@ -197,7 +197,7 @@ pub impl(in core) unsafe trait SliceIndex<Self, T>
     fn index<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::slice::index::SliceIndex::{vtable}<T, Self::Output>
+    vtable: core::slice::index::SliceIndex::{vtable}<'_, T, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::slice::index::{impl Index<I> for [T]}::index
@@ -285,6 +285,20 @@ where
     vtable: lazy
 }
 
+struct test_crate::Trait::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Trait::{vtable}<'_>
+}
+
 // Full name: test_crate::metadata
 pub fn metadata<T>(ptr: *const T) -> {built_in impl Pointee for T}::Metadata
 where
@@ -301,20 +315,6 @@ where
     storage_dead(_2)
     storage_dead(ptr)
     return
-}
-
-// Full name: test_crate::Trait
-trait Trait<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}
-}
-
-struct test_crate::Trait::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
 
 // Full name: test_crate::{impl Trait for u32}::{vtable_drop_shim}
@@ -334,7 +334,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
 }
 
 // Full name: test_crate::{impl Trait for u32}::{vtable}
-vtable impl_Trait_for_u32::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u32> }
+vtable impl_Trait_for_u32::{vtable}: test_crate::Trait::{vtable}<'_> = test_crate::Trait::{vtable} { size: size_of::<u32>(), align: align_of::<u32>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u32> }
 
 // Full name: test_crate::{impl Trait for u32}
 impl "impl_Trait_for_u32" Trait for u32 {
@@ -355,22 +355,22 @@ fn main()
     let _7: &'4 [u32]; // anonymous local
     let mut _8: &'6 [u32; 2usize]; // anonymous local
     let mut _9: RangeFull; // anonymous local
-    let mut _10: DynMetadata<(dyn Trait + '9)>; // anonymous local
-    let mut _11: *const (dyn Trait + '11); // anonymous local
-    let _12: &'14 (dyn Trait + '15); // anonymous local
-    let mut _13: &'16 u32; // anonymous local
-    let _14: &'17 u32; // anonymous local
-    let mut _15: &'18 u32; // anonymous local
-    let mut _16: &'19 [u32; 2usize]; // anonymous local
-    let mut _17: &'20 u32; // anonymous local
-    let mut _18: &'21 u32; // anonymous local
-    let mut _19: &'22 [u32; 2usize]; // anonymous local
-    let mut _20: &'27 u32; // anonymous local
-    let mut _21: &'44 u32; // anonymous local
+    let mut _10: DynMetadata<(dyn Trait + '11)>; // anonymous local
+    let mut _11: *const (dyn Trait + '15); // anonymous local
+    let _12: &'20 (dyn Trait + '21); // anonymous local
+    let mut _13: &'23 u32; // anonymous local
+    let _14: &'24 u32; // anonymous local
+    let mut _15: &'25 u32; // anonymous local
+    let mut _16: &'26 [u32; 2usize]; // anonymous local
+    let mut _17: &'27 u32; // anonymous local
+    let mut _18: &'28 u32; // anonymous local
+    let mut _19: &'29 [u32; 2usize]; // anonymous local
+    let mut _20: &'34 u32; // anonymous local
+    let mut _21: &'67 u32; // anonymous local
     let mut _22: u32; // anonymous local
-    let mut _23: &'45 [u32; 2usize]; // anonymous local
+    let mut _23: &'68 [u32; 2usize]; // anonymous local
     let mut _24: [u32; 2usize]; // anonymous local
-    let mut _25: &'46 u32; // anonymous local
+    let mut _25: &'69 u32; // anonymous local
     let mut _26: u32; // anonymous local
 
     storage_live(_18)
@@ -421,7 +421,7 @@ fn main()
     _8 = &(*_16)
     storage_live(_9)
     _9 = RangeFull {  }
-    _7 = impl_Index_for_array::index<'26, u32, RangeFull, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for RangeFull}, impl_Index_for_slice<u32, RangeFull>[{built_in impl Sized for u32}, {built_in impl Sized for RangeFull}, impl_SliceIndex_slice_for_RangeFull<u32>[{built_in impl Sized for u32}]]](move _8, move _9)
+    _7 = impl_Index_for_array::index<'33, u32, RangeFull, 2usize>[{built_in impl Sized for u32}, {built_in impl Sized for RangeFull}, impl_Index_for_slice<u32, RangeFull>[{built_in impl Sized for u32}, {built_in impl Sized for RangeFull}, impl_SliceIndex_slice_for_RangeFull<u32>[{built_in impl Sized for u32}]]](move _8, move _9)
     ↳⚡ storage_dead(_17)
         storage_dead(_16)
         storage_dead(_15)
@@ -471,10 +471,10 @@ fn main()
     _15 = move _20
     _14 = &(*_15)
     _13 = &(*_14)
-    _12 = unsize_cast<&'28 (dyn Trait + '29), &impl_Trait_for_u32::{vtable}>(move _13)
+    _12 = unsize_cast<&'35 (dyn Trait + '36), &impl_Trait_for_u32::{vtable}>(move _13)
     storage_dead(_13)
     _11 = &raw const (*_12) with_metadata(read _12.metadata)
-    _10 = metadata<(dyn Trait + '36)>[{built_in impl MetaSized for (dyn Trait + '38)}](move _11)
+    _10 = metadata<(dyn Trait + '51)>[{built_in impl MetaSized for (dyn Trait + '55)}](move _11)
     ↳⚡ storage_dead(_17)
         storage_dead(_16)
         storage_dead(_15)

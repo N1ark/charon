@@ -35,7 +35,7 @@ pub trait Foo<Self, T>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
     fn foo;
-    vtable: test_crate::Foo::{vtable}<T>
+    vtable: test_crate::Foo::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Bar

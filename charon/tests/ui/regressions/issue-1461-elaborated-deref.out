@@ -45,7 +45,7 @@ pub unsafe trait Allocator<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn allocate<'_0_1, Outlives0: (Self: '_0_1)>;
     fn deallocate<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::alloc::Allocator::{vtable}
+    vtable: core::alloc::Allocator::{vtable}<'_>
 }
 
 // Full name: core::marker::Destruct

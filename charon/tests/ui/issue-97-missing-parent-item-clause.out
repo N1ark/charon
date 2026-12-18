@@ -25,7 +25,7 @@ struct () {}
 pub trait Ord<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Ord::{vtable}
+    vtable: test_crate::Ord::{vtable}<'_>
 }
 
 // Full name: test_crate::AVLTree

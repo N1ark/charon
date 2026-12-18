@@ -558,7 +558,7 @@ pub trait Counter<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn incr<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Counter::{vtable}
+    vtable: test_crate::Counter::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Counter for usize}::incr

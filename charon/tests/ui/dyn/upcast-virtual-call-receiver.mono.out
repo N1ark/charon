@@ -29,9 +29,6 @@ struct test_crate::Super::{vtable} {
     method_by_value: *const (),
 }
 
-// Full name: test_crate::Super
-trait Super<Self>
-
 struct test_crate::Sub::{vtable} {
     size: usize,
     align: usize,
@@ -40,18 +37,21 @@ struct test_crate::Sub::{vtable} {
     super_trait_0: &'static test_crate::Super::{vtable},
 }
 
-// Full name: test_crate::Sub
-trait Sub<Self>
-{
-    proof ImpliedClause0: (Self: Super)
-    vtable: test_crate::Sub::{vtable}
-}
-
 struct test_crate::SubSub::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     super_trait_0: &'static test_crate::Sub::{vtable},
+}
+
+// Full name: test_crate::Super
+trait Super<Self>
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: Super)
+    vtable: test_crate::Sub::{vtable}
 }
 
 // Full name: test_crate::SubSub

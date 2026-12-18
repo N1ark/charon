@@ -660,7 +660,8 @@ and dyn_predicate_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (dyn_predicate, string) result =
   combine_error_msgs st __FUNCTION__
     (let* binder = binder_of_postcard ty_of_postcard ctx st in
-     Ok ({ binder } : dyn_predicate))
+     let* vtable = option_of_postcard type_decl_ref_of_postcard ctx st in
+     Ok ({ binder; vtable } : dyn_predicate))
 
 and rustc_extern_abi_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (rustc_extern_abi, string) result =

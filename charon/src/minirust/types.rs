@@ -61,7 +61,8 @@ impl<T: mini::Target> TranslateCtx<'_, T> {
             },
             TyKind::DynTrait(pred) => mini::Type::TraitObject(
                 self.trait_name(
-                    pred.vtable_ref(self.krate)
+                    pred.vtable
+                        .as_ref()
                         .ok_or("missing vtable for dyn trait")
                         .context(span)?
                         .id,

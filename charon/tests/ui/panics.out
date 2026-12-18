@@ -17,7 +17,7 @@ where
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn type_id<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::any::Any::{vtable}
+    vtable: core::any::Any::{vtable}<'_>
 }
 
 // Full name: core::any::{impl Any for T}::type_id

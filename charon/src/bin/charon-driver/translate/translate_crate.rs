@@ -129,8 +129,17 @@ impl<'tcx> TransItemSource<'tcx> {
                 // to their parent.
                 item = self.item.with_def_id(s, &parent);
             }
+            front::DerivedItemKind::VTableDef => {
+                // Vtable structs are derived from the `dyn Trait` type of their trait; we name them
+                // after the trait.
+                let dyn_ty = item.def_id().type_of(s).skip_binder();
+                let ty::Dynamic(preds, _) = dyn_ty.kind() else {
+                    unreachable!()
+                };
+                let trait_id: front::DefId = preds.principal_def_id().unwrap().sinto(s);
+                return Some(Self::polymorphic(&trait_id));
+            }
             front::DerivedItemKind::SingleVariant
-            | front::DerivedItemKind::VTableDef
             | front::DerivedItemKind::VTableMethodShim
             | front::DerivedItemKind::VTableImpl
             | front::DerivedItemKind::VTableDropShim => {}
@@ -923,21 +932,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 ) {
                     *a = b;
                 }
-            }
-        }
-
-        if frontend_item.def_id.as_derived() == Some(&front::DerivedItemKind::VTableDef) {
-            // Remove the `Self` type variable from the generic parameters.
-            generics.types.remove_and_shift_ids(TypeVarId::ZERO);
-            if !self.monomorphize() {
-                // The vtable type also takes associated types as parameters.
-                let tref = frontend_item.peel_derived(self.frontend_state());
-                let assoc_tys: Vec<_> = tref
-                    .trait_associated_types(self.frontend_state_with_id())
-                    .iter()
-                    .map(|ty| self.translate_ty(span, ty))
-                    .try_collect()?;
-                generics.types.extend(assoc_tys);
             }
         }
 

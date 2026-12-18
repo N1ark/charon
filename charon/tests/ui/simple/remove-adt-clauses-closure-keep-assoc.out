@@ -30,7 +30,7 @@ trait HasAssoc<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Output: Sized)
     type Output
-    vtable: test_crate::HasAssoc::{vtable}<Self::Output>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self::Output>
 }
 
 // Full name: test_crate::make_closure::{closure}

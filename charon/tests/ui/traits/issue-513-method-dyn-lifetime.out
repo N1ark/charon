@@ -2,14 +2,14 @@
 
 struct () {}
 
-// Full name: test_crate::Trait
-trait Trait<Self>
-
-struct test_crate::Trait::{vtable} {
+struct test_crate::Trait::{vtable}<'dyn0> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait + 'dyn0)),
 }
+
+// Full name: test_crate::Trait
+trait Trait<Self>
 
 // Full name: test_crate::Use
 trait Use<Self, C>
@@ -22,7 +22,7 @@ trait Use<Self, C>
 fn method<'a>(context: &'a (dyn Trait + 'static))
 {
     let mut _0: (); // return
-    let context: &'3 (dyn Trait + '4); // arg #1
+    let context: &'5 (dyn Trait + '6); // arg #1
 
     storage_live(_0)
     _0 = ()

@@ -18,7 +18,7 @@ pub trait Sized<Self>
 trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}
+    vtable: test_crate::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::Foo

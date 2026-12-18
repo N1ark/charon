@@ -21,16 +21,16 @@ struct () {}
 // Full name: core::marker::MetaSized::{impl MetaSized for Pattern::<'_>}::{vtable}::<Pattern::<'_>>
 vtable {impl MetaSized for Pattern::<'_>}::{vtable}::<Pattern::<'_>>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
 
-struct str {
-    _0: [u8],
-}
-
 struct test_crate::Trait::{vtable} {
     size: usize,
     align: usize,
     drop: *const (),
     method_method: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+struct str {
+    _0: [u8],
 }
 
 // Full name: test_crate::Trait

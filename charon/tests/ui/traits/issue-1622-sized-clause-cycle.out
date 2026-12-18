@@ -31,7 +31,7 @@ pub trait Op<Self, F>
     proof ImpliedClause1: (F: Sized)
     proof ImpliedClause2: (Self::Out: Sized)
     type Out
-    vtable: test_crate::Op::{vtable}<F, Self::Out>
+    vtable: test_crate::Op::{vtable}<'_, F, Self::Out>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::Tr
@@ -39,7 +39,7 @@ pub trait Tr<Self, R>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (R: Sized)
-    vtable: test_crate::Tr::{vtable}<R>
+    vtable: test_crate::Tr::{vtable}<'_, R>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::f

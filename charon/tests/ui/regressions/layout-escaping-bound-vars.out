@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 // layout: none
 
 // Full name: core::marker::MetaSized
@@ -76,38 +76,38 @@ where
 //     ],
 //     repr(Rust),
 
-// Full name: test_crate::MyError
-pub trait MyError<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    fn source<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::MyError::{vtable}
-}
-
-struct test_crate::MyError::{vtable} {
+struct test_crate::MyError::{vtable}<'dyn0> {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError)),
-    method_source: fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}],
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError + 'dyn0)),
+    method_source: fn<'_0_1>(&'_0_1 (dyn MyError + 'dyn0)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}],
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
 }
 // layout:
-//     size: 40usize (guaranteed: at_least(align_to(max((offset_of(test_crate::MyError::{vtable}.size) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.align) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>()), (offset_of(test_crate::MyError::{vtable}.method_source) + size_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>()), (offset_of(test_crate::MyError::{vtable}.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>())))),
-//     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}>()))),
+//     size: 40usize (guaranteed: at_least(align_to(max((offset_of(test_crate::MyError::{vtable}<'dyn0>.size) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}<'dyn0>.align) + size_of::<usize>()), (offset_of(test_crate::MyError::{vtable}<'dyn0>.drop) + size_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError + 'dyn0))>()), (offset_of(test_crate::MyError::{vtable}<'dyn0>.method_source) + size_of::<fn<'_0_1>(&'_0_1 (dyn MyError + 'dyn0)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>()), (offset_of(test_crate::MyError::{vtable}<'dyn0>.super_trait_0) + size_of::<&'static core::marker::MetaSized::{vtable}<'_>>())), max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError + 'dyn0))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError + 'dyn0)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}<'_>>())))),
+//     align: 8usize (guaranteed: at_least(max(align_of::<usize>(), align_of::<usize>(), align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError + 'dyn0))>(), align_of::<fn<'_0_1>(&'_0_1 (dyn MyError + 'dyn0)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>(), align_of::<&'static core::marker::MetaSized::{vtable}<'_>>()))),
 //     discriminator: none,
 //     inhabited: true,
 //     variants: [
 //         _: {
 //             offset of size: 0 (guaranteed: aligned(align_of::<usize>())),
 //             offset of align: 8 (guaranteed: aligned(align_of::<usize>())),
-//             offset of drop: 16 (guaranteed: aligned(align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError))>())),
-//             offset of method_source: 24 (guaranteed: aligned(align_of::<fn<'_0_1>(&'_0_1 (dyn MyError)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>())),
-//             offset of super_trait_0: 32 (guaranteed: aligned(align_of::<&'static core::marker::MetaSized::{vtable}>())),
+//             offset of drop: 16 (guaranteed: aligned(align_of::<unsafe fn<'_0_1>(&'_0_1 mut (dyn MyError + 'dyn0))>())),
+//             offset of method_source: 24 (guaranteed: aligned(align_of::<fn<'_0_1>(&'_0_1 (dyn MyError + 'dyn0)) -> Option<&'_0_1 (dyn MyError + '_0_1)>[{built_in impl Sized for &'_0_1 (dyn MyError + '_0_1)}]>())),
+//             offset of super_trait_0: 32 (guaranteed: aligned(align_of::<&'static core::marker::MetaSized::{vtable}<'_>>())),
 //             inhabited: true,
 //             tagger: [],
 //         },
 //     ],
 //     repr(Rust),
+
+// Full name: test_crate::MyError
+pub trait MyError<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn source<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::MyError::{vtable}<'_>
+}
 
 
 

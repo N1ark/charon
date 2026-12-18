@@ -33,7 +33,7 @@ trait Tr<Self, A>
     proof ImpliedClause1: (A: Sized)
     fn inherited<'_0_1, Outlives0: (Self: '_0_1)>;
     fn overridden<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Tr::{vtable}<A>
+    vtable: test_crate::Tr::{vtable}<'_, A>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Tr<A> for S}::overridden

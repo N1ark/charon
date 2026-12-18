@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -34,7 +34,7 @@ pub trait Deref<Self>
     proof ImpliedClause0: (Self::Target: MetaSized)
     type Target
     fn deref<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Target: '_0_1)>;
-    vtable: core::ops::deref::Deref::{vtable}<Self::Target>
+    vtable: core::ops::deref::Deref::{vtable}<'_, Self::Target>[Self::ImpliedClause0]
 }
 
 // Full name: core::ops::deref::{impl Deref for &'_0 T}::deref
@@ -59,18 +59,18 @@ where
     vtable: lazy
 }
 
+struct test_crate::Trait::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
 // Full name: test_crate::Trait
 trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Trait::{vtable}
-}
-
-struct test_crate::Trait::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    vtable: test_crate::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::Wrap
@@ -114,10 +114,10 @@ where
 fn pass_to_wrap<'_0>(p: &'_0 (dyn Trait + '_0))
 {
     let mut _0: (); // return
-    let p: &'3 (dyn Trait + '4); // arg #1
+    let p: &'5 (dyn Trait + '6); // arg #1
     let _2: (); // anonymous local
-    let mut _3: Wrap<&'22 (dyn Trait + '23)>[{built_in impl Sized for &'22 (dyn Trait + '29)}]; // anonymous local
-    let mut _4: &'30 (dyn Trait + '31); // anonymous local
+    let mut _3: Wrap<&'35 (dyn Trait + '36)>[{built_in impl Sized for &'35 (dyn Trait + '45)}]; // anonymous local
+    let mut _4: &'47 (dyn Trait + '48); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
@@ -126,7 +126,7 @@ fn pass_to_wrap<'_0>(p: &'_0 (dyn Trait + '_0))
     _4 = copy p
     _3 = Wrap { _0: move _4 }
     storage_dead(_4)
-    _2 = use_trait<Wrap<&'212 (dyn Trait + '207)>[{built_in impl Sized for &'212 (dyn Trait + '213)}]>[{built_in impl Sized for Wrap<&'212 (dyn Trait + '231)>[{built_in impl Sized for &'212 (dyn Trait + '237)}]}, impl_Trait_for_Wrap<&'212 (dyn Trait + '239)>[{built_in impl Sized for &'212 (dyn Trait + '245)}, impl_Deref_for_ref<'212, (dyn Trait + '247)>[{built_in impl MetaSized for (dyn Trait + '249)}], Trait<(dyn Trait + '252)>]](move _3)
+    _2 = use_trait<Wrap<&'335 (dyn Trait + '327)>[{built_in impl Sized for &'335 (dyn Trait + '336)}]>[{built_in impl Sized for Wrap<&'335 (dyn Trait + '363)>[{built_in impl Sized for &'335 (dyn Trait + '372)}]}, impl_Trait_for_Wrap<&'335 (dyn Trait + '375)>[{built_in impl Sized for &'335 (dyn Trait + '384)}, impl_Deref_for_ref<'335, (dyn Trait + '387)>[{built_in impl MetaSized for (dyn Trait + '391)}], Trait<(dyn Trait + '396)>]](move _3)
     ↳⚡ storage_dead(p)
         unwind_continue
     storage_dead(_3)

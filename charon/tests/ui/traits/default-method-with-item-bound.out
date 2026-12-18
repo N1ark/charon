@@ -58,7 +58,7 @@ pub trait Trait<Self>
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn defaulted<'_0_1, TraitClause0_1: (Self: Copy), Outlives0: (Self: '_0_1)> = test_crate::Trait::defaulted<'_0_1, Self>[Self, TraitClause0_1]
-    vtable: test_crate::Trait::{vtable}<Self::Item>
+    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 pub fn test_crate::Trait::defaulted<'_0, Self>(self: &'_0 Self)

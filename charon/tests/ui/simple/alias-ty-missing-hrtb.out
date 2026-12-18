@@ -30,7 +30,7 @@ pub trait HasLifetimeAssoc<'a, Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasLifetimeAssoc::{vtable}<'a, Self::Assoc>
+    vtable: test_crate::HasLifetimeAssoc::{vtable}<'_, '_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::FnAlias
@@ -45,7 +45,7 @@ pub trait HasTwoLifetimeAssoc<'a, 'b, Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasTwoLifetimeAssoc::{vtable}<'a, 'b, Self::Assoc>
+    vtable: test_crate::HasTwoLifetimeAssoc::{vtable}<'_, '_, '_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::NestedFnAlias
@@ -60,7 +60,7 @@ pub trait HasMixedLifetimeAssoc<'outer, 'late, Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasMixedLifetimeAssoc::{vtable}<'outer, 'late, Self::Assoc>
+    vtable: test_crate::HasMixedLifetimeAssoc::{vtable}<'_, '_, '_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::MixedFnAlias
@@ -87,7 +87,7 @@ pub trait HasAssoc<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasAssoc::{vtable}<Self::Assoc>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::NestedProjection

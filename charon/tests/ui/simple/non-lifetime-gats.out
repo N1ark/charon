@@ -32,7 +32,7 @@ pub trait Deref<Self>
     proof ImpliedClause0: (Self::Target: MetaSized)
     type Target
     fn deref<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Target: '_0_1)>;
-    vtable: core::ops::deref::Deref::{vtable}<Self::Target>
+    vtable: core::ops::deref::Deref::{vtable}<'_, Self::Target>[Self::ImpliedClause0]
 }
 
 // Full name: core::panicking::panic_in_cleanup

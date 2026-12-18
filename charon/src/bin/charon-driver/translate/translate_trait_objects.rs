@@ -1,12 +1,13 @@
 use itertools::Itertools;
 use rustc_attr_ir::LangItem;
+use rustc_middle::ty;
 use rustc_span::kw;
 
 use super::{
     translate_closures::recognize_fn_trait_impl_proof, translate_ctx::*,
     translate_generics::BindingLevel,
 };
-use crate::frontend as front;
+use crate::frontend::{self as front, SInto};
 use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::Pretty;
 use charon_lib::ullbc_ast::*;
@@ -18,62 +19,6 @@ enum VtableMethodValue {
     Const(FnPtr),
     /// The type of the shim function pointer and shim function pointer.
     Cast(Ty, FnPtr),
-}
-
-/// Takes a `T` valid in the context of a trait ref and transforms it into a `T` valid in the
-/// context of its vtable definition, i.e. no longer mentions the `Self` type or `Self` clause. If
-/// `new_self` is `Some`, we replace any mention of the `Self` type with it; otherwise we panic if
-/// `Self` is mentioned.
-/// If `for_method` is true, we're handling a value coming from an associated function, which takes
-/// the `Self` clause as its first clause parameter. Otherwise we're in trait scope, where the
-/// `Self` clause is represented with `TraitRefKind::SelfId`.
-fn dynify<T: TyVisitable>(mut x: T, new_self: Option<Ty>, for_method: bool) -> T {
-    struct ReplaceSelfVisitor {
-        new_self: Option<Ty>,
-        for_method: bool,
-    }
-    impl VarsVisitor for ReplaceSelfVisitor {
-        fn visit_type_var(&mut self, v: TypeDbVar) -> Option<Ty> {
-            if let DeBruijnVar::Bound(DeBruijnId::ZERO, type_id) = v {
-                // Replace type 0 and decrement the others.
-                Some(if let Some(new_id) = type_id.index().checked_sub(1) {
-                    TyKind::TypeVar(DeBruijnVar::Bound(DeBruijnId::ZERO, TypeVarId::new(new_id)))
-                        .into_ty()
-                } else {
-                    self.new_self.clone().expect(
-                        "Found unexpected `Self`
-                        type when constructing vtable",
-                    )
-                })
-            } else {
-                None
-            }
-        }
-
-        fn visit_clause_var(&mut self, v: ClauseDbVar) -> Option<ClauseReplacement> {
-            if let DeBruijnVar::Bound(DeBruijnId::ZERO, clause_id) = v {
-                if self.for_method && clause_id == TraitClauseId::ZERO {
-                    // That's the `Self` clause.
-                    Some(ClauseReplacement::Proof(RegionBinder::empty(
-                        TraitRefKind::Dyn,
-                    )))
-                } else {
-                    panic!("Found unexpected clause var when constructing vtable: {v}")
-                }
-            } else {
-                None
-            }
-        }
-
-        fn visit_self_clause(&mut self) -> Option<TraitRefKind> {
-            Some(TraitRefKind::Dyn)
-        }
-    }
-    x.visit_vars(&mut ReplaceSelfVisitor {
-        new_self,
-        for_method,
-    });
-    x
 }
 
 /// Translate the `dyn Trait` type.
@@ -173,20 +118,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 /// Vtable field info used for translation (same deal as `charon_lib::VTableField` but with
 /// different data).
 #[derive(Debug)]
-pub enum TrVTableField<'tcx> {
+pub enum TrVTableField {
     Size,
     Align,
     Drop,
-    Method(
-        TraitMethodId,
-        front::Binder<front::TyFnSig<'tcx>>,
-        MetadataPath,
-    ),
-    SuperTrait(TraitClauseId, front::Clause<'tcx>),
+    /// The method, its declaration, and the path to the pointer that carries the vtable in its
+    /// receiver.
+    Method(TraitMethodId, front::DefId, MetadataPath),
+    SuperTrait(TraitClauseId),
 }
 
-pub struct VTableData<'tcx> {
-    pub fields: IndexVec<FieldId, TrVTableField<'tcx>>,
+pub struct VTableData {
+    pub fields: IndexVec<FieldId, TrVTableField>,
     pub supertrait_map: IndexVec<TraitClauseId, Option<FieldId>>,
 }
 
@@ -255,17 +198,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         if !self.trait_is_dyn_compatible(&tref.def_id) {
             return Ok(None);
         }
+        let s = self.frontend_state_with_id();
+        let rustc_tref = ty::TraitRef::new_from_args(
+            self.tcx,
+            tref.def_id.real_rust_def_id(),
+            tref.rustc_args(s),
+        );
+        let vtable_def = front::ItemRef::translate_vtable_def(s, rustc_tref)
+            .expect("a dyn-compatible trait has a vtable");
 
         // Don't enqueue the vtable for translation by default. It will be enqueued if used in a
         // `dyn Trait`.
-        let vtable_ref = self.translate_type_decl_ref_maybe_enqueue(
-            span,
-            &tref.make_derived(
-                self.frontend_state_with_id(),
-                front::DerivedItemKind::VTableDef,
-            ),
-            enqueue,
-        )?;
+        let vtable_ref = self.translate_type_decl_ref_maybe_enqueue(span, &vtable_def, enqueue)?;
         Ok(Some(vtable_ref))
     }
 
@@ -274,7 +218,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         poly_trait_def: &front::FullDef<'tcx>,
         trait_id: TraitDeclId,
         implied_predicates: &front::GenericPredicates<'tcx>,
-    ) -> Result<VTableData<'tcx>, Error> {
+    ) -> Result<VTableData, Error> {
         let mut supertrait_map: IndexVec<TraitClauseId, _> =
             (0..implied_predicates.predicates.len())
                 .map(|_| None)
@@ -292,12 +236,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 // This is ok because dyn-compatible methods don't have generics.
                 let poly_item_def = self.poly_frontend_def(item_def_id)?;
                 if let front::FullDefKind::Fn(f) = poly_item_def.kind()
-                    && let Some(sig) = f.vtable_sig(self.frontend_state())
+                    && f.is_vtable_safe(self.frontend_state())
                 {
                     let id = self.translate_trait_method_id_no_enqueue(trait_id, item_def_id)?;
                     let path = self
                         .translate_metadata_path(&f.vtable_receiver_path(self.frontend_state()));
-                    fields.push(TrVTableField::Method(id, sig, path));
+                    fields.push(TrVTableField::Method(id, item_def_id.clone(), path));
                 }
             }
         }
@@ -317,7 +261,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     continue;
                 }
                 supertrait_map[trait_clause_id] = Some(fields.next_idx());
-                fields.push(TrVTableField::SuperTrait(trait_clause_id, clause.clone()));
+                fields.push(TrVTableField::SuperTrait(trait_clause_id));
             }
         }
 
@@ -342,12 +286,18 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         );
     }
 
+    /// The fields of the vtable struct of the principal trait of `dyn_self`. `implied_predicates`
+    /// are those of the trait, with `Self` replaced by `dyn_self`.
     fn gen_vtable_struct_fields(
         &mut self,
         span: Span,
-        self_trait_ref: &TraitRef,
-        vtable_data: &VTableData<'tcx>,
+        trait_id: TraitDeclId,
+        dyn_self: ty::Ty<'tcx>,
+        implied_predicates: &front::GenericPredicates<'tcx>,
+        vtable_data: &VTableData,
     ) -> Result<IndexVec<FieldId, Field>, Error> {
+        // In mono mode, the drop and method shims are opaque function pointers.
+        let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
         let mut fields = IndexVec::new();
         let mut supertrait_counter = 0..;
         for field in &vtable_data.fields {
@@ -355,33 +305,37 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Size => ("size".into(), Ty::mk_usize()),
                 TrVTableField::Align => ("align".into(), Ty::mk_usize()),
                 TrVTableField::Drop => {
-                    // In Mono mode, drop shims are opaque function pointers.
                     if self.monomorphize() {
-                        let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
-                        ("drop".into(), erased_ptr_ty)
+                        ("drop".into(), erased_ptr_ty.clone())
                     } else {
-                        let self_ty =
-                            TyKind::TypeVar(DeBruijnVar::new_at_zero(TypeVarId::ZERO)).into_ty();
-                        let drop_ty = Ty::new(TyKind::FnPtr(self.drop_glue_fn_ptr_sig(self_ty)));
+                        let dyn_self = self.translate_rustc_ty(span, &dyn_self)?;
+                        let drop_ty = Ty::new(TyKind::FnPtr(self.drop_glue_fn_ptr_sig(dyn_self)));
                         ("drop".into(), drop_ty)
                     }
                 }
-                TrVTableField::Method(item_id, sig, _) => {
-                    let item_name = self
-                        .translated
-                        .assoc_item_name(self_trait_ref.trait_id(), *item_id);
+                TrVTableField::Method(item_id, decl_id, _) => {
+                    let item_name = self.translated.assoc_item_name(trait_id, *item_id);
                     let field_name = format!("method_{}", item_name.0);
-                    // In Mono mode, method shims are opaque function pointers.
                     if self.monomorphize() {
-                        let erased_ptr_ty = Ty::new(TyKind::RawPtr(Ty::mk_unit(), RefKind::Shared));
-                        (field_name, erased_ptr_ty)
+                        (field_name, erased_ptr_ty.clone())
                     } else {
-                        let sig = self.translate_poly_fun_sig(span, sig)?;
-                        let ty = TyKind::FnPtr(sig).into_ty();
+                        let decl_def = self.poly_frontend_def(decl_id)?;
+                        let sig = decl_def
+                            .kind()
+                            .as_fn()
+                            .unwrap()
+                            .vtable_sig_with_dyn_self(self.frontend_state_with_id(), dyn_self);
+                        let ty =
+                            self.translate_rustc_ty(span, &ty::Ty::new_fn_ptr(self.tcx, sig))?;
                         (field_name, ty)
                     }
                 }
-                TrVTableField::SuperTrait(_, clause) => {
+                TrVTableField::SuperTrait(clause_id) => {
+                    let clause = &implied_predicates
+                        .iter_trait_clauses()
+                        .nth(clause_id.index())
+                        .unwrap()
+                        .clause;
                     let vtbl_struct =
                         self.translate_region_binder(span, &clause.kind, |ctx, kind| {
                             let front::ClauseKind::Trait(pred) = kind else {
@@ -410,12 +364,11 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         Ok(fields)
     }
 
-    /// Construct the type of the vtable for this trait.
+    /// Construct the type of the vtable for the principal trait of a `dyn Trait<..>` type. The
+    /// vtable struct has the generics of that `dyn` type, i.e. the generics of the trait (minus
+    /// `Self`) and one parameter for each associated type of the trait and its parents.
     ///
-    /// It's a struct that has for generics the generics of the trait + one parameter for each
-    /// associated type of the trait and its parents.
-    ///
-    /// struct TraitVTable<TraitArgs.., AssocTys..> {
+    /// struct TraitVTable<'dyn0, TraitArgs.., AssocTys..> {
     ///   size: usize,
     ///   align: usize,
     ///   drop: fn(*mut dyn Trait<...>),
@@ -429,44 +382,51 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         mut self,
         type_id: TypeDeclId,
         item_meta: ItemMeta,
-        trait_def: &front::FullDef<'tcx>,
+        dyn_def: &front::FullDef<'tcx>,
     ) -> Result<TypeDecl, Error> {
-        let mono = self.monomorphize();
+        let tcx = self.tcx;
         let span = item_meta.span;
-        if !self.trait_is_dyn_compatible(trait_def.def_id()) {
-            raise_error!(
-                self,
-                span,
-                "Trying to compute the vtable type \
-                for a non-dyn-compatible trait"
-            );
-        }
-
-        let t = trait_def.kind().as_trait().unwrap();
-        let implied_predicates = t.implied_predicates();
-        let Some(dyn_self) = t.dyn_self(self.frontend_state()) else {
-            panic!("Trying to generate a vtable for a non-dyn-compatible trait")
+        let front::FullDefKind::Dyn(dyn_def) = dyn_def.kind() else {
+            unreachable!("a vtable struct is derived from a `dyn` type")
         };
-
-        let self_trait_ref = TraitRef::new(
-            TraitRefKind::SelfId,
-            self.translate_trait_predicate(span, &t.self_predicate(self.frontend_state()))?,
-        );
-        let trait_id = self_trait_ref.trait_id();
+        let dyn_self = dyn_def.rustc_self_ty;
+        let ty::Dynamic(preds, _) = dyn_self.kind() else {
+            unreachable!()
+        };
+        let principal = preds
+            .principal()
+            .expect("a vtable is for the principal trait of a `dyn` type");
+        let trait_ref = tcx
+            .instantiate_bound_regions_with_erased(principal)
+            .with_self_ty(tcx, dyn_self);
+        let trait_ref: front::TraitRef<'tcx> = trait_ref.sinto(self.frontend_state_with_id());
+        let trait_id = self.translate_trait_decl_ref(span, &trait_ref)?.id;
+        let poly_trait_def = self.poly_frontend_def(&trait_ref.def_id)?;
+        let poly_implied_predicates = poly_trait_def
+            .kind()
+            .as_trait()
+            .unwrap()
+            .implied_predicates();
 
         let mut field_map = IndexVec::new();
         let mut supertrait_map: IndexVec<TraitClauseId, _> =
-            (0..implied_predicates.predicates.len())
+            (0..poly_implied_predicates.predicates.len())
                 .map(|_| None)
                 .collect();
-        let (mut kind, layout) = if item_meta.opacity.with_private_contents().is_opaque() {
+        let (kind, layout) = if item_meta.opacity.with_private_contents().is_opaque() {
             (TypeDeclKind::Opaque, TargetLayouts::default())
         } else {
-            // First construct fields that use the real method signatures (which may use the `Self`
-            // type). We fixup the types and generics below.
             let vtable_data =
-                self.prepare_vtable_fields(trait_def, trait_id, implied_predicates)?;
-            let fields = self.gen_vtable_struct_fields(span, &self_trait_ref, &vtable_data)?;
+                self.prepare_vtable_fields(&poly_trait_def, trait_id, poly_implied_predicates)?;
+            let trait_def = trait_ref.instantiated_full_def(self.frontend_state_with_id());
+            let implied_predicates = trait_def.kind().as_trait().unwrap().implied_predicates();
+            let fields = self.gen_vtable_struct_fields(
+                span,
+                trait_id,
+                dyn_self,
+                implied_predicates,
+                &vtable_data,
+            )?;
 
             let kind = TypeDeclKind::Struct(fields);
             let l = self.generate_naive_layout(span, &kind)?;
@@ -476,16 +436,14 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 TrVTableField::Align => VTableField::Align,
                 TrVTableField::Drop => VTableField::Drop,
                 TrVTableField::Method(id, _, path) => VTableField::Method(*id, path.clone()),
-                TrVTableField::SuperTrait(clause_id, ..) => VTableField::SuperTrait(*clause_id),
+                TrVTableField::SuperTrait(clause_id) => VTableField::SuperTrait(*clause_id),
             });
             let layout = TargetLayouts(SeqHashMap::from_iter([(self.get_target_triple(), l)]));
             (kind, layout)
         };
 
-        let mut generics = Default::default();
-
-        let dyn_predicate = if mono {
-            DynPredicate {
+        let (generics, dyn_predicate) = if self.monomorphize() {
+            let dyn_predicate = DynPredicate {
                 binder: Binder {
                     params: GenericParams::empty(),
                     skip_binder: TyKind::Error(
@@ -494,58 +452,16 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     .into_ty(),
                     kind: BinderKind::Dyn,
                 },
-            }
-        } else {
-            // The `dyn Trait<Args..>` type for this trait.
-            // This is only used in poly mode
-            let mut dyn_self = {
-                let dyn_self = self.translate_ty(span, &dyn_self)?;
-                let TyKind::DynTrait(mut dyn_pred) = dyn_self.kind().clone() else {
-                    panic!("incorrect `dyn_self`")
-                };
-
-                // Add one generic parameter for each associated type of this trait and its parents. We
-                // then use that in `dyn_self`
-                for (i, ty_constraint) in dyn_pred
-                    .binder
-                    .params
-                    .trait_type_constraints
-                    .iter_mut()
-                    .enumerate()
-                {
-                    let name = format!("Ty{i}");
-                    let new_ty = self
-                        .the_only_binder_mut()
-                        .params
-                        .types
-                        .push_with(|index| TypeParam::new(index, name, Variance::Invariant));
-                    // Moving that type under two levels of binders: the `DynPredicate` binder and the
-                    // type constraint binder.
-                    let new_ty =
-                        TyKind::TypeVar(DeBruijnVar::bound(DeBruijnId::new(2), new_ty)).into_ty();
-                    ty_constraint.skip_binder.ty = new_ty;
-                }
-                TyKind::DynTrait(dyn_pred).into_ty()
+                vtable: None,
             };
-
-            // Replace any use of `Self` with `dyn Trait<...>`, and remove the `Self` type variable
-            // from the generic parameters.
-            generics = self.into_generics();
-            {
-                dyn_self = dynify(dyn_self, None, false);
-                generics = dynify(generics, Some(dyn_self.clone()), false);
-                kind = dynify(kind, Some(dyn_self.clone()), true);
-                generics.types.remove_and_shift_ids(TypeVarId::ZERO);
-                generics.types.iter_mut().for_each(|ty| {
-                    ty.index -= 1;
-                });
-            }
-
-            dyn_self
-                .kind()
-                .as_dyn_trait()
-                .expect("incorrect `dyn_self`")
-                .clone()
+            (Default::default(), dyn_predicate)
+        } else {
+            let TyKind::DynTrait(dyn_predicate) =
+                self.translate_rustc_ty(span, &dyn_self)?.kind().clone()
+            else {
+                unreachable!()
+            };
+            (self.into_generics(), dyn_predicate)
         };
         Ok(TypeDecl {
             def_id: type_id,
@@ -923,7 +839,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                         }
                     }
                 }
-                TrVTableField::SuperTrait(clause_id, _) => {
+                TrVTableField::SuperTrait(clause_id) => {
                     let trait_proof = &implied_trait_proofs[clause_id.index()];
                     self.translate_vtable_instance_const(span, trait_proof)?
                 }

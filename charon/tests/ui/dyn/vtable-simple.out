@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -29,7 +29,7 @@ pub trait Clone<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::clone::impls::{impl Clone for i32}::clone
 pub fn impl_Clone_for_i32::clone<'_0>(_1: &'_0 i32) -> i32
@@ -42,21 +42,24 @@ impl "impl_Clone_for_i32" Clone for i32 {
     non-dyn-compatible
 }
 
+struct test_crate::Modifiable::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Modifiable<A> + 'dyn0)),
+    method_modify: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<A> + 'dyn0), &'_1_1 A) -> A,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
 // Full name: test_crate::Modifiable
 trait Modifiable<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
     fn modify<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (T: '_1_1)>;
-    vtable: test_crate::Modifiable::{vtable}<T>
-}
-
-struct test_crate::Modifiable::{vtable}<T> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Modifiable<T>)),
-    method_modify: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<T>), &'_1_1 T) -> T,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    vtable: test_crate::Modifiable::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl Modifiable<T> for i32}::modify
@@ -138,7 +141,7 @@ where
 }
 
 // Full name: test_crate::{impl Modifiable<T> for i32}::{vtable}
-vtable impl_Modifiable_for_i32::{vtable}<T>: test_crate::Modifiable::{vtable}<T>
+vtable impl_Modifiable_for_i32::{vtable}<T>: test_crate::Modifiable::{vtable}<'_, T>[TraitClause0]
 where
     TraitClause0: (T: Sized),
     TraitClause1: (T: Clone),
@@ -164,22 +167,24 @@ where
     Outlives0: (T: '_0),
 {
     let mut _0: T; // return
-    let arg: &'5 T; // arg #1
-    let x: &'9 mut (dyn Modifiable<T> + '10); // local
-        where x :< &'0 mut (dyn Modifiable<T> + '1);
-        where x := &'2 mut (dyn Modifiable<T> + '3);
-    let mut _3: &'12 mut i32; // anonymous local
-    let mut _4: &'13 mut i32; // anonymous local
+    let arg: &'15 T; // arg #1
+    let x: &'21 mut (dyn Modifiable<T> + '22); // local
+        where x :< &'5 mut (dyn Modifiable<T> + '6);
+        where x := &'12 mut (dyn Modifiable<T> + '13);
+    let mut _3: &'25 mut i32; // anonymous local
+    let mut _4: &'26 mut i32; // anonymous local
     let mut _5: i32; // anonymous local
-    let mut _6: &'14 mut (dyn Modifiable<T> + '15); // anonymous local
-    let mut _7: &'16 T; // anonymous local
-    let mut _8: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<T>), &'_1_1 T) -> T; // anonymous local
+    let mut _6: &'27 mut (dyn Modifiable<T> + '28); // anonymous local
+    let mut _7: &'30 T; // anonymous local
+    let mut _8: fn<'_0_1, '_1_1>(&'_0_1 mut (dyn Modifiable<T> + '44), &'_1_1 T) -> T; // anonymous local
 
     storage_live(_0)
-    set T: '0
-    set T: '2
-    set '1: '0
-    set '3: '2
+    set T: '5
+    set T: '12
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
     storage_live(x)
     storage_live(_3)
     storage_live(_4)
@@ -187,7 +192,7 @@ where
     _5 = const 199i32
     _4 = &mut _5
     _3 = &mut (*_4)
-    x = unsize_cast<&'17 mut (dyn Modifiable<T> + '18), &impl_Modifiable_for_i32::{vtable}<T>[TraitClause0, TraitClause1]>(move _3)
+    x = unsize_cast<&'31 mut (dyn Modifiable<T> + '32), &impl_Modifiable_for_i32::{vtable}<T>[TraitClause0, TraitClause1]>(move _3)
     storage_dead(_3)
     fake_read(x)
     storage_dead(_4)
@@ -197,7 +202,7 @@ where
     _7 = &(*arg)
     storage_live(_8)
     _8 = vtable_lookup<method_modify>(read _6.metadata)
-    _0 = (read _8)<'31, '32>(move _6, move _7)
+    _0 = (read _8)<'53, '54>(move _6, move _7)
     ↳⚡ storage_dead(arg)
         storage_dead(_8)
         unwind_continue

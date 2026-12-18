@@ -32,7 +32,7 @@ pub trait HasAssoc<Self, Self_Assoc>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Assoc: Sized)
-    vtable: test_crate::HasAssoc::{vtable}<Self_Assoc>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self_Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Forward

@@ -124,11 +124,7 @@ fn transform_dyn_trait_call(
     };
     let target_field = target_field.clone();
 
-    let method_field = &fields[method_field_id];
-    let method_ty = method_field
-        .ty
-        .clone()
-        .substitute(&vtable_decl_ref.generics);
+    let method_field_ty = fields[method_field_id].ty.clone();
 
     // Get the receiver (first argument).
     if call.args.is_empty() {
@@ -233,16 +229,15 @@ fn transform_dyn_trait_call(
         );
         vtable_ptr = Operand::Move(supertrait_vtable_ptr);
     }
-    let method_lookup = Rvalue::UnaryOp(
-        UnOp::VTableLookup(
-            vtable_ty
-                .as_adt()
-                .expect("vtable place should have an ADT type")
-                .clone(),
-            target_field,
-        ),
-        vtable_ptr,
-    );
+    let vtable_ref = vtable_ty
+        .as_adt()
+        .expect("vtable place should have an ADT type")
+        .clone();
+    // We take the generics from the vtable of the receiver rather than from `vtable_decl_ref`: the
+    // trait refs of the latter are based on `TraitRefKind::Dyn`, and we can't always resolve the
+    // associated types of their parent clauses.
+    let method_ty = method_field_ty.substitute(&vtable_ref.generics);
+    let method_lookup = Rvalue::UnaryOp(UnOp::VTableLookup(vtable_ref, target_field), vtable_ptr);
 
     let fn_ptr_place = if ctx.ctx.options.monomorphize_with_frontend {
         // In mono mode, the vtable contains erased function pointers, cast to `*const ()`.

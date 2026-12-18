@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,7 +19,7 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::panicking::panic_in_cleanup
 #[lang_item(PanicInCleanup)]
@@ -55,22 +55,22 @@ where
     TraitClause0: (T: Sized),
 = <opaque>
 
+struct test_crate::Consume::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Consume + 'dyn0)),
+    method_consume: fn(*mut (dyn Consume + 'dyn0)) -> u32,
+    method_read: fn<'_0_1>(&'_0_1 (dyn Consume + 'dyn0)) -> u32,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
 // Full name: test_crate::Consume
 trait Consume<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn consume;
     fn read<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Consume::{vtable}
-}
-
-struct test_crate::Consume::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Consume)),
-    method_consume: fn(*mut (dyn Consume)) -> u32,
-    method_read: fn<'_0_1>(&'_0_1 (dyn Consume)) -> u32,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    vtable: test_crate::Consume::{vtable}<'_>
 }
 
 // Full name: test_crate::S
@@ -157,7 +157,7 @@ unsafe fn impl_Consume_for_S::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Co
 }
 
 // Full name: test_crate::{impl Consume for S}::{vtable}
-vtable impl_Consume_for_S::{vtable}: test_crate::Consume::{vtable} = test_crate::Consume::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Consume_for_S::{vtable_drop_shim}<'_>), method_consume: fnptr(impl_Consume_for_S::consume::{vtable_method}), method_read: fnptr(impl_Consume_for_S::read::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<S> }
+vtable impl_Consume_for_S::{vtable}: test_crate::Consume::{vtable}<'_> = test_crate::Consume::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Consume_for_S::{vtable_drop_shim}<'_>), method_consume: fnptr(impl_Consume_for_S::consume::{vtable_method}), method_read: fnptr(impl_Consume_for_S::read::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<S> }
 
 // Full name: test_crate::{impl Consume for S}
 impl "impl_Consume_for_S" Consume for S {
@@ -246,7 +246,7 @@ unsafe fn {impl Consume for *mut u32}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mu
 }
 
 // Full name: test_crate::{impl Consume for *mut u32}::{vtable}
-vtable {impl Consume for *mut u32}::{vtable}: test_crate::Consume::{vtable} = test_crate::Consume::{vtable} { size: size_of::<*mut u32>(), align: align_of::<*mut u32>(), drop: fnptr({impl Consume for *mut u32}::{vtable_drop_shim}<'_>), method_consume: fnptr({impl Consume for *mut u32}::consume::{vtable_method}), method_read: fnptr({impl Consume for *mut u32}::read::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<*mut u32> }
+vtable {impl Consume for *mut u32}::{vtable}: test_crate::Consume::{vtable}<'_> = test_crate::Consume::{vtable} { size: size_of::<*mut u32>(), align: align_of::<*mut u32>(), drop: fnptr({impl Consume for *mut u32}::{vtable_drop_shim}<'_>), method_consume: fnptr({impl Consume for *mut u32}::consume::{vtable_method}), method_read: fnptr({impl Consume for *mut u32}::read::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<*mut u32> }
 
 // Full name: test_crate::{impl Consume for *mut u32}
 impl Consume for *mut u32 {
@@ -259,8 +259,8 @@ impl Consume for *mut u32 {
 // Full name: test_crate::mk
 fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consume + 'static)}, {built_in impl Sized for Global}]
 {
-    let mut _0: Box<(dyn Consume + '6)>[{built_in impl MetaSized for (dyn Consume + '8)}, {built_in impl Sized for Global}]; // return
-    let mut _1: Box<(dyn Consume + '9)>[{built_in impl MetaSized for (dyn Consume + '11)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _0: Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '16)}, {built_in impl Sized for Global}]; // return
+    let mut _1: Box<(dyn Consume + '18)>[{built_in impl MetaSized for (dyn Consume + '22)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _2: Box<S>[{built_in impl MetaSized for S}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: S; // anonymous local
 
@@ -271,13 +271,13 @@ fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consum
     _3 = S { _0: const 42u32 }
     _2 = new<S>[{built_in impl Sized for S}](move _3)
     ↳⚡ unwind_continue
-    _1 = unsize_cast<Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '14)}, {built_in impl Sized for Global}], &impl_Consume_for_S::{vtable}>(move _2)
-    conditional_drop[drop_glue<'15, S, Global>[{built_in impl MetaSized for S}, {built_in impl Sized for Global}]] _2
+    _1 = unsize_cast<Box<(dyn Consume + '24)>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}], &impl_Consume_for_S::{vtable}>(move _2)
+    conditional_drop[drop_glue<'31, S, Global>[{built_in impl MetaSized for S}, {built_in impl Sized for Global}]] _2
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
-    _0 = unsize_cast<Box<(dyn Consume + '16)>[{built_in impl MetaSized for (dyn Consume + '18)}, {built_in impl Sized for Global}],  at []>(move _1)
-    conditional_drop[drop_glue<'33, (dyn Consume + '28), Global>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}]] _1
+    _0 = unsize_cast<Box<(dyn Consume + '32)>[{built_in impl MetaSized for (dyn Consume + '36)}, {built_in impl Sized for Global}],  at []>(move _1)
+    conditional_drop[drop_glue<'66, (dyn Consume + '56), Global>[{built_in impl MetaSized for (dyn Consume + '56)}, {built_in impl Sized for Global}]] _1
     ↳⚡ unwind_continue
     storage_dead(_1)
     return
@@ -286,9 +286,9 @@ fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consum
 // Full name: test_crate::mk_ptr
 fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consume + 'static)}, {built_in impl Sized for Global}]
 {
-    let mut _0: Box<(dyn Consume + '6)>[{built_in impl MetaSized for (dyn Consume + '8)}, {built_in impl Sized for Global}]; // return
+    let mut _0: Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '16)}, {built_in impl Sized for Global}]; // return
     let x: *mut u32; // arg #1
-    let mut _2: Box<(dyn Consume + '9)>[{built_in impl MetaSized for (dyn Consume + '11)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _2: Box<(dyn Consume + '18)>[{built_in impl MetaSized for (dyn Consume + '22)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: Box<*mut u32>[{built_in impl MetaSized for *mut u32}, {built_in impl Sized for Global}]; // anonymous local
     let mut _4: *mut u32; // anonymous local
 
@@ -300,14 +300,14 @@ fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized 
     _3 = new<*mut u32>[{built_in impl Sized for *mut u32}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
-    _2 = unsize_cast<Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '14)}, {built_in impl Sized for Global}], &{impl Consume for *mut u32}::{vtable}>(move _3)
-    conditional_drop[drop_glue<'15, *mut u32, Global>[{built_in impl MetaSized for *mut u32}, {built_in impl Sized for Global}]] _3
+    _2 = unsize_cast<Box<(dyn Consume + '24)>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}], &{impl Consume for *mut u32}::{vtable}>(move _3)
+    conditional_drop[drop_glue<'31, *mut u32, Global>[{built_in impl MetaSized for *mut u32}, {built_in impl Sized for Global}]] _3
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box<(dyn Consume + '16)>[{built_in impl MetaSized for (dyn Consume + '18)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[drop_glue<'33, (dyn Consume + '28), Global>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}]] _2
+    _0 = unsize_cast<Box<(dyn Consume + '32)>[{built_in impl MetaSized for (dyn Consume + '36)}, {built_in impl Sized for Global}],  at []>(move _2)
+    conditional_drop[drop_glue<'66, (dyn Consume + '56), Global>[{built_in impl MetaSized for (dyn Consume + '56)}, {built_in impl Sized for Global}]] _2
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -319,17 +319,17 @@ fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized 
 fn main()
 {
     let mut _0: (); // return
-    let x: Box<(dyn Consume + '6)>[{built_in impl MetaSized for (dyn Consume + '8)}, {built_in impl Sized for Global}]; // local
+    let x: Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '16)}, {built_in impl Sized for Global}]; // local
     let _v_2: u32; // local
-    let mut _3: &'11 (dyn Consume + '12); // anonymous local
+    let mut _3: &'21 (dyn Consume + '22); // anonymous local
     let mut n: u32; // local
-    let p: Box<(dyn Consume + '13)>[{built_in impl MetaSized for (dyn Consume + '15)}, {built_in impl Sized for Global}]; // local
+    let p: Box<(dyn Consume + '24)>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}]; // local
     let mut _6: *mut u32; // anonymous local
-    let mut _7: &'17 mut u32; // anonymous local
+    let mut _7: &'31 mut u32; // anonymous local
     let _v_8: u32; // local
-    let mut _9: &'18 (dyn Consume + '19); // anonymous local
-    let mut _10: fn<'_0_1>(&'_0_1 (dyn Consume)) -> u32; // anonymous local
-    let mut _11: fn<'_0_1>(&'_0_1 (dyn Consume)) -> u32; // anonymous local
+    let mut _9: &'32 (dyn Consume + '33); // anonymous local
+    let mut _10: fn<'_0_1>(&'_0_1 (dyn Consume + '43)) -> u32; // anonymous local
+    let mut _11: fn<'_0_1>(&'_0_1 (dyn Consume + '83)) -> u32; // anonymous local
 
     storage_live(_0)
     storage_live(x)
@@ -343,8 +343,8 @@ fn main()
     _3 = &(*x) with_metadata(read x.metadata)
     storage_live(_10)
     _10 = vtable_lookup<method_read>(read _3.metadata)
-    _v_2 = (read _10)<'29>(move _3)
-    ↳⚡ conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+    _v_2 = (read _10)<'50>(move _3)
+    ↳⚡ conditional_drop[drop_glue<'79, (dyn Consume + '69), Global>[{built_in impl MetaSized for (dyn Consume + '69)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -362,7 +362,7 @@ fn main()
     _7 = &mut n
     _6 = &raw mut (*_7)
     p = mk_ptr(move _6)
-    ↳⚡ conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+    ↳⚡ conditional_drop[drop_glue<'79, (dyn Consume + '69), Global>[{built_in impl MetaSized for (dyn Consume + '69)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -377,12 +377,12 @@ fn main()
     _9 = &(*p) with_metadata(read p.metadata)
     storage_live(_11)
     _11 = vtable_lookup<method_read>(read _9.metadata)
-    _v_8 = (read _11)<'51>(move _9)
-    ↳⚡ conditional_drop[drop_glue<'66, (dyn Consume + '61), Global>[{built_in impl MetaSized for (dyn Consume + '61)}, {built_in impl Sized for Global}]] p
+    _v_8 = (read _11)<'90>(move _9)
+    ↳⚡ conditional_drop[drop_glue<'119, (dyn Consume + '109), Global>[{built_in impl MetaSized for (dyn Consume + '109)}, {built_in impl Sized for Global}]] p
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+        conditional_drop[drop_glue<'79, (dyn Consume + '69), Global>[{built_in impl MetaSized for (dyn Consume + '69)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -393,8 +393,8 @@ fn main()
     fake_read(_v_8)
     _0 = ()
     storage_dead(_v_8)
-    conditional_drop[drop_glue<'81, (dyn Consume + '76), Global>[{built_in impl MetaSized for (dyn Consume + '76)}, {built_in impl Sized for Global}]] p
-    ↳⚡ conditional_drop[drop_glue<'44, (dyn Consume + '39), Global>[{built_in impl MetaSized for (dyn Consume + '39)}, {built_in impl Sized for Global}]] x
+    conditional_drop[drop_glue<'148, (dyn Consume + '138), Global>[{built_in impl MetaSized for (dyn Consume + '138)}, {built_in impl Sized for Global}]] p
+    ↳⚡ conditional_drop[drop_glue<'79, (dyn Consume + '69), Global>[{built_in impl MetaSized for (dyn Consume + '69)}, {built_in impl Sized for Global}]] x
         ↳⚡ storage_dead(_11)
             storage_dead(_10)
             unwind_terminate(in_cleanup)
@@ -404,7 +404,7 @@ fn main()
     storage_dead(p)
     storage_dead(n)
     storage_dead(_v_2)
-    conditional_drop[drop_glue<'96, (dyn Consume + '91), Global>[{built_in impl MetaSized for (dyn Consume + '91)}, {built_in impl Sized for Global}]] x
+    conditional_drop[drop_glue<'177, (dyn Consume + '167), Global>[{built_in impl MetaSized for (dyn Consume + '167)}, {built_in impl Sized for Global}]] x
     ↳⚡ storage_dead(_11)
         storage_dead(_10)
         unwind_continue

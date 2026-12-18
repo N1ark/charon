@@ -46,7 +46,7 @@ trait ProveWithParentClause<Self, T>
     proof ImpliedClause3: (Self::Item: Sized)
     type X
     type Item = Tuple<T, Self::X>[Self::ImpliedClause1, Self::ImpliedClause2::ImpliedClause0]
-    vtable: test_crate::ProveWithParentClause::{vtable}<T, Self::X, Self::Item>
+    vtable: test_crate::ProveWithParentClause::{vtable}<'_, T, Self::X, Self::Item>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::{impl ProveWithParentClause<Option<T>[TraitClause0]> for ()}
@@ -72,7 +72,7 @@ trait ProveWithItemClause<Self, T>
     proof ImpliedClause3: (Self::Item: Sized)
     type X
     type Item = Tuple<Self::X, T>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause0]
-    vtable: test_crate::ProveWithItemClause::{vtable}<T, Self::X, Self::Item>
+    vtable: test_crate::ProveWithItemClause::{vtable}<'_, T, Self::X, Self::Item>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::{impl ProveWithItemClause<Option<T>[TraitClause0]> for ()}

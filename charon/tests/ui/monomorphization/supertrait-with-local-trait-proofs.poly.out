@@ -20,7 +20,7 @@ struct () {}
 pub trait Bound<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Bound::{vtable}
+    vtable: test_crate::Bound::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Bound for u8}
@@ -61,7 +61,7 @@ pub trait Parent<Self, T>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (T: Sized)
-    vtable: test_crate::Parent::{vtable}<T>
+    vtable: test_crate::Parent::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Child
@@ -71,7 +71,7 @@ pub trait Child<Self>
     proof ImpliedClause1: (Self: Parent<Wrapper<u8>[{built_in impl Sized for u8}, impl_Bound_for_u8]>)
     proof ImpliedClause2: (Self: Parent<Wrapper<Nested<u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Nested<u8>[{built_in impl Sized for u8}]}, impl_Bound_for_Nested<u8>[{built_in impl Sized for u8}, impl_Bound_for_u8]]>)
     proof ImpliedClause3: (u8: Bound)
-    vtable: test_crate::Child::{vtable}
+    vtable: test_crate::Child::{vtable}<'_>[impl_Bound_for_u8, {built_in impl Sized for Wrapper<Nested<u8>[{built_in impl Sized for u8}]>[{built_in impl Sized for Nested<u8>[{built_in impl Sized for u8}]}, impl_Bound_for_Nested<u8>[{built_in impl Sized for u8}, impl_Bound_for_u8]]}, {built_in impl Sized for Wrapper<u8>[{built_in impl Sized for u8}, impl_Bound_for_u8]}]
 }
 
 // Full name: test_crate::{impl Parent<Wrapper<u8>[{built_in impl Sized for u8}, impl_Bound_for_u8]> for ()}

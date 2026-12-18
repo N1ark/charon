@@ -243,11 +243,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         assert_eq!(self.binding_levels.len(), 1);
         self.innermost_binder()
     }
-    /// Get the only binding level. Panics if there are other binding levels.
-    pub(crate) fn the_only_binder_mut(&mut self) -> &mut BindingLevel<'tcx> {
-        assert_eq!(self.binding_levels.len(), 1);
-        self.innermost_binder_mut()
-    }
 
     pub(crate) fn outermost_binder(&self) -> &BindingLevel<'tcx> {
         self.binding_levels.outermost()

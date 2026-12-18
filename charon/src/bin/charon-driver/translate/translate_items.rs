@@ -375,8 +375,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         if let front::FullDefKind::Adt(adt) = def.kind()
             && matches!(adt.adt_kind(), front::AdtKind::VTable)
         {
-            let trait_def = self.poly_frontend_def(def.def_id().peel_derived())?;
-            return self.translate_vtable_struct(trans_id, item_meta, &trait_def);
+            let dyn_def = self.poly_frontend_def(def.def_id().peel_derived())?;
+            return self.translate_vtable_struct(trans_id, item_meta, &dyn_def);
         }
         let span = item_meta.span;
 

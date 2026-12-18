@@ -31,7 +31,7 @@ fn inner1()
 trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::foo::Trait::{vtable}
+    vtable: test_crate::foo::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::foo::{impl Trait for ()}

@@ -24,7 +24,7 @@ pub trait Borrow<Self, Borrowed>
     proof ImpliedClause2: (Self: Destruct)
     proof ImpliedClause3: (Borrowed: Destruct)
     fn borrow<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Borrowed: '_0_1)>;
-    vtable: core::borrow::Borrow::{vtable}<Borrowed>
+    vtable: core::borrow::Borrow::{vtable}<'_, Borrowed>[Self::ImpliedClause1, Self::ImpliedClause3]
 }
 
 // Full name: core::marker::Sized

@@ -28,7 +28,7 @@ pub trait Destruct<Self>
 trait GrandParent<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::GrandParent::{vtable}
+    vtable: test_crate::GrandParent::{vtable}<'_>
 }
 
 // Full name: test_crate::Parent
@@ -36,7 +36,7 @@ trait Parent<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: GrandParent)
-    vtable: test_crate::Parent::{vtable}
+    vtable: test_crate::Parent::{vtable}<'_>
 }
 
 // Full name: test_crate::Child
@@ -44,7 +44,7 @@ trait Child<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Parent)
-    vtable: test_crate::Child::{vtable}
+    vtable: test_crate::Child::{vtable}<'_>
 }
 
 // Full name: test_crate::make::{closure}

@@ -62,7 +62,7 @@ trait Iterator<Self, Self_Item>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Item: Sized)
-    vtable: test_crate::Iterator::{vtable}<Self_Item>
+    vtable: test_crate::Iterator::{vtable}<'_, Self_Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::IntoIterator
@@ -72,7 +72,7 @@ trait IntoIterator<Self, Self_Item, Self_IntoIter>
     proof ImpliedClause1: (Self_Item: Sized)
     proof ImpliedClause2: (Self_IntoIter: Sized)
     proof ImpliedClause3: (Self_IntoIter: Iterator<Self_Item>)
-    vtable: test_crate::IntoIterator::{vtable}<Self_Item, Self_IntoIter>
+    vtable: test_crate::IntoIterator::{vtable}<'_, Self_Item, Self_IntoIter>[Self::ImpliedClause1, Self::ImpliedClause3, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::{impl IntoIterator<Clause1_Item, I> for I}
@@ -143,7 +143,7 @@ trait X<Self, Self_Assoc>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Assoc: Sized)
     fn method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::X::{vtable}<Self_Assoc>
+    vtable: test_crate::X::{vtable}<'_, Self_Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::A
@@ -151,7 +151,7 @@ trait A<Self, Self_Clause1_Assoc>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: X<Self_Clause1_Assoc>)
-    vtable: test_crate::A::{vtable}<Self_Clause1_Assoc>
+    vtable: test_crate::A::{vtable}<'_, Self_Clause1_Assoc>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::B
@@ -159,7 +159,7 @@ trait B<Self, Self_Clause1_Assoc>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: X<Self_Clause1_Assoc>)
-    vtable: test_crate::B::{vtable}<Self_Clause1_Assoc>
+    vtable: test_crate::B::{vtable}<'_, Self_Clause1_Assoc>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::a

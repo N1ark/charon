@@ -69,7 +69,7 @@ where
 pub trait Display<Self>
 {
     fn fmt<'_0_1, '_1_1, '_2_1, Outlives0: (Self: '_0_1), Outlives1: ('_2_1: '_1_1)>;
-    vtable: core::fmt::Display::{vtable}
+    vtable: core::fmt::Display::{vtable}<'_>
 }
 
 // Full name: core::fmt::num::imp::{impl Display for u32}::fmt

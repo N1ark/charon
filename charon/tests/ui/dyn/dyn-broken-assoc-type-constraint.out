@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -26,17 +26,15 @@ pub trait Destruct<Self>
     non-dyn-compatible
 }
 
-// Full name: test_crate::Foo
-pub trait Foo<Self>
+struct test_crate::Broken::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
 {
-    proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Foo::{vtable}
-}
-
-// Full name: test_crate::{impl Foo for ()}
-impl "impl_Foo_for_unit" Foo for () {
-    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
-    vtable: lazy
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Broken<Assoc = A> + 'dyn0)),
+    method_broken: fn<'_0_1>(&'_0_1 (dyn Broken<Assoc = A> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
 }
 
 // Full name: test_crate::Broken
@@ -46,15 +44,20 @@ pub trait Broken<Self>
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
     fn broken<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Broken::{vtable}<Self::Assoc>
+    vtable: test_crate::Broken::{vtable}<'_, Self::Assoc>[Self::ImpliedClause1]
 }
 
-struct test_crate::Broken::{vtable}<Ty0> {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Broken<Assoc = Ty0>)),
-    method_broken: fn<'_0_1>(&'_0_1 (dyn Broken<Assoc = Ty0>)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+// Full name: test_crate::Foo
+pub trait Foo<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Foo::{vtable}<'_>
+}
+
+// Full name: test_crate::{impl Foo for ()}
+impl "impl_Foo_for_unit" Foo for () {
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    vtable: lazy
 }
 
 // Full name: test_crate::{impl Broken for T}::broken
@@ -108,7 +111,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut T>(move dyn_self)
-    drop[{built_in impl Destruct for T}::drop_glue<'2>] (*target_self)
+    drop[{built_in impl Destruct for T}::drop_glue<'4>] (*target_self)
     ↳⚡ storage_dead(target_self)
         storage_dead(dyn_self)
         unwind_continue
@@ -118,7 +121,7 @@ where
 }
 
 // Full name: test_crate::{impl Broken for T}::{vtable}
-vtable impl_Broken_for_T::{vtable}<T>: test_crate::Broken::{vtable}<()>
+vtable impl_Broken_for_T::{vtable}<T>: test_crate::Broken::{vtable}<'_, ()>[{built_in impl Sized for ()}]
 where
     TraitClause0: (T: Sized),
  = test_crate::Broken::{vtable} { size: size_of::<T>(), align: align_of::<T>(), drop: fnptr({vtable_drop_shim}<'_, T>[TraitClause0]), method_broken: fnptr({vtable_method}<'_, T>[TraitClause0, impl_Foo_for_unit]), super_trait_0: &vtable_of(TraitClause0::ImpliedClause0) }
@@ -139,14 +142,14 @@ where
 fn main()
 {
     let mut _0: (); // return
-    let _m: &'7 (dyn Broken<Assoc = ()> + '8); // local
-        where _m :< &'0 (dyn Broken<Assoc = ()> + '1);
-        where _m := &'2 (dyn Broken<Assoc = ()> + '3);
-    let mut _2: &'10 (); // anonymous local
-    let _3: &'11 (); // anonymous local
-    let mut _4: &'12 (); // anonymous local
-    let mut _5: &'13 (); // anonymous local
-    let mut _6: &'16 (); // anonymous local
+    let _m: &'19 (dyn Broken<Assoc = ()> + '20); // local
+        where _m :< &'5 (dyn Broken<Assoc = ()> + '6);
+        where _m := &'12 (dyn Broken<Assoc = ()> + '13);
+    let mut _2: &'23 (); // anonymous local
+    let _3: &'24 (); // anonymous local
+    let mut _4: &'25 (); // anonymous local
+    let mut _5: &'26 (); // anonymous local
+    let mut _6: &'31 (); // anonymous local
     let mut _7: (); // anonymous local
 
     storage_live(_5)
@@ -157,15 +160,17 @@ fn main()
     _5 = move _6
     storage_live(_0)
     storage_live(_4)
-    set '1: '0
-    set '3: '2
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
     storage_live(_m)
     storage_live(_2)
     storage_live(_3)
     _4 = move _5
     _3 = &(*_4)
     _2 = &(*_3)
-    _m = unsize_cast<&'14 (dyn Broken<Assoc = ()> + '15), &impl_Broken_for_T::{vtable}<()>[{built_in impl Sized for ()}]>(move _2)
+    _m = unsize_cast<&'27 (dyn Broken<Assoc = ()> + '28), &impl_Broken_for_T::{vtable}<()>[{built_in impl Sized for ()}]>(move _2)
     storage_dead(_2)
     fake_read(_m)
     storage_dead(_3)

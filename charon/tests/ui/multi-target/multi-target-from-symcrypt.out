@@ -116,7 +116,7 @@ pub trait Index<Self, Idx>
     type Output
     #[track_caller]
     fn index<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::ops::index::Index::{vtable}<Idx, Self::Output>
+    vtable: core::ops::index::Index::{vtable}<'_, Idx, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::array::{impl Index<I> for [T; N]}::index
@@ -138,7 +138,7 @@ pub trait IndexMut<Self, Idx>
     proof ImpliedClause2: (Idx: MetaSized)
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (Self: '_0_1), Outlives1: (Self::ImpliedClause1::Output: '_0_1)>;
-    vtable: core::ops::index::IndexMut::{vtable}<Idx, Self::ImpliedClause1::Output>
+    vtable: core::ops::index::IndexMut::{vtable}<'_, Idx, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause2]
 }
 
 // Full name: core::array::{impl IndexMut<I> for [T; N]}::index_mut
@@ -182,7 +182,7 @@ impl "impl_Clone_for_usize" Clone for usize {
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::Ordering
@@ -211,7 +211,7 @@ pub trait PartialOrd<Self, Rhs>
 {
     proof ImpliedClause0: (Self: PartialEq<Rhs>)
     fn partial_cmp<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialOrd::{vtable}<Rhs>
+    vtable: core::cmp::PartialOrd::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::impls::{impl PartialEq<usize> for usize}::eq
@@ -301,28 +301,27 @@ where
     end: Idx,
 }
 
-// Full name: core::iter::traits::iterator::Iterator
 #[lang_item(Iterator)]
 #[diagnostic_item("Iterator")]
-pub trait Iterator<Self>
+pub trait core::iter::traits::iterator::Iterator::aarch64-apple-darwin<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
     fn next<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::iter::traits::iterator::Iterator::{vtable}<Self::Item>
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
-// Full name: core::iter::range::{impl Iterator for Range<A>[TraitClause0]}::next
-pub fn next<'_0, A>(_1: &'_0 mut Range<A>[TraitClause0]) -> Option<A>[TraitClause0]
+// Full name: core::iter::range::{impl core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]}::next::aarch64-apple-darwin
+pub fn {impl core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]}::next::aarch64-apple-darwin<'_0, A>(_1: &'_0 mut Range<A>[TraitClause0]) -> Option<A>[TraitClause0]
 where
     TraitClause0: (A: Sized),
     TraitClause1: (A: Step),
     Outlives0: (A: '_0),
 = <opaque>
 
-// Full name: core::iter::range::{impl Iterator for Range<A>[TraitClause0]}
-impl<A> "impl_Iterator_for_Range" Iterator for Range<A>[TraitClause0]
+// Full name: core::iter::range::{impl core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]}::aarch64-apple-darwin
+impl<A> core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]
 where
     TraitClause0: (A: Sized),
     TraitClause1: (A: Step),
@@ -330,15 +329,54 @@ where
     proof ImpliedClause0: (Range<A>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Range<A>[TraitClause0]}
     proof ImpliedClause1: (A: Sized) = TraitClause0
     type Item = A
-    fn next<'_0_1> = next<'_0_1, A>[TraitClause0, TraitClause1]
+    fn next<'_0_1> = {impl core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]}::next::aarch64-apple-darwin<'_0_1, A>[TraitClause0, TraitClause1]
     vtable: lazy
 }
 
-// Full name: core::iter::traits::collect::{impl IntoIterator for I}::into_iter
-pub fn into_iter<I>(_1: I) -> I
+#[lang_item(Iterator)]
+#[diagnostic_item("Iterator")]
+pub trait core::iter::traits::iterator::Iterator::x86_64-apple-darwin<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Item: Sized)
+    type Item
+    fn next<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
+}
+
+// Full name: core::iter::range::{impl core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]}::next::x86_64-apple-darwin
+pub fn {impl core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]}::next::x86_64-apple-darwin<'_0, A>(_1: &'_0 mut Range<A>[TraitClause0]) -> Option<A>[TraitClause0]
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Step),
+    Outlives0: (A: '_0),
+= <opaque>
+
+// Full name: core::iter::range::{impl core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]}::x86_64-apple-darwin
+impl<A> core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Step),
+{
+    proof ImpliedClause0: (Range<A>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Range<A>[TraitClause0]}
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    type Item = A
+    fn next<'_0_1> = {impl core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]}::next::x86_64-apple-darwin<'_0_1, A>[TraitClause0, TraitClause1]
+    vtable: lazy
+}
+
+// Full name: core::iter::traits::collect::{impl core::iter::traits::collect::IntoIterator::aarch64-apple-darwin for I}::into_iter::aarch64-apple-darwin
+pub fn {impl core::iter::traits::collect::IntoIterator::aarch64-apple-darwin for I}::into_iter::aarch64-apple-darwin<I>(_1: I) -> I
 where
     TraitClause0: (I: Sized),
-    TraitClause1: (I: Iterator),
+    TraitClause1: (I: core::iter::traits::iterator::Iterator::aarch64-apple-darwin),
+= <opaque>
+
+// Full name: core::iter::traits::collect::{impl core::iter::traits::collect::IntoIterator::x86_64-apple-darwin for I}::into_iter::x86_64-apple-darwin
+pub fn {impl core::iter::traits::collect::IntoIterator::x86_64-apple-darwin for I}::into_iter::x86_64-apple-darwin<I>(_1: I) -> I
+where
+    TraitClause0: (I: Sized),
+    TraitClause1: (I: core::iter::traits::iterator::Iterator::x86_64-apple-darwin),
 = <opaque>
 
 // Full name: core::num::{u16}::wrapping_add
@@ -361,7 +399,7 @@ pub impl(in core) unsafe trait SliceIndex<Self, T>
     fn index<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
     #[track_caller]
     fn index_mut<'_0_1, Outlives0: (T: '_0_1), Outlives1: (Self::Output: '_0_1)>;
-    vtable: core::slice::index::SliceIndex::{vtable}<T, Self::Output>
+    vtable: core::slice::index::SliceIndex::{vtable}<'_, T, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: core::slice::index::{impl Index<I> for [T]}::index
@@ -724,8 +762,7 @@ impl "impl_NttIntrinsicsInterface_for_NttIntrinsicsNeon" NttIntrinsicsInterface 
     non-dyn-compatible
 }
 
-// Full name: test_crate::ntt_layer_generic
-fn ntt_layer_generic<'_0, '_1>(a: &'_0 mut [u16; 8usize], b: &'_1 [u16; 8usize])
+fn test_crate::ntt_layer_generic::x86_64-apple-darwin<'_0, '_1>(a: &'_0 mut [u16; 8usize], b: &'_1 [u16; 8usize])
 {
     let mut _0: (); // return
     let a: &'1 mut [u16; 8usize]; // arg #1
@@ -754,7 +791,7 @@ fn ntt_layer_generic<'_0, '_1>(a: &'_0 mut [u16; 8usize], b: &'_1 [u16; 8usize])
     storage_live(_3)
     storage_live(_4)
     _4 = Range { start: const 0usize, end: const 8usize }
-    _3 = into_iter<Range<usize>[{built_in impl Sized for usize}]>[{built_in impl Sized for Range<usize>[{built_in impl Sized for usize}]}, impl_Iterator_for_Range<usize>[{built_in impl Sized for usize}, impl_Step_for_usize]](move _4)
+    _3 = {impl core::iter::traits::collect::IntoIterator::x86_64-apple-darwin for I}::into_iter::x86_64-apple-darwin<Range<usize>[{built_in impl Sized for usize}]>[{built_in impl Sized for Range<usize>[{built_in impl Sized for usize}]}, {impl core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]}::x86_64-apple-darwin<usize>[{built_in impl Sized for usize}, impl_Step_for_usize]](move _4)
     ↳⚡ storage_dead(b)
         storage_dead(a)
         storage_dead(_21)
@@ -773,7 +810,7 @@ fn ntt_layer_generic<'_0, '_1>(a: &'_0 mut [u16; 8usize], b: &'_1 [u16; 8usize])
         storage_live(_8)
         _8 = &mut iter
         _7 = &two-phase-mut (*_8)
-        _6 = next<'10, usize>[{built_in impl Sized for usize}, impl_Step_for_usize](move _7)
+        _6 = {impl core::iter::traits::iterator::Iterator::x86_64-apple-darwin for Range<A>[TraitClause0]}::next::x86_64-apple-darwin<'10, usize>[{built_in impl Sized for usize}, impl_Step_for_usize](move _7)
         ↳⚡ storage_dead(b)
             storage_dead(a)
             storage_dead(_21)
@@ -858,6 +895,148 @@ fn ntt_layer_generic<'_0, '_1>(a: &'_0 mut [u16; 8usize], b: &'_1 [u16; 8usize])
     storage_dead(_17)
     storage_dead(_16)
     return
+}
+
+fn test_crate::ntt_layer_generic::aarch64-apple-darwin<'_0, '_1>(a: &'_0 mut [u16; 8usize], b: &'_1 [u16; 8usize])
+{
+    let mut _0: (); // return
+    let a: &'1 mut [u16; 8usize]; // arg #1
+    let b: &'3 [u16; 8usize]; // arg #2
+    let mut _3: Range<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let mut _4: Range<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let mut iter: Range<usize>[{built_in impl Sized for usize}]; // local
+    let mut _6: Option<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let mut _7: &'5 mut Range<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let mut _8: &'6 mut Range<usize>[{built_in impl Sized for usize}]; // anonymous local
+    let i: usize; // local
+    let mut _10: u16; // anonymous local
+    let mut _11: u16; // anonymous local
+    let _12: usize; // anonymous local
+    let mut _13: u16; // anonymous local
+    let _14: usize; // anonymous local
+    let _15: usize; // anonymous local
+    let mut _16: &'_ [u16; 8usize]; // anonymous local
+    let mut _17: &'_ u16; // anonymous local
+    let mut _18: &'_ [u16; 8usize]; // anonymous local
+    let mut _19: &'_ u16; // anonymous local
+    let mut _20: &'_ mut [u16; 8usize]; // anonymous local
+    let mut _21: &'_ mut u16; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = Range { start: const 0usize, end: const 8usize }
+    _3 = {impl core::iter::traits::collect::IntoIterator::aarch64-apple-darwin for I}::into_iter::aarch64-apple-darwin<Range<usize>[{built_in impl Sized for usize}]>[{built_in impl Sized for Range<usize>[{built_in impl Sized for usize}]}, {impl core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]}::aarch64-apple-darwin<usize>[{built_in impl Sized for usize}, impl_Step_for_usize]](move _4)
+    ↳⚡ storage_dead(b)
+        storage_dead(a)
+        storage_dead(_21)
+        storage_dead(_20)
+        storage_dead(_19)
+        storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        unwind_continue
+    storage_dead(_4)
+    storage_live(iter)
+    iter = move _3
+    loop {
+        storage_live(_6)
+        storage_live(_7)
+        storage_live(_8)
+        _8 = &mut iter
+        _7 = &two-phase-mut (*_8)
+        _6 = {impl core::iter::traits::iterator::Iterator::aarch64-apple-darwin for Range<A>[TraitClause0]}::next::aarch64-apple-darwin<'10, usize>[{built_in impl Sized for usize}, impl_Step_for_usize](move _7)
+        ↳⚡ storage_dead(b)
+            storage_dead(a)
+            storage_dead(_21)
+            storage_dead(_20)
+            storage_dead(_19)
+            storage_dead(_18)
+            storage_dead(_17)
+            storage_dead(_16)
+            unwind_continue
+        storage_dead(_7)
+        match _6 {
+            Option::None => {
+                break 0
+            },
+            Option::Some => {
+            },
+        }
+        storage_live(i)
+        i = copy (_6 as variant Option::Some)._0
+        storage_live(_10)
+        storage_live(_11)
+        storage_live(_12)
+        _12 = copy i
+        fake_read((*a))
+        storage_live(_16)
+        _16 = &(*a)
+        storage_live(_17)
+        _17 = impl_Index_for_array::index<'_, u16, usize, 8usize>[{built_in impl Sized for u16}, {built_in impl Sized for usize}, impl_Index_for_slice<u16, usize>[{built_in impl Sized for u16}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u16>[{built_in impl Sized for u16}]]](move _16, copy _12)
+        ↳⚡ undefined_behavior
+        _11 = copy (*_17)
+        storage_live(_13)
+        storage_live(_14)
+        _14 = copy i
+        fake_read((*b))
+        storage_live(_18)
+        _18 = &(*b)
+        storage_live(_19)
+        _19 = impl_Index_for_array::index<'_, u16, usize, 8usize>[{built_in impl Sized for u16}, {built_in impl Sized for usize}, impl_Index_for_slice<u16, usize>[{built_in impl Sized for u16}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u16>[{built_in impl Sized for u16}]]](move _18, copy _14)
+        ↳⚡ undefined_behavior
+        _13 = copy (*_19)
+        _10 = wrapping_add(move _11, move _13)
+        ↳⚡ storage_dead(b)
+            storage_dead(a)
+            storage_dead(_21)
+            storage_dead(_20)
+            storage_dead(_19)
+            storage_dead(_18)
+            storage_dead(_17)
+            storage_dead(_16)
+            unwind_continue
+        storage_dead(_13)
+        storage_dead(_11)
+        storage_live(_15)
+        _15 = copy i
+        fake_read((*a))
+        storage_live(_20)
+        _20 = &mut (*a)
+        storage_live(_21)
+        _21 = impl_IndexMut_for_array::index_mut<'_, u16, usize, 8usize>[{built_in impl Sized for u16}, {built_in impl Sized for usize}, impl_IndexMut_for_slice<u16, usize>[{built_in impl Sized for u16}, {built_in impl Sized for usize}, impl_SliceIndex_slice_for_usize<u16>[{built_in impl Sized for u16}]]](move _20, copy _15)
+        ↳⚡ undefined_behavior
+        (*_21) = move _10
+        storage_dead(_10)
+        storage_dead(_15)
+        storage_dead(_14)
+        storage_dead(_12)
+        storage_dead(i)
+        storage_dead(_8)
+        storage_dead(_6)
+        continue 0
+    }
+    _0 = ()
+    storage_dead(_8)
+    storage_dead(_6)
+    storage_dead(iter)
+    storage_dead(_3)
+    storage_dead(b)
+    storage_dead(a)
+    storage_dead(_21)
+    storage_dead(_20)
+    storage_dead(_19)
+    storage_dead(_18)
+    storage_dead(_17)
+    storage_dead(_16)
+    return
+}
+
+// Full name: test_crate::ntt_layer_generic
+fn ntt_layer_generic<'_0, '_1>(_1: &'_0 mut [u16; 8usize], _2: &'_1 [u16; 8usize])
+= target_dispatch {
+    x86_64-apple-darwin => test_crate::ntt_layer_generic::x86_64-apple-darwin<'_0, '_1>,
+    aarch64-apple-darwin => test_crate::ntt_layer_generic::aarch64-apple-darwin<'_0, '_1>,
 }
 
 // Full name: test_crate::ntt_layer_vec128

@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,9 +19,9 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
-opaque type core::marker::Sync::{vtable}
+opaque type core::marker::Sync::{vtable}<'dyn0>
 
 // Full name: core::marker::Sync
 #[lang_item(Sync)]
@@ -29,7 +29,7 @@ opaque type core::marker::Sync::{vtable}
 pub unsafe auto trait Sync<Self>
 
 // Full name: core::marker::Sync::{impl Sync for Self}::{vtable}
-vtable impl_Sync_for_T::{vtable}<Self>: core::marker::Sync::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_Sync_for_T::{vtable}<Self>: core::marker::Sync::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::slice::raw::from_raw_parts
 #[track_caller]
@@ -39,6 +39,22 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 = <opaque>
+
+struct test_crate::Trait::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static core::marker::Sync::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+pub trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Sync)
+    vtable: test_crate::Trait::{vtable}<'_>
+}
 
 struct (_, _)<A, B>
 where
@@ -292,22 +308,6 @@ pub fn SIZED_INTERIOR() -> &'static Wrap<[u16]>[{built_in impl MetaSized for [u1
 // Full name: test_crate::SIZED_INTERIOR
 pub static SIZED_INTERIOR: &'static Wrap<[u16]>[{built_in impl MetaSized for [u16]}] = SIZED_INTERIOR()
 
-// Full name: test_crate::Trait
-pub trait Trait<Self>
-{
-    proof ImpliedClause0: (Self: MetaSized)
-    proof ImpliedClause1: (Self: Sync)
-    vtable: test_crate::Trait::{vtable}
-}
-
-struct test_crate::Trait::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static core::marker::Sync::{vtable},
-}
-
 // Full name: test_crate::{impl Trait for u8}::{vtable_drop_shim}
 unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
 {
@@ -325,7 +325,7 @@ unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
 }
 
 // Full name: test_crate::{impl Trait for u8}::{vtable}
-vtable impl_Trait_for_u8::{vtable}: test_crate::Trait::{vtable} = test_crate::Trait::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, super_trait_1: &impl_Sync_for_T::{vtable}<u8> }
+vtable impl_Trait_for_u8::{vtable}: test_crate::Trait::{vtable}<'_> = test_crate::Trait::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, super_trait_1: &impl_Sync_for_T::{vtable}<u8> }
 
 // Full name: test_crate::{impl Trait for u8}
 impl "impl_Trait_for_u8" Trait for u8 {
@@ -347,12 +347,12 @@ unsafe impl "impl_Sync_for_RawPtr" Sync for RawPtr {
 // Full name: test_crate::DYN
 pub fn DYN() -> &'static (dyn Trait + 'static)
 {
-    let mut _0: &'3 (dyn Trait + '4); // return
-    let mut _1: &'6 u8; // anonymous local
-    let _2: &'7 u8; // anonymous local
-    let mut _3: &'8 u8; // anonymous local
-    let mut _4: &'9 u8; // anonymous local
-    let mut _5: &'12 u8; // anonymous local
+    let mut _0: &'5 (dyn Trait + '6); // return
+    let mut _1: &'9 u8; // anonymous local
+    let _2: &'10 u8; // anonymous local
+    let mut _3: &'11 u8; // anonymous local
+    let mut _4: &'12 u8; // anonymous local
+    let mut _5: &'17 u8; // anonymous local
     let mut _6: u8; // anonymous local
 
     storage_live(_4)
@@ -368,7 +368,7 @@ pub fn DYN() -> &'static (dyn Trait + 'static)
     _3 = move _4
     _2 = &(*_3)
     _1 = &(*_2)
-    _0 = unsize_cast<&'10 (dyn Trait + '11), &impl_Trait_for_u8::{vtable}>(move _1)
+    _0 = unsize_cast<&'13 (dyn Trait + '14), &impl_Trait_for_u8::{vtable}>(move _1)
     storage_dead(_2)
     storage_dead(_1)
     return
@@ -380,12 +380,12 @@ pub static DYN: &'static (dyn Trait + 'static) = DYN()
 // Full name: test_crate::FOO
 pub fn FOO() -> &'static (dyn Debug + Sync + 'static)
 {
-    let mut _0: &'3 (dyn Debug + Sync + '4); // return
-    let mut _1: &'6 i32; // anonymous local
-    let _2: &'7 i32; // anonymous local
-    let mut _3: &'8 i32; // anonymous local
-    let mut _4: &'9 i32; // anonymous local
-    let mut _5: &'12 i32; // anonymous local
+    let mut _0: &'5 (dyn Debug + Sync + '6); // return
+    let mut _1: &'9 i32; // anonymous local
+    let _2: &'10 i32; // anonymous local
+    let mut _3: &'11 i32; // anonymous local
+    let mut _4: &'12 i32; // anonymous local
+    let mut _5: &'17 i32; // anonymous local
     let mut _6: i32; // anonymous local
 
     storage_live(_4)
@@ -401,7 +401,7 @@ pub fn FOO() -> &'static (dyn Debug + Sync + 'static)
     _3 = move _4
     _2 = &(*_3)
     _1 = &(*_2)
-    _0 = unsize_cast<&'10 (dyn Debug + Sync + '11), &impl_Debug_for_i32::{vtable}>(move _1)
+    _0 = unsize_cast<&'13 (dyn Debug + Sync + '14), &impl_Debug_for_i32::{vtable}>(move _1)
     storage_dead(_2)
     storage_dead(_1)
     return
@@ -413,12 +413,12 @@ pub static FOO: &'static (dyn Debug + Sync + 'static) = FOO()
 // Full name: test_crate::DYN_TAIL
 pub fn DYN_TAIL() -> &'static Wrap<(dyn Trait + 'static)>[{built_in impl MetaSized for (dyn Trait + 'static)}]
 {
-    let mut _0: &'10 Wrap<(dyn Trait + '11)>[{built_in impl MetaSized for (dyn Trait + '13)}]; // return
-    let mut _1: &'15 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let _2: &'16 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let mut _3: &'17 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let mut _4: &'18 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let mut _5: &'23 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _0: &'19 Wrap<(dyn Trait + '20)>[{built_in impl MetaSized for (dyn Trait + '24)}]; // return
+    let mut _1: &'27 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let _2: &'28 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _3: &'29 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _4: &'30 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _5: &'39 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
     let mut _6: Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
 
     storage_live(_4)
@@ -434,7 +434,7 @@ pub fn DYN_TAIL() -> &'static Wrap<(dyn Trait + 'static)>[{built_in impl MetaSiz
     _3 = move _4
     _2 = &(*_3)
     _1 = &(*_2)
-    _0 = unsize_cast<&'19 Wrap<(dyn Trait + '20)>[{built_in impl MetaSized for (dyn Trait + '22)}], &impl_Trait_for_u8::{vtable}>(move _1)
+    _0 = unsize_cast<&'31 Wrap<(dyn Trait + '32)>[{built_in impl MetaSized for (dyn Trait + '36)}], &impl_Trait_for_u8::{vtable}>(move _1)
     storage_dead(_2)
     storage_dead(_1)
     return
@@ -447,12 +447,12 @@ pub static DYN_TAIL: &'static Wrap<(dyn Trait + 'static)>[{built_in impl MetaSiz
 pub fn RAW_DYN() -> RawPtr
 {
     let mut _0: RawPtr; // return
-    let mut _1: *const (dyn Trait + '2); // anonymous local
+    let mut _1: *const (dyn Trait + '4); // anonymous local
     let mut _2: *const u8; // anonymous local
-    let _3: &'4 u8; // anonymous local
-    let mut _4: &'5 u8; // anonymous local
-    let mut _5: &'6 u8; // anonymous local
-    let mut _6: &'8 u8; // anonymous local
+    let _3: &'7 u8; // anonymous local
+    let mut _4: &'8 u8; // anonymous local
+    let mut _5: &'9 u8; // anonymous local
+    let mut _6: &'13 u8; // anonymous local
     let mut _7: u8; // anonymous local
 
     storage_live(_5)
@@ -469,7 +469,7 @@ pub fn RAW_DYN() -> RawPtr
     _4 = move _5
     _3 = &(*_4)
     _2 = &raw const (*_3)
-    _1 = unsize_cast<*const (dyn Trait + '7), &impl_Trait_for_u8::{vtable}>(move _2)
+    _1 = unsize_cast<*const (dyn Trait + '10), &impl_Trait_for_u8::{vtable}>(move _2)
     storage_dead(_2)
     _0 = RawPtr { _0: move _1 }
     storage_dead(_3)

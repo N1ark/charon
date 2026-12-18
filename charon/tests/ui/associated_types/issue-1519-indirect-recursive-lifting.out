@@ -22,7 +22,7 @@ pub trait First<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::First::{vtable}<Self::Assoc>
+    vtable: test_crate::First::{vtable}<'_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Second
@@ -31,7 +31,7 @@ pub trait Second<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::Second::{vtable}<Self::Assoc>
+    vtable: test_crate::Second::{vtable}<'_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::NeedsFirst

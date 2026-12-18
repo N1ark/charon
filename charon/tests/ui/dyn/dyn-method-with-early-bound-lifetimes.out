@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -9,27 +9,27 @@ pub trait MetaSized<Self>
 
 struct () {}
 
+struct test_crate::Trait::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait + 'dyn0)),
+    method_foo: fn<'_0_1>(&'_0_1 (dyn Trait + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+}
+
 // Full name: test_crate::Trait
 trait Trait<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn foo<'a, '_1_1, Outlives0: (Self: 'a), Outlives1: (Self: '_1_1)>;
-    vtable: test_crate::Trait::{vtable}
-}
-
-struct test_crate::Trait::{vtable} {
-    size: usize,
-    align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait)),
-    method_foo: fn<'_0_1>(&'_0_1 (dyn Trait)),
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    vtable: test_crate::Trait::{vtable}<'_>
 }
 
 // Full name: test_crate::foo
 fn foo<'_0>(x: &'_0 (dyn Trait + '_0))
 {
     let mut _0: (); // return
-    let x: &'3 (dyn Trait + '4); // arg #1
+    let x: &'5 (dyn Trait + '6); // arg #1
 
     storage_live(_0)
     _0 = ()

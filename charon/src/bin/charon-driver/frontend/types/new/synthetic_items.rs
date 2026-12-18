@@ -493,6 +493,45 @@ impl<'tcx> ItemRef<'tcx> {
         Self::translate_synthetic(s, SyntheticItem::Dyn(shape), args)
     }
 
+    /// The vtable struct for this trait ref, if the trait is dyn-compatible. The vtable struct is
+    /// derived from the synthetic item of `dyn Trait<Args.., Assoc = ..>`: its generics are those
+    /// of that `dyn` type, and `Self` is replaced by that `dyn` type in its fields.
+    pub fn translate_vtable_def<S: UnderOwnerState<'tcx>>(
+        s: &S,
+        tref: ty::TraitRef<'tcx>,
+    ) -> Option<ItemRef<'tcx>> {
+        let tcx = s.base().tcx;
+        // Vtables don't depend on lifetimes. Erasing them also removes the regions bound outside
+        // of the trait ref, which `dyn_self_ty` can't handle.
+        let tref = erase_free_regions(tcx, tref);
+        let dyn_ty = dyn_self_ty(tcx, s.typing_env(), tref)?;
+        let ty::Dynamic(preds, region) = dyn_ty.kind() else {
+            unreachable!()
+        };
+        Some(Self::translate_dyn(s, preds, *region).make_derived(s, DerivedItemKind::VTableDef))
+    }
+
+    /// The vtable struct of the principal trait of a `dyn` type, if it has one.
+    pub fn translate_dyn_vtable_def<S: UnderOwnerState<'tcx>>(
+        s: &S,
+        preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
+    ) -> Option<ItemRef<'tcx>> {
+        let tcx = s.base().tcx;
+        // We use the `dyn` type as `Self` so that the associated types of the trait normalize to
+        // the values given in the `dyn` type. Normalizing projections on a higher-ranked `dyn` type
+        // makes the trait solver ICE, so we erase its lifetimes first; vtables don't depend on
+        // them anyway.
+        let preds = erase_free_regions(tcx, preds);
+        let preds = tcx.mk_poly_existential_predicates_from_iter(
+            preds
+                .iter()
+                .map(|pred| ty::Binder::dummy(tcx.instantiate_bound_regions_with_erased(pred))),
+        );
+        let dyn_ty = ty::Ty::new_dynamic(tcx, preds, tcx.lifetimes.re_erased);
+        let tref = preds.principal()?.skip_binder().with_self_ty(tcx, dyn_ty);
+        Self::translate_vtable_def(s, tref)
+    }
+
     /// Take a fn pointer and construct a reference to the corresponding synthetic item.
     pub fn translate_fn_ptr<S: UnderOwnerState<'tcx>>(
         s: &S,

@@ -21,7 +21,7 @@ pub trait ToU64<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn to_u64;
-    vtable: test_crate::ToU64::{vtable}
+    vtable: test_crate::ToU64::{vtable}<'_>
 }
 
 // Full name: test_crate::WithConstTy

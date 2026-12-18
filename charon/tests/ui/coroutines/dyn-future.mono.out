@@ -1,13 +1,8 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
-
-// Full name: core::marker::MetaSized
-#[fundamental]
-#[lang_item(MetaSized)]
-pub trait MetaSized<Self>
-
 struct () {}
+
+opaque type core::marker::MetaSized::{vtable}
 
 struct core::future::future::Future::{vtable} {
     size: usize,
@@ -16,6 +11,11 @@ struct core::future::future::Future::{vtable} {
     method_poll: *const (),
     super_trait_0: &'static core::marker::MetaSized::{vtable},
 }
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
 // Full name: core::future::future::Future
 #[lang_item(Future)]

@@ -6,7 +6,7 @@
 pub trait PartialEq<Self, Rhs>
 {
     fn eq<'_0_1, '_1_1, Outlives0: (Self: '_0_1), Outlives1: (Rhs: '_1_1)>;
-    vtable: core::cmp::PartialEq::{vtable}<Rhs>
+    vtable: core::cmp::PartialEq::{vtable}<'_, Rhs>
 }
 
 // Full name: core::cmp::impls::{impl PartialEq<u32> for u32}::eq
@@ -41,7 +41,7 @@ trait HasAssoc<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Assoc: Sized)
     type Assoc
-    vtable: test_crate::HasAssoc::{vtable}<Self::Assoc>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self::Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::AlsoHasAssoc
@@ -49,7 +49,7 @@ trait AlsoHasAssoc<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: HasAssoc)
-    vtable: test_crate::AlsoHasAssoc::{vtable}<Self::ImpliedClause1::Assoc>
+    vtable: test_crate::AlsoHasAssoc::{vtable}<'_, Self::ImpliedClause1::Assoc>[Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl HasAssoc for ()}

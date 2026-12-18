@@ -154,7 +154,7 @@ pub fn use_a(b: Box<u32>) -> u32
 pub trait Shape<Self>
 {
     fn area<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: crate_b::Shape::{vtable}
+    vtable: crate_b::Shape::{vtable}<'_>
 }
 
 // Full name: crate_b::{impl Shape for u32}::area

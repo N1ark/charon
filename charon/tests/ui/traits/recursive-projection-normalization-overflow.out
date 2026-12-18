@@ -20,7 +20,7 @@ struct () {}
 trait Query<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Query::{vtable}
+    vtable: test_crate::Query::{vtable}<'_>
 }
 
 // Full name: test_crate::AsQuery
@@ -30,7 +30,7 @@ trait AsQuery<Self>
     proof ImpliedClause1: (Self::Query: Sized)
     proof ImpliedClause2: (Self::Query: Query)
     type Query
-    vtable: test_crate::AsQuery::{vtable}<Self::Query>
+    vtable: test_crate::AsQuery::{vtable}<'_, Self::Query>[Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::{impl AsQuery for T}
@@ -51,7 +51,7 @@ trait Table<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: AsQuery)
-    vtable: test_crate::Table::{vtable}<Self::ImpliedClause1::Query>
+    vtable: test_crate::Table::{vtable}<'_, Self::ImpliedClause1::Query>[Self::ImpliedClause1::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::FilterDsl
@@ -61,7 +61,7 @@ trait FilterDsl<Self, P>
     proof ImpliedClause1: (P: Sized)
     proof ImpliedClause2: (Self::Output: Sized)
     type Output
-    vtable: test_crate::FilterDsl::{vtable}<P, Self::Output>
+    vtable: test_crate::FilterDsl::{vtable}<'_, P, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::Filter

@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,7 +19,7 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::marker::Destruct
 #[lang_item(Destruct)]
@@ -44,7 +44,7 @@ pub trait Drop<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     fn drop<'_0_1, Outlives0: (Self: '_0_1)> = core::ops::drop::Drop::drop<'_0_1, Self>[Self]
-    vtable: core::ops::drop::Drop::{vtable}
+    vtable: core::ops::drop::Drop::{vtable}<'_>
 }
 
 pub fn core::ops::drop::Drop::drop<'_0, Self>(_1: &'_0 mut Self)
@@ -64,15 +64,20 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
-struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
+struct core::ops::function::FnOnce::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
-    method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<A, Output = B> + 'dyn0)),
+    method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<A, Output = B> + 'dyn0), A) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
 }
 
 // Full name: core::ops::function::FnMut
@@ -85,16 +90,21 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
-struct core::ops::function::FnMut::{vtable}<Args, Ty0> {
+struct core::ops::function::FnMut::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>)),
-    method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<Args, ImpliedClause1::Output = Ty0>), Args) -> Ty0,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static core::ops::function::FnOnce::{vtable}<Args, Ty0>,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0)),
+    method_call_mut: extern "rust-call" fn<'_0_1>(&'_0_1 mut (dyn FnMut<A, ImpliedClause1::Output = B> + 'dyn0), A) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static core::ops::function::FnOnce::{vtable}<'_, A, B>[TraitClause0, TraitClause1, TraitClause2],
 }
 
 // Full name: core::ops::function::Fn
@@ -107,16 +117,21 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
-struct core::ops::function::Fn::{vtable}<Args, Ty0> {
+struct core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
-    method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)),
+    method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0), A) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static core::ops::function::FnMut::{vtable}<'_, A, B>[TraitClause0, TraitClause1, TraitClause2],
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -247,7 +262,7 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::wrap::{closure}<T>[TraitClause0]>(move dyn_self)
-    drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'2, T>[TraitClause0]] (*target_self)
+    drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'4, T>[TraitClause0]] (*target_self)
     ↳⚡ storage_dead(target_self)
         storage_dead(dyn_self)
         unwind_continue
@@ -303,7 +318,7 @@ where
 }
 
 // Full name: test_crate::wrap::{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}
-vtable {impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}<T>: core::ops::function::FnOnce::{vtable}<(), T>
+vtable {impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}<T>: core::ops::function::FnOnce::{vtable}<'_, (), T>[{built_in impl Sized for ()}, {built_in impl Tuple for ()}, TraitClause0]
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'static),
@@ -330,9 +345,9 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'static),
 {
-    let mut _0: Box<(dyn FnOnce<(), Output = T> + '6)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '8)}, {built_in impl Sized for Global}]; // return
+    let mut _0: Box<(dyn FnOnce<(), Output = T> + '12)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '16)}, {built_in impl Sized for Global}]; // return
     let x: T; // arg #1
-    let mut _2: Box<(dyn FnOnce<(), Output = T> + '9)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '11)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _2: Box<(dyn FnOnce<(), Output = T> + '18)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '22)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: Box<test_crate::wrap::{closure}<T>[TraitClause0]>[{built_in impl MetaSized for test_crate::wrap::{closure}<T>[TraitClause0]}, {built_in impl Sized for Global}]; // anonymous local
     let mut _4: test_crate::wrap::{closure}<T>[TraitClause0]; // anonymous local
 
@@ -343,35 +358,35 @@ where
     storage_live(_4)
     _4 = test_crate::wrap::{closure} { _0: move x }
     _3 = new<test_crate::wrap::{closure}<T>[TraitClause0]>[{built_in impl Sized for test_crate::wrap::{closure}<T>[TraitClause0]}](move _4)
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'12, T>[TraitClause0]] _4
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'24, T>[TraitClause0]] _4
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'17>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'33>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
-    _2 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '13)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '15)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}<T>[TraitClause0]>(move _3)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'16, test_crate::wrap::{closure}<T>[TraitClause0], Global>[{built_in impl MetaSized for test_crate::wrap::{closure}<T>[TraitClause0]}, {built_in impl Sized for Global}]] _3
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'12, T>[TraitClause0]] _4
+    _2 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '25)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '29)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::wrap::{closure}<T>[TraitClause0]}::{vtable}<T>[TraitClause0]>(move _3)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'32, test_crate::wrap::{closure}<T>[TraitClause0], Global>[{built_in impl MetaSized for test_crate::wrap::{closure}<T>[TraitClause0]}, {built_in impl Sized for Global}]] _3
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::wrap::{closure}<T>[TraitClause0]}::drop_glue<'24, T>[TraitClause0]] _4
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for T}::drop_glue<'17>] x
+        conditional_drop[{built_in impl Destruct for T}::drop_glue<'33>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '18)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '20)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'35, (dyn FnOnce<(), Output = T> + '30), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '30)}, {built_in impl Sized for Global}]] _2
-    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'17>] x
+    _0 = unsize_cast<Box<(dyn FnOnce<(), Output = T> + '34)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '38)}, {built_in impl Sized for Global}],  at []>(move _2)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'68, (dyn FnOnce<(), Output = T> + '58), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = T> + '58)}, {built_in impl Sized for Global}]] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for T}::drop_glue<'33>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for T}::drop_glue<'36>] x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'69>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -483,7 +498,7 @@ extern "rust-call" fn {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3
 }
 
 // Full name: test_crate::main::{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<(&'_0 u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_once::{vtable_method}<'_0>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#3}> }
+vtable {impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<'_, (&'_ u32,), u32>[{built_in impl Sized for (&'_ u32,)}, {built_in impl Tuple for (&'_ u32,)}, {built_in impl Sized for u32}] = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_once::{vtable_method}<'_0>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#3}> }
 
 // Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
 unsafe fn {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(&'_0 u32,), ImpliedClause1::Output = u32>))
@@ -528,7 +543,7 @@ where
 }
 
 // Full name: test_crate::main::{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#3}>, super_trait_1: &{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
+vtable {impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<'_, (&'_ u32,), u32>[{built_in impl Sized for (&'_ u32,)}, {built_in impl Tuple for (&'_ u32,)}, {built_in impl Sized for u32}] = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#3}>, super_trait_1: &{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
 
 // Full name: test_crate::main::{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}
 unsafe fn {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(&'_0 u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
@@ -573,7 +588,7 @@ where
 }
 
 // Full name: test_crate::main::{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}
-vtable {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::Fn::{vtable}<(&'_0 u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call: fnptr({impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::call::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#3}>, super_trait_1: &{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
+vtable {impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0>: core::ops::function::Fn::{vtable}<'_, (&'_ u32,), u32>[{built_in impl Sized for (&'_ u32,)}, {built_in impl Tuple for (&'_ u32,)}, {built_in impl Sized for u32}] = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#3}>(), align: align_of::<test_crate::main::{closure#3}>(), drop: fnptr({impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable_drop_shim}<'_0, '_>), method_call: fnptr({impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::call::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#3}>, super_trait_1: &{impl FnMut<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'_0> }
 
 // Full name: test_crate::main::{impl FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3}}
 impl<'_0> FnOnce<(&'_0 u32,)> for test_crate::main::{closure#3} {
@@ -636,7 +651,7 @@ unsafe fn {impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut test_crate::main::{closure#2}>(move dyn_self)
-    drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'2>] (*target_self)
+    drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'4>] (*target_self)
     ↳⚡ storage_dead(target_self)
         storage_dead(dyn_self)
         unwind_continue
@@ -686,7 +701,7 @@ extern "rust-call" fn {impl FnOnce<()> for test_crate::main::{closure#2}}::call_
 }
 
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}
-vtable {impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}: core::ops::function::FnOnce::{vtable}<(), Droppable> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#2}>(), align: align_of::<test_crate::main::{closure#2}>(), drop: fnptr({impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<()> for test_crate::main::{closure#2}}::call_once::{vtable_method}), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#2}> }
+vtable {impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}: core::ops::function::FnOnce::{vtable}<'_, (), Droppable>[{built_in impl Sized for ()}, {built_in impl Tuple for ()}, {built_in impl Sized for Droppable}] = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#2}>(), align: align_of::<test_crate::main::{closure#2}>(), drop: fnptr({impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<()> for test_crate::main::{closure#2}}::call_once::{vtable_method}), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#2}> }
 
 // Full name: test_crate::main::{impl FnOnce<()> for test_crate::main::{closure#2}}
 impl FnOnce<()> for test_crate::main::{closure#2} {
@@ -820,7 +835,7 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_once::{vtable_method}<'_0>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#1}<'_0>> }
+vtable {impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnOnce::{vtable}<'_, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}] = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_once::{vtable_method}<'_0>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#1}<'_0>> }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
 unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
@@ -861,7 +876,7 @@ extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>
 }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#1}<'_0>>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
+vtable {impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<'_, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}] = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::call_mut::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#1}<'_0>>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}
 unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
@@ -902,7 +917,7 @@ extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::
 }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}
-vtable {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call: fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#1}<'_0>>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
+vtable {impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0>: core::ops::function::Fn::{vtable}<'_, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}] = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure#1}<'_0>>(), align: align_of::<test_crate::main::{closure#1}<'_0>>(), drop: fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable_drop_shim}<'_0, '_>), method_call: fnptr({impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::call::{vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure#1}<'_0>>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'_0> }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0>}
 impl<'_0> FnOnce<(u32,)> for test_crate::main::{closure#1}<'_0> {
@@ -1046,7 +1061,7 @@ extern "rust-call" fn {impl FnOnce<(u32,)> for test_crate::main::{closure}}::cal
 }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnOnce::{vtable}<(u32,), u32> = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::call_once::{vtable_method}), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure}> }
+vtable {impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnOnce::{vtable}<'_, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}] = core::ops::function::FnOnce::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_once: fnptr({impl FnOnce<(u32,)> for test_crate::main::{closure}}::call_once::{vtable_method}), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure}> }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
 unsafe fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn FnMut<(u32,), ImpliedClause1::Output = u32>))
@@ -1087,7 +1102,7 @@ extern "rust-call" fn {impl FnMut<(u32,)> for test_crate::main::{closure}}::call
 }
 
 // Full name: test_crate::main::{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnMut::{vtable}<(u32,), u32> = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure}>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable} }
+vtable {impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::FnMut::{vtable}<'_, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}] = core::ops::function::FnMut::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call_mut: fnptr({impl FnMut<(u32,)> for test_crate::main::{closure}}::call_mut::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure}>, super_trait_1: &{impl FnOnce<(u32,)> for test_crate::main::{closure}}::{vtable} }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}
 unsafe fn {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>))
@@ -1128,7 +1143,7 @@ extern "rust-call" fn {impl Fn<(u32,)> for test_crate::main::{closure}}::call::{
 }
 
 // Full name: test_crate::main::{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}
-vtable {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::Fn::{vtable}<(u32,), u32> = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call: fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::call::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure}>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable} }
+vtable {impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}: core::ops::function::Fn::{vtable}<'_, (u32,), u32>[{built_in impl Sized for (u32,)}, {built_in impl Tuple for (u32,)}, {built_in impl Sized for u32}] = core::ops::function::Fn::{vtable} { size: size_of::<test_crate::main::{closure}>(), align: align_of::<test_crate::main::{closure}>(), drop: fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable_drop_shim}<'_>), method_call: fnptr({impl Fn<(u32,)> for test_crate::main::{closure}}::call::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<test_crate::main::{closure}>, super_trait_1: &{impl FnMut<(u32,)> for test_crate::main::{closure}}::{vtable} }
 
 // Full name: test_crate::main::{impl FnOnce<(u32,)> for test_crate::main::{closure}}
 impl FnOnce<(u32,)> for test_crate::main::{closure} {
@@ -1165,56 +1180,56 @@ impl Fn<(u32,)> for test_crate::main::{closure} {
 fn main()
 {
     let mut _0: (); // return
-    let f: &'51 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '52); // local
-        where f :< &'0 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '1);
-        where f := &'2 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '3);
-    let mut _2: &'54 test_crate::main::{closure}; // anonymous local
-    let _3: &'55 test_crate::main::{closure}; // anonymous local
+    let f: &'227 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '228); // local
+        where f :< &'5 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '6);
+        where f := &'12 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '13);
+    let mut _2: &'231 test_crate::main::{closure}; // anonymous local
+    let _3: &'232 test_crate::main::{closure}; // anonymous local
     let _y_4: u32; // local
-    let mut _5: &'56 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '57); // anonymous local
+    let mut _5: &'233 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '234); // anonymous local
     let mut _6: (u32,); // anonymous local
     let captured: u32; // local
-    let g: &'58 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '59); // local
-        where g :< &'4 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '5);
-        where g := &'6 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '7);
-    let mut _9: &'63 test_crate::main::{closure#1}<'64>; // anonymous local
-    let _10: &'65 test_crate::main::{closure#1}<'66>; // anonymous local
-    let _11: test_crate::main::{closure#1}<'67>; // anonymous local
-    let mut _12: &'69 u32; // anonymous local
+    let g: &'236 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '237); // local
+        where g :< &'19 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '20);
+        where g := &'26 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '27);
+    let mut _9: &'242 test_crate::main::{closure#1}<'243>; // anonymous local
+    let _10: &'244 test_crate::main::{closure#1}<'245>; // anonymous local
+    let _11: test_crate::main::{closure#1}<'246>; // anonymous local
+    let mut _12: &'248 u32; // anonymous local
     let _y_13: u32; // local
-    let mut _14: &'70 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '71); // anonymous local
+    let mut _14: &'249 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '250); // anonymous local
     let mut _15: (u32,); // anonymous local
     let d: Droppable; // local
-    let _h: Box<(dyn FnOnce<(), Output = Droppable> + '78)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '80)}, {built_in impl Sized for Global}]; // local
-        where _h :< Box<(dyn FnOnce<(), Output = Droppable> + '8)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '8)}, {built_in impl Sized for Global}];
-        where _h := Box<(dyn FnOnce<(), Output = Droppable> + '9)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '9)}, {built_in impl Sized for Global}];
+    let _h: Box<(dyn FnOnce<(), Output = Droppable> + '264)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '268)}, {built_in impl Sized for Global}]; // local
+        where _h :< Box<(dyn FnOnce<(), Output = Droppable> + '37)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '37)}, {built_in impl Sized for Global}];
+        where _h := Box<(dyn FnOnce<(), Output = Droppable> + '47)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '47)}, {built_in impl Sized for Global}];
     let mut _18: Box<test_crate::main::{closure#2}>[{built_in impl MetaSized for test_crate::main::{closure#2}}, {built_in impl Sized for Global}]; // anonymous local
     let mut _19: test_crate::main::{closure#2}; // anonymous local
-    let _w: Box<(dyn FnOnce<(), Output = u32> + '87)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '89)}, {built_in impl Sized for Global}]; // local
-    let k: &'100 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '101); // local
-        where k :< &'27 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '28);
-        where k := &'46 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '47);
-    let mut _22: &'106 test_crate::main::{closure#3}; // anonymous local
-    let _23: &'107 test_crate::main::{closure#3}; // anonymous local
+    let _w: Box<(dyn FnOnce<(), Output = u32> + '282)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '286)}, {built_in impl Sized for Global}]; // local
+    let k: &'327 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '328); // local
+        where k :< &'133 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '134);
+        where k := &'220 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '221);
+    let mut _22: &'341 test_crate::main::{closure#3}; // anonymous local
+    let _23: &'342 test_crate::main::{closure#3}; // anonymous local
     let _y_24: u32; // local
-    let mut _25: &'108 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '109); // anonymous local
-    let mut _26: (&'114 u32,); // anonymous local
-    let mut _27: &'115 u32; // anonymous local
-    let _28: &'116 u32; // anonymous local
-    let mut _29: &'117 u32; // anonymous local
-    let mut _30: &'118 test_crate::main::{closure#3}; // anonymous local
-    let mut _31: &'119 test_crate::main::{closure}; // anonymous local
-    let mut _32: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (u32,)) -> u32; // anonymous local
-    let mut _33: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (u32,)) -> u32; // anonymous local
-    let mut _34: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'212 u32,), ImpliedClause1::ImpliedClause1::Output = u32>), (&'212 u32,)) -> u32; // anonymous local
-    let mut _35: &'120 test_crate::main::{closure}; // anonymous local
-    let mut _36: &'171 test_crate::main::{closure#3}; // anonymous local
-    let mut _37: &'185 u32; // anonymous local
-    let mut _38: &'282 test_crate::main::{closure}; // anonymous local
+    let mut _25: &'343 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '344); // anonymous local
+    let mut _26: (&'356 u32,); // anonymous local
+    let mut _27: &'357 u32; // anonymous local
+    let _28: &'358 u32; // anonymous local
+    let mut _29: &'359 u32; // anonymous local
+    let mut _30: &'360 test_crate::main::{closure#3}; // anonymous local
+    let mut _31: &'361 test_crate::main::{closure}; // anonymous local
+    let mut _32: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '375), (u32,)) -> u32; // anonymous local
+    let mut _33: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '396), (u32,)) -> u32; // anonymous local
+    let mut _34: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'551 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '550), (&'551 u32,)) -> u32; // anonymous local
+    let mut _35: &'362 test_crate::main::{closure}; // anonymous local
+    let mut _36: &'443 test_crate::main::{closure#3}; // anonymous local
+    let mut _37: &'495 u32; // anonymous local
+    let mut _38: &'698 test_crate::main::{closure}; // anonymous local
     let mut _39: test_crate::main::{closure}; // anonymous local
-    let mut _40: &'283 test_crate::main::{closure#3}; // anonymous local
+    let mut _40: &'699 test_crate::main::{closure#3}; // anonymous local
     let mut _41: test_crate::main::{closure#3}; // anonymous local
-    let mut _42: &'284 u32; // anonymous local
+    let mut _42: &'700 u32; // anonymous local
     let mut _43: u32; // anonymous local
 
     storage_live(_35)
@@ -1227,25 +1242,45 @@ fn main()
     storage_live(_29)
     storage_live(_30)
     storage_live(_31)
-    set '1: '0
-    set '3: '2
-    set '5: '4
-    set '7: '6
-    set '24: '27
-    set '25: '27
-    set '26: '27
-    set '28: '27
-    set '43: '46
-    set '44: '46
-    set '45: '46
-    set '47: '46
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
+    set '18: '19
+    set '20: '19
+    set '25: '26
+    set '27: '26
+    set '122: '133
+    set '123: '133
+    set '124: '133
+    set '125: '133
+    set '126: '133
+    set '127: '133
+    set '128: '133
+    set '129: '133
+    set '130: '133
+    set '131: '133
+    set '132: '133
+    set '134: '133
+    set '209: '220
+    set '210: '220
+    set '211: '220
+    set '212: '220
+    set '213: '220
+    set '214: '220
+    set '215: '220
+    set '216: '220
+    set '217: '220
+    set '218: '220
+    set '219: '220
+    set '221: '220
     storage_live(f)
     storage_live(_2)
     storage_live(_3)
     _31 = move _35
     _3 = &(*_31)
     _2 = &(*_3)
-    f = unsize_cast<&'121 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '122), &{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}>(move _2)
+    f = unsize_cast<&'363 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '364), &{impl Fn<(u32,)> for test_crate::main::{closure}}::{vtable}>(move _2)
     storage_dead(_2)
     fake_read(f)
     storage_dead(_3)
@@ -1256,7 +1291,7 @@ fn main()
     _6 = (const 1u32,)
     storage_live(_32)
     _32 = vtable_lookup<method_call>(read _5.metadata)
-    _y_4 = (read _32)<'132>(move _5, move _6)
+    _y_4 = (read _32)<'382>(move _5, move _6)
     ↳⚡ storage_dead(_31)
         storage_dead(_30)
         storage_dead(_29)
@@ -1290,7 +1325,7 @@ fn main()
     storage_dead(_12)
     _10 = &_11
     _9 = &(*_10)
-    g = unsize_cast<&'135 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '136), &{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'142>>(move _9)
+    g = unsize_cast<&'385 (dyn Fn<(u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '386), &{impl Fn<(u32,)> for test_crate::main::{closure#1}<'_0>}::{vtable}<'392>>(move _9)
     storage_dead(_9)
     fake_read(g)
     storage_dead(_10)
@@ -1301,7 +1336,7 @@ fn main()
     _15 = (const 2u32,)
     storage_live(_33)
     _33 = vtable_lookup<method_call>(read _14.metadata)
-    _y_13 = (read _33)<'149>(move _14, move _15)
+    _y_13 = (read _33)<'403>(move _14, move _15)
     ↳⚡ storage_dead(_31)
         storage_dead(_30)
         storage_dead(_29)
@@ -1330,7 +1365,7 @@ fn main()
     storage_live(_19)
     _19 = test_crate::main::{closure#2} { _0: move d }
     _18 = new<test_crate::main::{closure#2}>[{built_in impl Sized for test_crate::main::{closure#2}}](move _19)
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'150>] _19
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'404>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1348,7 +1383,7 @@ fn main()
             storage_dead(_32)
             unwind_terminate(in_cleanup)
         // A closure with a higher-ranked signature.
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'413>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1381,9 +1416,9 @@ fn main()
         storage_dead(_33)
         storage_dead(_32)
         unwind_continue
-    _h = unsize_cast<Box<(dyn FnOnce<(), Output = Droppable> + '151)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '153)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}>(move _18)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'154, test_crate::main::{closure#2}, Global>[{built_in impl MetaSized for test_crate::main::{closure#2}}, {built_in impl Sized for Global}]] _18
-    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'150>] _19
+    _h = unsize_cast<Box<(dyn FnOnce<(), Output = Droppable> + '405)>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '409)}, {built_in impl Sized for Global}], &{impl FnOnce<()> for test_crate::main::{closure#2}}::{vtable}>(move _18)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'412, test_crate::main::{closure#2}, Global>[{built_in impl MetaSized for test_crate::main::{closure#2}}, {built_in impl Sized for Global}]] _18
+    ↳⚡ conditional_drop[{impl Destruct for test_crate::main::{closure#2}}::drop_glue<'404>] _19
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1400,7 +1435,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'413>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1438,7 +1473,7 @@ fn main()
     fake_read(_h)
     storage_live(_w)
     _w = wrap<u32>[{built_in impl Sized for u32}](const 3u32)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'170, (dyn FnOnce<(), Output = Droppable> + '165), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '165)}, {built_in impl Sized for Global}]] _h
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'442, (dyn FnOnce<(), Output = Droppable> + '432), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '432)}, {built_in impl Sized for Global}]] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1455,7 +1490,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'413>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1507,7 +1542,7 @@ fn main()
     _30 = move _36
     _23 = &(*_30)
     _22 = &(*_23)
-    k = unsize_cast<&'172 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '173), &{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'179>>(move _22)
+    k = unsize_cast<&'444 (dyn for<'_0_2> Fn<(&'_0_2 u32,), ImpliedClause1::ImpliedClause1::Output = u32> + '445), &{impl Fn<(&'_0 u32,)> for test_crate::main::{closure#3}}::{vtable}<'481>>(move _22)
     storage_dead(_22)
     fake_read(k)
     storage_dead(_23)
@@ -1523,8 +1558,8 @@ fn main()
     _26 = (move _27,)
     storage_live(_34)
     _34 = vtable_lookup<method_call>(read _25.metadata)
-    _y_24 = (read _34)<'235>(move _25, move _26)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'250, (dyn FnOnce<(), Output = u32> + '245), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '245)}, {built_in impl Sized for Global}]] _w
+    _y_24 = (read _34)<'609>(move _25, move _26)
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'638, (dyn FnOnce<(), Output = u32> + '628), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '628)}, {built_in impl Sized for Global}]] _w
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1541,7 +1576,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Box::drop_glue<'170, (dyn FnOnce<(), Output = Droppable> + '165), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '165)}, {built_in impl Sized for Global}]] _h
+        conditional_drop[impl_Destruct_for_Box::drop_glue<'442, (dyn FnOnce<(), Output = Droppable> + '432), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '432)}, {built_in impl Sized for Global}]] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1558,7 +1593,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'413>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1599,8 +1634,8 @@ fn main()
     _0 = ()
     storage_dead(_y_24)
     storage_dead(k)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'265, (dyn FnOnce<(), Output = u32> + '260), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '260)}, {built_in impl Sized for Global}]] _w
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'170, (dyn FnOnce<(), Output = Droppable> + '165), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '165)}, {built_in impl Sized for Global}]] _h
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'667, (dyn FnOnce<(), Output = u32> + '657), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = u32> + '657)}, {built_in impl Sized for Global}]] _w
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'442, (dyn FnOnce<(), Output = Droppable> + '432), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '432)}, {built_in impl Sized for Global}]] _h
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1617,7 +1652,7 @@ fn main()
             storage_dead(_33)
             storage_dead(_32)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+        conditional_drop[impl_Destruct_for_Droppable::drop_glue<'413>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1651,8 +1686,8 @@ fn main()
         storage_dead(_32)
         unwind_continue
     storage_dead(_w)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'280, (dyn FnOnce<(), Output = Droppable> + '275), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '275)}, {built_in impl Sized for Global}]] _h
-    ↳⚡ conditional_drop[impl_Destruct_for_Droppable::drop_glue<'155>] d
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'696, (dyn FnOnce<(), Output = Droppable> + '686), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = Droppable> + '686)}, {built_in impl Sized for Global}]] _h
+    ↳⚡ conditional_drop[impl_Destruct_for_Droppable::drop_glue<'413>] d
         ↳⚡ storage_dead(_31)
             storage_dead(_30)
             storage_dead(_29)
@@ -1686,7 +1721,7 @@ fn main()
         storage_dead(_32)
         unwind_continue
     storage_dead(_h)
-    conditional_drop[impl_Destruct_for_Droppable::drop_glue<'281>] d
+    conditional_drop[impl_Destruct_for_Droppable::drop_glue<'697>] d
     ↳⚡ storage_dead(_31)
         storage_dead(_30)
         storage_dead(_29)

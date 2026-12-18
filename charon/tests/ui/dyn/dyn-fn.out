@@ -1,6 +1,6 @@
 # Final LLBC before serialization:
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -19,7 +19,7 @@ pub trait Sized<Self>
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::marker::Tuple
 #[fundamental]
@@ -29,6 +29,12 @@ pub trait Tuple<Self>
     proof ImpliedClause0: (Self: MetaSized)
     non-dyn-compatible
 }
+
+opaque type core::ops::function::FnMut::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
 
 // Full name: core::ops::function::FnOnce
 #[fundamental]
@@ -41,10 +47,8 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
-
-opaque type core::ops::function::FnMut::{vtable}<Args, Ty0>
 
 // Full name: core::ops::function::FnMut
 #[fundamental]
@@ -56,7 +60,7 @@ pub trait FnMut<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::FnMut::{vtable}<Args, Self::ImpliedClause1::Output>
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause3]
 }
 
 // Full name: core::ops::function::Fn
@@ -69,16 +73,21 @@ pub trait Fn<Self, Args>
     proof ImpliedClause2: (Args: Sized)
     proof ImpliedClause3: (Args: Tuple)
     fn call<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::ops::function::Fn::{vtable}<Args, Self::ImpliedClause1::ImpliedClause1::Output>
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause3]
 }
 
-struct core::ops::function::Fn::{vtable}<Args, Ty0> {
+struct core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>)),
-    method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<Args, ImpliedClause1::ImpliedClause1::Output = Ty0>), Args) -> Ty0,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
-    super_trait_1: &'static core::ops::function::FnMut::{vtable}<Args, Ty0>,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)),
+    method_call: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0), A) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static core::ops::function::FnMut::{vtable}<'_, A, B>[TraitClause0, TraitClause1, TraitClause2],
 }
 
 struct (_,)<A> {
@@ -89,14 +98,14 @@ struct (_,)<A> {
 fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '_0))
 {
     let mut _0: (); // return
-    let f: &'10 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '11); // arg #1
+    let f: &'38 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '39); // arg #1
     let mut counter: u32; // local
     let mut _3: bool; // anonymous local
-    let mut _4: &'15 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '16); // anonymous local
-    let mut _5: (&'22 mut u32,); // anonymous local
-    let mut _6: &'23 mut u32; // anonymous local
-    let mut _7: &'24 mut u32; // anonymous local
-    let mut _8: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'55 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>), (&'55 mut u32,)) -> bool; // anonymous local
+    let mut _4: &'51 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '52); // anonymous local
+    let mut _5: (&'64 mut u32,); // anonymous local
+    let mut _6: &'65 mut u32; // anonymous local
+    let mut _7: &'66 mut u32; // anonymous local
+    let mut _8: extern "rust-call" fn<'_0_1>(&'_0_1 (dyn Fn<(&'134 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '133), (&'134 mut u32,)) -> bool; // anonymous local
 
     storage_live(_0)
     storage_live(counter)
@@ -113,7 +122,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
     _5 = (move _6,)
     storage_live(_8)
     _8 = vtable_lookup<method_call>(read _4.metadata)
-    _3 = (read _8)<'78>(move _4, move _5)
+    _3 = (read _8)<'192>(move _4, move _5)
     ↳⚡ storage_dead(f)
         storage_dead(_8)
         unwind_continue
@@ -146,7 +155,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
 struct {closure} {}
 
 // Full name: test_crate::gives_fn::{impl FnMut<(&'_0 mut u32,)> for {closure}}::{vtable}
-vtable impl_FnMut_tuple_for_closure::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<(&'_0 mut u32,), bool> = Opaque(VTable was chosen to be opaque)
+vtable impl_FnMut_tuple_for_closure::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<'_, (&'_ mut u32,), bool>[{built_in impl Sized for (&'_ mut u32,)}, {built_in impl Tuple for (&'_ mut u32,)}, {built_in impl Sized for bool}] = Opaque(VTable was chosen to be opaque)
 
 // Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::{vtable_drop_shim}
 unsafe fn {vtable_drop_shim}<'_0, '_1>(dyn_self: &'_1 mut (dyn Fn<(&'_0 mut u32,), ImpliedClause1::ImpliedClause1::Output = bool>))
@@ -214,7 +223,7 @@ where
 }
 
 // Full name: test_crate::gives_fn::{impl Fn<(&'_0 mut u32,)> for {closure}}::{vtable}
-vtable impl_Fn_tuple_for_closure::{vtable}<'_0>: core::ops::function::Fn::{vtable}<(&'_0 mut u32,), bool> = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr({vtable_drop_shim}<'_0, '_>), method_call: fnptr({vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable}<'_0> }
+vtable impl_Fn_tuple_for_closure::{vtable}<'_0>: core::ops::function::Fn::{vtable}<'_, (&'_ mut u32,), bool>[{built_in impl Sized for (&'_ mut u32,)}, {built_in impl Tuple for (&'_ mut u32,)}, {built_in impl Sized for bool}] = core::ops::function::Fn::{vtable} { size: size_of::<{closure}>(), align: align_of::<{closure}>(), drop: fnptr({vtable_drop_shim}<'_0, '_>), method_call: fnptr({vtable_method}<'_0, '_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<{closure}>, super_trait_1: &impl_FnMut_tuple_for_closure::{vtable}<'_0> }
 
 // Full name: test_crate::gives_fn::{impl FnMut<(&'_0 mut u32,)> for {closure}}::call_mut
 extern "rust-call" fn call_mut<'_0, '_1>(state: &'_1 mut {closure}, args: (&'_0 mut u32,)) -> bool
@@ -295,12 +304,12 @@ impl<'_0> "impl_Fn_tuple_for_closure" Fn<(&'_0 mut u32,)> for {closure} {
 fn gives_fn()
 {
     let mut _0: (); // return
-    let mut _1: &'10 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '11); // anonymous local
-    let mut _2: &'16 {closure}; // anonymous local
-    let _3: &'17 {closure}; // anonymous local
-    let mut _4: &'18 {closure}; // anonymous local
-    let mut _5: &'19 {closure}; // anonymous local
-    let mut _6: &'33 {closure}; // anonymous local
+    let mut _1: &'40 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '41); // anonymous local
+    let mut _2: &'54 {closure}; // anonymous local
+    let _3: &'55 {closure}; // anonymous local
+    let mut _4: &'56 {closure}; // anonymous local
+    let mut _5: &'57 {closure}; // anonymous local
+    let mut _6: &'101 {closure}; // anonymous local
     let mut _7: {closure}; // anonymous local
 
     storage_live(_5)
@@ -317,9 +326,9 @@ fn gives_fn()
     _4 = move _5
     _3 = &(*_4)
     _2 = &(*_3)
-    _1 = unsize_cast<&'20 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '21), &impl_Fn_tuple_for_closure::{vtable}<'27>>(move _2)
+    _1 = unsize_cast<&'58 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '59), &impl_Fn_tuple_for_closure::{vtable}<'95>>(move _2)
     storage_dead(_2)
-    _0 = takes_fn<'32>(move _1)
+    _0 = takes_fn<'100>(move _1)
     ↳⚡ storage_dead(_4)
         storage_dead(_7)
         storage_dead(_6)

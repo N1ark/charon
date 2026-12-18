@@ -35,7 +35,7 @@ pub trait HasAssoc<Self, Self_Assoc>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self_Assoc: Sized)
     fn method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::HasAssoc::{vtable}<Self_Assoc>
+    vtable: test_crate::HasAssoc::{vtable}<'_, Self_Assoc>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::T1
@@ -44,7 +44,7 @@ pub trait T1<Self, O>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: HasAssoc<O>)
     proof ImpliedClause2: (O: Sized)
-    vtable: test_crate::T1::{vtable}<O, O>
+    vtable: test_crate::T1::{vtable}<'_, O, O>[Self::ImpliedClause2, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::T2
@@ -53,7 +53,7 @@ pub trait T2<Self, O>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: T1<O>)
     proof ImpliedClause2: (O: Sized)
-    vtable: test_crate::T2::{vtable}<O, O>
+    vtable: test_crate::T2::{vtable}<'_, O, O>[Self::ImpliedClause2, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::x

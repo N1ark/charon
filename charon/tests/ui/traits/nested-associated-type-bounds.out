@@ -33,7 +33,7 @@ fn panic_in_cleanup() -> !
 pub trait Bound<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
-    vtable: test_crate::Bound::{vtable}
+    vtable: test_crate::Bound::{vtable}<'_>
 }
 
 // Full name: test_crate::Iter
@@ -42,7 +42,7 @@ pub trait Iter<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self::Item: Sized)
     type Item
-    vtable: test_crate::Iter::{vtable}<Self::Item>
+    vtable: test_crate::Iter::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
 // Full name: test_crate::Tr
@@ -53,7 +53,7 @@ pub trait Tr<Self>
     proof ImpliedClause2: (Self::A: Iter)
     proof ImpliedClause3: (Self::ImpliedClause2::Item: Bound)
     type A
-    vtable: test_crate::Tr::{vtable}<Self::A>
+    vtable: test_crate::Tr::{vtable}<'_, Self::A>[Self::ImpliedClause3, Self::ImpliedClause2, Self::ImpliedClause1]
 }
 
 // Full name: test_crate::needs_bound

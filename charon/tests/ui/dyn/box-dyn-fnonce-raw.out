@@ -8,7 +8,7 @@ pub opaque type Layout
 pub fn size<'_0>(_1: &'_0 Layout) -> usize
 = <opaque>
 
-opaque type core::marker::MetaSized::{vtable}
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
 // Full name: core::marker::MetaSized
 #[fundamental]
@@ -56,7 +56,7 @@ where
 }
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
-vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable} = Opaque(VTable was chosen to be opaque)
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
 
 // Full name: core::alloc::Allocator
 pub unsafe trait Allocator<Self>
@@ -64,7 +64,7 @@ pub unsafe trait Allocator<Self>
     proof ImpliedClause0: (Self: MetaSized)
     fn allocate<'_0_1, Outlives0: (Self: '_0_1)>;
     fn deallocate<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: core::alloc::Allocator::{vtable}
+    vtable: core::alloc::Allocator::{vtable}<'_>
 }
 
 // Full name: core::marker::PhantomData
@@ -206,15 +206,20 @@ pub trait FnOnce<Self, Args>
     proof ImpliedClause3: (Self::Output: Sized)
     type Output
     fn call_once;
-    vtable: core::ops::function::FnOnce::{vtable}<Args, Self::Output>
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
-struct core::ops::function::FnOnce::{vtable}<Args, Ty0> {
+struct core::ops::function::FnOnce::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+{
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<Args, Output = Ty0>)),
-    method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<Args, Output = Ty0>), Args) -> Ty0,
-    super_trait_0: &'static core::marker::MetaSized::{vtable},
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn FnOnce<A, Output = B> + 'dyn0)),
+    method_call_once: extern "rust-call" fn(*mut (dyn FnOnce<A, Output = B> + 'dyn0), A) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
 }
 
 // Full name: core::panicking::panic_in_cleanup
@@ -728,6 +733,7 @@ where
     TraitClause5: (A: Allocator),
     Outlives0: (Args: '_0),
     Outlives1: (TraitClause4::Output: '_0),
+    Outlives2: (F: '_0),
 {
     let mut ret: (); // return
     let mut dyn_self: &'_0 mut (dyn FnOnce<Args, Output = TraitClause4::Output> + '0); // arg #1
@@ -737,13 +743,13 @@ where
     ret = ()
     storage_live(target_self)
     target_self = concretize<&'_0 mut Box<F, A>[TraitClause1, TraitClause2, TraitClause5]>(move dyn_self)
-    drop[drop_glue<'2, F, A>[TraitClause1, TraitClause2, TraitClause5]] (*target_self)
+    drop[drop_glue<'4, F, A>[TraitClause1, TraitClause2, TraitClause5]] (*target_self)
     ↳⚡ unwind_continue
     return
 }
 
 // Full name: alloc::boxed::{impl FnOnce<Args> for Box<F, A>[TraitClause1, TraitClause2, TraitClause5]}::{vtable}
-vtable impl_FnOnce_for_Box::{vtable}<Args, F, A>: core::ops::function::FnOnce::{vtable}<Args, TraitClause4::Output>
+vtable impl_FnOnce_for_Box::{vtable}<Args, F, A>: core::ops::function::FnOnce::{vtable}<'_, Args, TraitClause4::Output>[TraitClause0, TraitClause3, TraitClause4::ImpliedClause3]
 where
     TraitClause0: (Args: Sized),
     TraitClause1: (F: MetaSized),
@@ -775,39 +781,39 @@ where
 // Full name: test_crate::box_box
 pub fn box_box(f: Box<(dyn FnOnce<(), Output = ()> + 'static), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]) -> Box<(dyn FnOnce<(), Output = ()> + 'static), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + 'static)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]
 {
-    let mut _0: Box<(dyn FnOnce<(), Output = ()> + '7), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '9)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // return
-    let f: Box<(dyn FnOnce<(), Output = ()> + '10), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '12)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // arg #1
-    let mut _2: Box<(dyn FnOnce<(), Output = ()> + '13), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '15)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
-    let mut _3: Box<Box<(dyn FnOnce<(), Output = ()> + '37), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '39)}, {built_in impl Sized for Global}, impl_Allocator_for_Global], Global>[{built_in impl MetaSized for Box<(dyn FnOnce<(), Output = ()> + '43), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '45)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
-    let mut _4: Box<(dyn FnOnce<(), Output = ()> + '46), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '48)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
+    let mut _0: Box<(dyn FnOnce<(), Output = ()> + '61), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '65)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // return
+    let f: Box<(dyn FnOnce<(), Output = ()> + '67), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '71)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // arg #1
+    let mut _2: Box<(dyn FnOnce<(), Output = ()> + '73), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '77)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
+    let mut _3: Box<Box<(dyn FnOnce<(), Output = ()> + '121), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '125)}, {built_in impl Sized for Global}, impl_Allocator_for_Global], Global>[{built_in impl MetaSized for Box<(dyn FnOnce<(), Output = ()> + '133), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '137)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
+    let mut _4: Box<(dyn FnOnce<(), Output = ()> + '139), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '143)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]; // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     storage_live(_4)
     _4 = move f
-    _3 = new<Box<(dyn FnOnce<(), Output = ()> + '0), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '0)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn FnOnce<(), Output = ()> + '0), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '0)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}](move _4)
-    ↳⚡ conditional_drop[drop_glue<'135, (dyn FnOnce<(), Output = ()> + '130), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '130)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _4
+    _3 = new<Box<(dyn FnOnce<(), Output = ()> + '48), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '48)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]>[{built_in impl Sized for Box<(dyn FnOnce<(), Output = ()> + '48), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '48)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}](move _4)
+    ↳⚡ conditional_drop[drop_glue<'317, (dyn FnOnce<(), Output = ()> + '307), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '307)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _4
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'244, (dyn FnOnce<(), Output = ()> + '239), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '239)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
+        conditional_drop[drop_glue<'516, (dyn FnOnce<(), Output = ()> + '506), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '506)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
-    _2 = unsize_cast<Box<(dyn FnOnce<(), Output = ()> + '136), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '138)}, {built_in impl Sized for Global}, impl_Allocator_for_Global], &impl_FnOnce_for_Box::{vtable}<(), (dyn FnOnce<(), Output = ()> + '165), Global>[{built_in impl Sized for ()}, {built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '167)}, {built_in impl Sized for Global}, {built_in impl Tuple for ()}, FnOnce<(dyn FnOnce<(), Output = ()> + '171), ()>, impl_Allocator_for_Global]>(move _3)
-    conditional_drop[drop_glue<'229, Box<(dyn FnOnce<(), Output = ()> + '208), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '210)}, {built_in impl Sized for Global}, impl_Allocator_for_Global], Global>[{built_in impl MetaSized for Box<(dyn FnOnce<(), Output = ()> + '208), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '210)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _3
-    ↳⚡ conditional_drop[drop_glue<'135, (dyn FnOnce<(), Output = ()> + '130), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '130)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _4
+    _2 = unsize_cast<Box<(dyn FnOnce<(), Output = ()> + '318), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '322)}, {built_in impl Sized for Global}, impl_Allocator_for_Global], &impl_FnOnce_for_Box::{vtable}<(), (dyn FnOnce<(), Output = ()> + '359), Global>[{built_in impl Sized for ()}, {built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '363)}, {built_in impl Sized for Global}, {built_in impl Tuple for ()}, FnOnce<(dyn FnOnce<(), Output = ()> + '371), ()>, impl_Allocator_for_Global]>(move _3)
+    conditional_drop[drop_glue<'487, Box<(dyn FnOnce<(), Output = ()> + '445), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '449)}, {built_in impl Sized for Global}, impl_Allocator_for_Global], Global>[{built_in impl MetaSized for Box<(dyn FnOnce<(), Output = ()> + '445), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '449)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _3
+    ↳⚡ conditional_drop[drop_glue<'317, (dyn FnOnce<(), Output = ()> + '307), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '307)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _4
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'244, (dyn FnOnce<(), Output = ()> + '239), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '239)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
+        conditional_drop[drop_glue<'516, (dyn FnOnce<(), Output = ()> + '506), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '506)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box<(dyn FnOnce<(), Output = ()> + '245), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '247)}, {built_in impl Sized for Global}, impl_Allocator_for_Global],  at []>(move _2)
-    conditional_drop[drop_glue<'262, (dyn FnOnce<(), Output = ()> + '257), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '257)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
-    ↳⚡ conditional_drop[drop_glue<'244, (dyn FnOnce<(), Output = ()> + '239), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '239)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
+    _0 = unsize_cast<Box<(dyn FnOnce<(), Output = ()> + '517), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '521)}, {built_in impl Sized for Global}, impl_Allocator_for_Global],  at []>(move _2)
+    conditional_drop[drop_glue<'551, (dyn FnOnce<(), Output = ()> + '541), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '541)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] _2
+    ↳⚡ conditional_drop[drop_glue<'516, (dyn FnOnce<(), Output = ()> + '506), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '506)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue<'277, (dyn FnOnce<(), Output = ()> + '272), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '272)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
+    conditional_drop[drop_glue<'580, (dyn FnOnce<(), Output = ()> + '570), Global>[{built_in impl MetaSized for (dyn FnOnce<(), Output = ()> + '570)}, {built_in impl Sized for Global}, impl_Allocator_for_Global]] f
     ↳⚡ unwind_continue
     return
 }
