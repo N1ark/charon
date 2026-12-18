@@ -62,9 +62,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             };
             drop_glue.clone()
         } else {
-            def.this()
-                .derived_base(self.frontend_state())
-                .drop_glue_shim(self.frontend_state())
+            def.drop_glue_shim(self.frontend_state())
         };
         Ok(self.translate_body(span, body, &def.source_text(self.frontend_state())))
     }

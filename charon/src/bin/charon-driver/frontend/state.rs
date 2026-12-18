@@ -31,11 +31,21 @@ mod base {
         }
     }
 
+    /// Used for [`GlobalCache::per_owner`]
+    #[derive(PartialEq, Eq, Hash)]
+    pub struct CachedId {
+        pub id: DefId,
+        pub is_instantiated: bool,
+    }
+
     /// Global caches
     #[derive(Default)]
     pub struct GlobalCache<'tcx> {
         /// Per-item cache.
         pub per_item: HashMap<DefId, Rc<RefCell<ItemCache<'tcx>>>>,
+        /// Per-owner cache. Instantiated owners are cached separately, as those resolve traits in
+        /// the empty environment.
+        pub per_owner: HashMap<CachedId, Rc<RefCell<OwnerCache<'tcx>>>>,
         /// Map rustc def ids to their frontend counterpart.
         pub def_ids: HashMap<RDefId, DefId>,
         /// Data for synthetic items. See the `synthetic_items` module.
@@ -96,11 +106,20 @@ mod base {
         }
     }
 
-    /// Per-item cache
+    /// Per-item cache, for data that doesn't depend on the context we're translating in.
     #[derive(Default)]
     pub struct ItemCache<'tcx> {
         /// The translated definition, optionally instantiated with generic arguments.
         pub full_defs: HashMap<Option<ty::GenericArgs<'tcx>>, Arc<FullDef<'tcx>>>,
+        /// Generics for this item, if it is virtual.
+        pub virtual_generics: Option<rustc_trait_elaboration::GenericParams<'tcx, DefId>>,
+        /// Trait clauses required to make this type alias well-formed.
+        pub alias_clauses: Option<Vec<ty::Clause<'tcx>>>,
+    }
+
+    /// Per-owner cache, for translations that depend on the trait resolution context of the owner.
+    #[derive(Default)]
+    pub struct OwnerCache<'tcx> {
         /// Cache the `Ty` translations. `None` marks a translation in progress, to detect cycles.
         pub tys: HashMap<ty::Ty<'tcx>, Option<Ty<'tcx>>>,
         /// Cache the `ItemRef` translations. This is fast because `GenericArgs` is interned.
@@ -108,10 +127,6 @@ mod base {
         /// Cache of trait refs to resolved trait proofs.
         pub trait_proofs:
             HashMap<ty::PolyTraitRef<'tcx>, crate::frontend::traits::TraitProof<'tcx>>,
-        /// Generics for this item, if it is virtual.
-        pub virtual_generics: Option<rustc_trait_elaboration::GenericParams<'tcx, DefId>>,
-        /// Trait clauses required to make this type alias well-formed.
-        pub alias_clauses: Option<Vec<ty::Clause<'tcx>>>,
     }
 
     #[derive(Clone)]
@@ -173,12 +188,28 @@ pub trait BaseState<'tcx>: Sized {
 
     /// Create a state with the given owner.
     fn with_frontend_owner(&self, owner: &DefId) -> StateWithOwner<'tcx> {
+        self.with_frontend_owner_for(owner, false)
+    }
+    /// Create a state with the given owner. If `is_instantiated`, we are translating an instance
+    /// of `owner` whose generic args have no type or const parameters: trait resolution then
+    /// happens in the empty environment instead of under the where clauses of `owner`.
+    fn with_frontend_owner_for(
+        &self,
+        owner: &DefId,
+        is_instantiated: bool,
+    ) -> StateWithOwner<'tcx> {
         let mut base = self.base().clone();
         base.opt_def_id = owner.as_real_or_promoted();
+        let key = CachedId {
+            id: owner.clone(),
+            is_instantiated,
+        };
         State {
             owner: Owner {
                 def_id: owner.clone(),
-                cache: self.item_cache(owner),
+                is_instantiated,
+                cache: self
+                    .with_global_cache(|cache| cache.per_owner.entry(key).or_default().clone()),
             },
             base,
         }
@@ -217,13 +248,22 @@ pub trait BaseState<'tcx>: Sized {
 
 pub trait UnderOwnerState<'tcx>: BaseState<'tcx> {
     fn owner(&self) -> DefId;
-    fn owner_cache(&self) -> &Rc<RefCell<ItemCache<'tcx>>>;
+    fn owner_is_instantiated(&self) -> bool;
+    fn owner_cache(&self) -> &Rc<RefCell<OwnerCache<'tcx>>>;
 
     fn param_env(&self) -> ty::ParamEnv<'tcx> {
-        self.owner().param_env(self)
+        if self.owner_is_instantiated() {
+            ty::ParamEnv::empty()
+        } else {
+            self.owner().param_env(self)
+        }
     }
     fn typing_env(&self) -> ty::TypingEnv<'tcx> {
-        self.owner().typing_env(self)
+        if self.owner_is_instantiated() {
+            ty::TypingEnv::fully_monomorphized()
+        } else {
+            self.owner().typing_env(self)
+        }
     }
 
     fn as_state_with_owner(&self) -> StateWithOwner<'tcx> {
@@ -231,6 +271,7 @@ pub trait UnderOwnerState<'tcx>: BaseState<'tcx> {
             base: self.base().clone(),
             owner: Owner {
                 def_id: self.owner(),
+                is_instantiated: self.owner_is_instantiated(),
                 cache: self.owner_cache().clone(),
             },
         }
@@ -238,7 +279,7 @@ pub trait UnderOwnerState<'tcx>: BaseState<'tcx> {
 
     /// Access the cache for the current item. You must not call `sinto` within this function as
     /// this will likely result in `BorrowMut` panics.
-    fn with_cache<T>(&self, f: impl FnOnce(&mut ItemCache<'tcx>) -> T) -> T {
+    fn with_cache<T>(&self, f: impl FnOnce(&mut OwnerCache<'tcx>) -> T) -> T {
         f(&mut self.owner_cache().borrow_mut())
     }
     fn with_predicate_searcher<T>(
@@ -250,22 +291,26 @@ pub trait UnderOwnerState<'tcx>: BaseState<'tcx> {
         let owner = s.owner();
         let base_state = s.base_state();
         let elab_ctx = base.elab_ctx;
-        let mut predicate_searcher = elab_ctx.predicate_searcher_for_with(owner.clone(), || {
-            let predicates =
-                ItemPredicates::required_recursively(elab_ctx, &base_state, owner.clone());
-            // Inside the builtin `impl<T> Destruct for T`, we can't assume `T: Destruct` since
-            // that's what the impl proves.
-            let has_destruct_bounds =
-                base.options.add_destruct_bounds && !owner.in_builtin_destruct_impl(&base_state);
-            PredicateSearcher::new_for_owner(
-                elab_ctx,
-                &base_state,
-                &owner,
-                owner.typing_env(s),
-                predicates,
-                has_destruct_bounds,
-            )
-        });
+        let mut predicate_searcher = if s.owner_is_instantiated() {
+            elab_ctx.monomorphic_predicate_searcher()
+        } else {
+            elab_ctx.predicate_searcher_for_with(owner.clone(), || {
+                let predicates =
+                    ItemPredicates::required_recursively(elab_ctx, &base_state, owner.clone());
+                // Inside the builtin `impl<T> Destruct for T`, we can't assume `T: Destruct` since
+                // that's what the impl proves.
+                let has_destruct_bounds = base.options.add_destruct_bounds
+                    && !owner.in_builtin_destruct_impl(&base_state);
+                PredicateSearcher::new_for_owner(
+                    elab_ctx,
+                    &base_state,
+                    &owner,
+                    owner.typing_env(s),
+                    predicates,
+                    has_destruct_bounds,
+                )
+            })
+        };
         f(&mut predicate_searcher, &base_state)
     }
 }
@@ -281,7 +326,10 @@ pub struct State<'tcx, Owner> {
 #[derive(Clone)]
 pub struct Owner<'tcx> {
     def_id: DefId,
-    cache: Rc<RefCell<ItemCache<'tcx>>>,
+    /// Whether we are translating a monomorphic instance of the owner, see
+    /// [`BaseState::with_frontend_owner_for`].
+    is_instantiated: bool,
+    cache: Rc<RefCell<OwnerCache<'tcx>>>,
 }
 
 pub type StateWithBase<'tcx> = State<'tcx, ()>;
@@ -308,7 +356,10 @@ impl<'tcx> UnderOwnerState<'tcx> for StateWithOwner<'tcx> {
     fn owner(&self) -> DefId {
         self.owner.def_id.clone()
     }
-    fn owner_cache(&self) -> &Rc<RefCell<ItemCache<'tcx>>> {
+    fn owner_is_instantiated(&self) -> bool {
+        self.owner.is_instantiated
+    }
+    fn owner_cache(&self) -> &Rc<RefCell<OwnerCache<'tcx>>> {
         &self.owner.cache
     }
 }
@@ -322,7 +373,10 @@ impl<'tcx, A: UnderOwnerState<'tcx>, B> UnderOwnerState<'tcx> for (A, B) {
     fn owner(&self) -> DefId {
         self.0.owner()
     }
-    fn owner_cache(&self) -> &Rc<RefCell<ItemCache<'tcx>>> {
+    fn owner_is_instantiated(&self) -> bool {
+        self.0.owner_is_instantiated()
+    }
+    fn owner_cache(&self) -> &Rc<RefCell<OwnerCache<'tcx>>> {
         self.0.owner_cache()
     }
 }
