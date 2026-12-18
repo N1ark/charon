@@ -896,8 +896,68 @@ pub fn drop_glue_shim<'tcx>(
 ) -> mir::Body<'tcx> {
     let tcx = s.base().tcx;
     let drop_glue = tcx.require_lang_item(rustc_attr_ir::LangItem::DropGlue, rustc_span::DUMMY_SP);
-    let ty = inst_binder(tcx, s.typing_env(), instantiate, def_id.type_of(s));
-    let mut body = rustc_mir_transform::build_drop_shim(tcx, drop_glue, Some(ty), s.typing_env());
+    let typing_env = s.typing_env();
+    let ty = inst_binder(tcx, typing_env, instantiate, def_id.type_of(s));
+    let mut body = rustc_mir_transform::build_drop_shim(tcx, drop_glue, Some(ty), typing_env);
+
+    // Mirror rustc's `AddMovesForPackedDrops`: a value inside a packed struct may be unaligned, so
+    // we move it to an aligned temporary before dropping it.
+    // FIXME: rustc runs this (and other passes) on its drop shims in `make_shim`, but
+    // `build_drop_shim` doesn't. The upstream fix is for `build_drop_shim` to run `make_shim`'s
+    // post-build pass list (or at least `AddMovesForPackedDrops`) using the provided `typing_env`
+    // instead of `body.typing_env(tcx)`, which is computed from `body.source.def_id()`.
+    // Once that lands, remove this.
+    for bb in body.basic_blocks.indices() {
+        let data = &body.basic_blocks[bb];
+        let terminator = data.terminator();
+        if let mir::TerminatorKind::Drop {
+            place,
+            target,
+            unwind,
+            replace,
+            drop,
+        } = terminator.kind
+            && rustc_const_eval::util::place_unalignment(tcx, &body, typing_env, place).is_some()
+        {
+            let source_info = terminator.source_info;
+            let is_cleanup = data.is_cleanup;
+            let temp_ty = place.ty(&body, tcx).ty;
+            let temp = body
+                .local_decls
+                .push(mir::LocalDecl::new(temp_ty, source_info.span));
+            let blocks = body.basic_blocks_mut();
+            let storage_dead_block = blocks.push(mir::BasicBlockData::new_stmts(
+                vec![mir::Statement::new(
+                    source_info,
+                    mir::StatementKind::StorageDead(temp),
+                )],
+                mir::Terminator {
+                    source_info,
+                    kind: mir::TerminatorKind::goto(target),
+                },
+                is_cleanup,
+            ));
+            let data = &mut blocks[bb];
+            data.statements.extend([
+                mir::Statement::new(source_info, mir::StatementKind::StorageLive(temp)),
+                mir::Statement::new(
+                    source_info,
+                    mir::StatementKind::Assign(Box::new((
+                        temp.into(),
+                        mir::Rvalue::Use(mir::Operand::Move(place), mir::WithRetag::Yes),
+                    ))),
+                ),
+            ]);
+            data.terminator_mut().kind = mir::TerminatorKind::Drop {
+                place: temp.into(),
+                target: storage_dead_block,
+                unwind,
+                replace,
+                drop,
+            };
+        }
+    }
+
     // Set the mir phase so that charon knows the contained drops are precise.
     body.phase = mir::MirPhase::Runtime(mir::RuntimePhase::Optimized);
     body
