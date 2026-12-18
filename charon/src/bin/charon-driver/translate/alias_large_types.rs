@@ -165,7 +165,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return ty;
         };
         let (body, ptr_metadata, layout) = binder.skip_binder;
-        let layout = TargetLayouts(
+        let layout = TargetMap(
             layout
                 .into_iter()
                 .map(|l| (self.get_target_triple(), l))
