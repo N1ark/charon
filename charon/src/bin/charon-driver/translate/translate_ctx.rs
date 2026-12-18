@@ -387,10 +387,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         t_ctx: &'ctx mut TranslateCtx<'tcx>,
     ) -> Self {
         use crate::frontend::BaseState;
-        let frontend_state_with_id = t_ctx
-            .frontend_state
-            .clone()
-            .with_frontend_owner(item_src.def_id());
+        let frontend_state_with_id = t_ctx.frontend_state.clone().with_frontend_owner_for(
+            item_src.def_id(),
+            matches!(item_src.item, RustcItem::Mono(_)),
+        );
         ItemTransCtx {
             item_src,
             item_id,

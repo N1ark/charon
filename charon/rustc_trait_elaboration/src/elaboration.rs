@@ -138,6 +138,35 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
         out
     }
 
+    /// Initialize the elaborator for a monomorphic context.
+    pub fn new_monomorphic(elab_ctx: ElaborationCtx<'tcx, Id>) -> Self {
+        Self {
+            elab_ctx,
+            typing_env: TypingEnv::fully_monomorphized(),
+            candidates: Default::default(),
+            implicit_self_clause: false,
+            item_refs_cache: Default::default(),
+            trait_proofs_cache: Default::default(),
+            has_no_concrete_clauses: true,
+            has_destruct_bounds: false,
+        }
+    }
+
+    /// Copy this searcher, to be extended with more predicates. The caches start empty because
+    /// they are costly to clone.
+    fn clone_for_child(&self) -> Self {
+        Self {
+            elab_ctx: self.elab_ctx,
+            typing_env: self.typing_env,
+            candidates: self.candidates.clone(),
+            implicit_self_clause: self.implicit_self_clause,
+            item_refs_cache: Default::default(),
+            trait_proofs_cache: Default::default(),
+            has_no_concrete_clauses: self.has_no_concrete_clauses,
+            has_destruct_bounds: self.has_destruct_bounds,
+        }
+    }
+
     /// Whether the environment has where-clauses that apply to parameter-free types.
     /// The solver prioritises these, so trait proofs then depend on the owner.
     pub fn has_concrete_clauses(&self) -> bool {
@@ -203,7 +232,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             predicate.clause = erase_free_regions(tcx, predicate.clause);
         }
 
-        let mut searcher = self.clone();
+        let mut searcher = self.clone_for_child();
         searcher.insert_bound_predicates(state, erased_predicates.iter());
         searcher.typing_env.param_env = param_env_from_clauses(
             tcx,

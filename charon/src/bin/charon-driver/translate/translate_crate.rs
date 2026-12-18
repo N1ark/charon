@@ -437,12 +437,15 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
         let item_src = if self.options.monomorphize_with_frontend {
             let s = self.frontend_state.with_frontend_owner(def_id);
-            if !def_id.has_generics(&s) {
+            if !def_id.has_generics(&s)
+                && let item = front::ItemRef::identity(&s, def_id.clone())
+                // Like rustc, don't monomorphize items whose clauses can't hold.
+                && !item.has_impossible_clauses(&s)
+            {
                 // Monomorphize this item and the items it depends on.
-                let item = front::ItemRef::identity(&s, def_id.clone());
                 TransItemSource::monomorphic(&item)
             } else {
-                // Skip polymorphic items.
+                // Skip polymorphic items and items with impossible clauses.
                 return None;
             }
         } else {
