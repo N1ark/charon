@@ -98,6 +98,17 @@ impl TypeCheckVisitor<'_> {
     /// Compare two types for equality. Because we can't use the full power of rustc's type
     /// equality, we err on the side of accepting.
     fn match_tys(&mut self, a: &Ty, b: &Ty) -> Result<(), TypeError> {
+        // `--alias-large-types` replaces some types with type aliases. Unless both types refer to
+        // the same declaration, we compare the types that the aliases stand for.
+        let (a, b) = match (a.kind(), b.kind()) {
+            (TyKind::Adt(a_ref), TyKind::Adt(b_ref)) if a_ref.id == b_ref.id => {
+                (a.clone(), b.clone())
+            }
+            _ => (
+                a.unfold_aliases(&self.ctx.translated),
+                b.unfold_aliases(&self.ctx.translated),
+            ),
+        };
         match (a.kind(), b.kind()) {
             (TyKind::Adt(a), TyKind::Adt(b)) if a.id == b.id => {
                 self.match_generics(&a.generics, &b.generics)?

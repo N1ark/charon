@@ -1,0 +1,103 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: test_crate::Tr
+pub trait Tr<'a, Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Tr::{vtable}<'a>
+}
+
+// Full name: test_crate::W
+pub struct W<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'a> (T: Tr<'a>),
+{
+    _0: T,
+}
+
+// Full name: test_crate::W::{impl Destruct for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}::drop_glue
+unsafe fn drop_glue<'_0, T>(_1: &'_0 mut W<T>[TraitClause0, for<'a> TraitClause1<'a>])
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'a> (T: Tr<'a>),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let _1: &'2 mut W<T>[TraitClause0, for<'a> TraitClause1<'3>]; // arg #1
+
+    storage_live(_0)
+    drop[{built_in impl Destruct for T}::drop_glue<'4>] (*_1)._0
+    ↳⚡ storage_dead(_1)
+        unwind_continue
+    _0 = ()
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Tr<'a> for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}
+impl<'a, T> "impl_Tr_for_W" Tr<'a> for W<T>[TraitClause0, for<'a> TraitClause1<'a>]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'b> (T: Tr<'b>),
+{
+    proof ImpliedClause0: (W<T>[TraitClause0, for<'a> TraitClause1<'a>]: MetaSized) = {built_in impl MetaSized for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}
+    vtable: lazy
+}
+
+// Full name: test_crate::W{alias#0}
+pub type W{alias#0}<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'a> (T: Tr<'a>), = W<W<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'_, T>[TraitClause0, for<'b> TraitClause1<'b>]]
+
+// Full name: test_crate::W{alias#1}
+pub type W{alias#1}<T>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'a> (T: Tr<'a>), = W<W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'_, W<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'b> impl_Tr_for_W<'_, T>[TraitClause0, for<'b> TraitClause1<'b>]]]
+
+// Full name: test_crate::f
+pub fn f<T>(_x: W<W<W<W<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'_, T>[TraitClause0, for<'b> TraitClause1<'b>]]>[{built_in impl Sized for W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'_, W<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'b> impl_Tr_for_W<'_, T>[TraitClause0, for<'b> TraitClause1<'b>]]]>[{built_in impl Sized for W{alias#1}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'_, W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'b> impl_Tr_for_W<'_, W<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'b> impl_Tr_for_W<'_, T>[TraitClause0, for<'b> TraitClause1<'b>]]]])
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: for<'a> (T: Tr<'a>),
+{
+    let mut _0: (); // return
+    let _x: W<W<W<W<T>[TraitClause0, for<'a> TraitClause1<'0>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'3>]}, for<'a> impl_Tr_for_W<'4, T>[TraitClause0, for<'b> TraitClause1<'5>]]>[{built_in impl Sized for W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'7, W<T>[TraitClause0, for<'a> TraitClause1<'8>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'11>]}, for<'b> impl_Tr_for_W<'12, T>[TraitClause0, for<'b> TraitClause1<'13>]]]>[{built_in impl Sized for W{alias#1}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'a> impl_Tr_for_W<'15, W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]}, for<'b> impl_Tr_for_W<'16, W<T>[TraitClause0, for<'a> TraitClause1<'17>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'20>]}, for<'b> impl_Tr_for_W<'21, T>[TraitClause0, for<'b> TraitClause1<'22>]]]]; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    conditional_drop[drop_glue<'1942, W<W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<W<T>[TraitClause0, for<'a> TraitClause1<'1231>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'1234>]}, for<'a> impl_Tr_for_W<'1235, T>[TraitClause0, for<'b> TraitClause1<'1236>]]}, for<'a> impl_Tr_for_W<'1238, W<T>[TraitClause0, for<'a> TraitClause1<'1239>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'1242>]}, for<'b> impl_Tr_for_W<'1243, T>[TraitClause0, for<'b> TraitClause1<'1244>]]]>[{built_in impl Sized for W<W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<W<T>[TraitClause0, for<'a> TraitClause1<'1231>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'1234>]}, for<'a> impl_Tr_for_W<'1235, T>[TraitClause0, for<'b> TraitClause1<'1236>]]}, for<'a> impl_Tr_for_W<'1238, W<T>[TraitClause0, for<'a> TraitClause1<'1239>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'1242>]}, for<'b> impl_Tr_for_W<'1243, T>[TraitClause0, for<'b> TraitClause1<'1244>]]]}, for<'a> impl_Tr_for_W<'1853, W{alias#0}<T>[TraitClause0, for<'a> TraitClause1<'a>]>[{built_in impl Sized for W<W<T>[TraitClause0, for<'a> TraitClause1<'1866>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'1869>]}, for<'a> impl_Tr_for_W<'1870, T>[TraitClause0, for<'b> TraitClause1<'1871>]]}, for<'b> impl_Tr_for_W<'1930, W<T>[TraitClause0, for<'a> TraitClause1<'1931>]>[{built_in impl Sized for W<T>[TraitClause0, for<'a> TraitClause1<'1933>]}, for<'b> impl_Tr_for_W<'1940, T>[TraitClause0, for<'b> TraitClause1<'1941>]]]]] _x
+    ↳⚡ storage_dead(_x)
+        unwind_continue
+    storage_dead(_x)
+    return
+}
+
+
+

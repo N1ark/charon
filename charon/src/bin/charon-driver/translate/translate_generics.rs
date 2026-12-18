@@ -61,9 +61,10 @@ pub(crate) struct BindingLevel<'tcx> {
     pub trait_preds: HashMap<front::GenericPredicateId, (TraitClauseId, usize)>,
 
     /// Cache the translation of types. This harnesses the deduplication of `Ty` that the frontend does.
+    /// The boolean records whether `--alias-large-types` could replace types with aliases.
     // Important: we can't reuse type caches from earlier binders as the new binder may change what
     // a given variable resolves to.
-    pub type_trans_cache: HashMap<front::Ty<'tcx>, Ty>,
+    pub type_trans_cache: HashMap<(front::Ty<'tcx>, bool), Ty>,
 }
 
 /// Small helper: we ignore some region names (when they are equal to "'_")

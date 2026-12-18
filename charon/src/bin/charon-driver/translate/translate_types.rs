@@ -131,10 +131,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         frontend_ty: &front::Ty<'tcx>,
     ) -> Result<Ty, Error> {
+        let may_alias = self.in_trait_proof && self.options.alias_large_types.is_some();
+        let cache_key = (frontend_ty.clone(), may_alias);
         let mut ty = if let Some(ty) = self
             .innermost_binder()
             .type_trans_cache
-            .get(frontend_ty)
+            .get(&cache_key)
             .cloned()
         {
             ty
@@ -142,8 +144,13 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             let ty = self
                 .translate_ty_inner(span, frontend_ty)
                 .unwrap_or_else(|e| TyKind::Error(e.msg).into_ty());
+            let ty = if may_alias {
+                self.alias_large_ty(span, frontend_ty, ty)
+            } else {
+                ty
+            };
             self.innermost_binder_mut().type_trans_cache.insert(
-                frontend_ty.clone(),
+                cache_key,
                 ty.clone().replace_erased_regions(|| Region::Erased),
             );
             ty

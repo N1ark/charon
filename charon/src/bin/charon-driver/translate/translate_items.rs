@@ -425,24 +425,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         // is generic (because the answer might depend on the markers of the parameters),
         // but when the only generics are lifetimes we can, since lifetimes do not affect
         // the marker traits.
-        let marker_traits = (!def.this().mentions_non_lt_param).then(|| {
-            let ty = def.type_of(&self.frontend_state).unwrap();
-            let tcx = self.frontend_state.base().tcx;
-            let typing_env = self.frontend_state.typing_env();
-            let implements = |trait_id| {
-                let tref = ty::Binder::dummy(ty::TraitRef::new(tcx, trait_id, [ty]));
-                !front::solve_trait(&self.frontend_state, tref)
-                    .kind
-                    .is_error()
-            };
-            Box::new(ImplementsMarkerTraits {
-                is_sized: ty.is_sized(tcx, typing_env),
-                is_send: implements(tcx.get_diagnostic_item(sym::Send).unwrap()),
-                is_sync: implements(tcx.lang_items().sync_trait().unwrap()),
-                is_freeze: ty.is_freeze(tcx, typing_env),
-                is_unpin: ty.is_unpin(tcx, typing_env),
-            })
-        });
+        let marker_traits = (!def.this().mentions_non_lt_param)
+            .then(|| self.implemented_marker_traits(def.type_of(&self.frontend_state).unwrap()));
         Ok(TypeDecl {
             def_id: trans_id,
             item_meta,
@@ -453,6 +437,29 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             monomorphic_layouts: Default::default(),
             ptr_metadata,
             marker_traits,
+        })
+    }
+
+    /// Compute which marker traits `ty` implements. The answer may depend on the type
+    /// parameters that `ty` mentions, so this is only meaningful for types that mention none.
+    pub(crate) fn implemented_marker_traits(
+        &self,
+        ty: ty::Ty<'tcx>,
+    ) -> Box<ImplementsMarkerTraits> {
+        let tcx = self.frontend_state.base().tcx;
+        let typing_env = self.frontend_state.typing_env();
+        let implements = |trait_id| {
+            let tref = ty::Binder::dummy(ty::TraitRef::new(tcx, trait_id, [ty]));
+            !front::solve_trait(&self.frontend_state, tref)
+                .kind
+                .is_error()
+        };
+        Box::new(ImplementsMarkerTraits {
+            is_sized: ty.is_sized(tcx, typing_env),
+            is_send: implements(tcx.get_diagnostic_item(sym::Send).unwrap()),
+            is_sync: implements(tcx.lang_items().sync_trait().unwrap()),
+            is_freeze: ty.is_freeze(tcx, typing_env),
+            is_unpin: ty.is_unpin(tcx, typing_env),
         })
     }
 

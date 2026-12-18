@@ -224,6 +224,22 @@ impl Ty {
         self.0.inner()
     }
 
+    /// If this type refers to a type alias, returns the type it stands for, unfolding again until
+    /// the result is not an alias. Rustc expands the type aliases of the source code, so the
+    /// aliases we find inside types are the ones that `--alias-large-types` introduces.
+    pub fn unfold_aliases(&self, krate: &TranslatedCrate) -> Ty {
+        if let TyKind::Adt(tref) = self.kind()
+            && let Some(decl) = krate.type_decls.get(tref.id)
+            && let TypeDeclKind::Alias(body) = &decl.kind
+        {
+            body.clone()
+                .substitute(&tref.generics)
+                .unfold_aliases(krate)
+        } else {
+            self.clone()
+        }
+    }
+
     /// Temporarily allow mutation of the `TyKind`, cloning it if needed.
     pub fn as_mut(&mut self) -> impl DerefMut<Target = TyKind> {
         struct TyMutRef<T: DerefMut<Target = WithCachedTypeInfo<TyKind>>>(T);

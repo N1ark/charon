@@ -269,6 +269,17 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         trait_proof: &front::TraitProof<'tcx>,
     ) -> Result<PolyTraitRef, Error> {
+        let in_trait_proof = std::mem::replace(&mut self.in_trait_proof, true);
+        let tref = self.translate_trait_proof_inner(span, trait_proof);
+        self.in_trait_proof = in_trait_proof;
+        Ok(self.alias_large_proof(tref?))
+    }
+
+    fn translate_trait_proof_inner(
+        &mut self,
+        span: Span,
+        trait_proof: &front::TraitProof<'tcx>,
+    ) -> Result<PolyTraitRef, Error> {
         let trait_decl_ref = self.translate_poly_trait_ref(span, &trait_proof.pred)?;
 
         match self.translate_trait_proof_aux(span, trait_proof, trait_decl_ref.clone()) {
