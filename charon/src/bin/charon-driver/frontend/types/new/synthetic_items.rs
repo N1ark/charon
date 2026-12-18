@@ -522,8 +522,19 @@ where
         value: &impl ty::TypeVisitable<ty::TyCtxt<'tcx>>,
         binder_depth: u32,
     ) -> bool {
+        /// Finds the variables bound by the binders that surround `value` in the shape. Variables
+        /// bound inside `value` don't prevent freshening it.
         struct MentionsBoundVar {
-            binder_depth: u32,
+            /// The number of binders around `value`.
+            outer: u32,
+            /// The number of binders we entered inside `value`.
+            inner: u32,
+        }
+
+        impl MentionsBoundVar {
+            fn is_outer(&self, db: ty::DebruijnIndex) -> bool {
+                (self.inner..self.inner + self.outer).contains(&db.as_u32())
+            }
         }
 
         impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for MentionsBoundVar {
@@ -533,9 +544,9 @@ where
             where
                 T: ty::TypeVisitable<ty::TyCtxt<'tcx>>,
             {
-                self.binder_depth += 1;
+                self.inner += 1;
                 let result = binder.super_visit_with(self);
-                self.binder_depth -= 1;
+                self.inner -= 1;
                 result
             }
 
@@ -543,7 +554,7 @@ where
                 if matches!(
                     ty.kind(),
                     ty::TyKind::Bound(ty::BoundVarIndexKind::Bound(db), _)
-                        if db.as_u32() < self.binder_depth
+                        if self.is_outer(*db)
                 ) {
                     std::ops::ControlFlow::Break(())
                 } else {
@@ -555,7 +566,7 @@ where
                 if matches!(
                     region.kind(),
                     ty::ReBound(ty::BoundVarIndexKind::Bound(db), _)
-                        if db.as_u32() < self.binder_depth
+                        if self.is_outer(db)
                 ) {
                     std::ops::ControlFlow::Break(())
                 } else {
@@ -567,7 +578,7 @@ where
                 if matches!(
                     ct.kind(),
                     ty::ConstKind::Bound(ty::BoundVarIndexKind::Bound(db), _)
-                        if db.as_u32() < self.binder_depth
+                        if self.is_outer(db)
                 ) {
                     std::ops::ControlFlow::Break(())
                 } else {
@@ -577,7 +588,10 @@ where
         }
 
         value
-            .visit_with(&mut MentionsBoundVar { binder_depth })
+            .visit_with(&mut MentionsBoundVar {
+                outer: binder_depth,
+                inner: 0,
+            })
             .is_continue()
     }
 
