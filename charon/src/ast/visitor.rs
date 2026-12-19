@@ -158,6 +158,7 @@ use derive_generic_visitor::*;
         LocalId,
         Locals,
         MaybeAssocItemId,
+        Movability,
         NullOp,
         OffsetExpr,
         OffsetGuarantee,

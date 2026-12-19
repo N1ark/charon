@@ -2210,9 +2210,10 @@ and coroutine_info_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (coroutine_info, string) result =
   combine_error_msgs st __FUNCTION__
     (let* kind = coroutine_kind_of_postcard ctx st in
+     let* movability = movability_of_postcard ctx st in
      let* resume = fun_decl_ref_of_postcard ctx st in
      let* trait_impl = trait_impl_ref_of_postcard ctx st in
-     Ok ({ kind; resume; trait_impl } : coroutine_info))
+     Ok ({ kind; movability; resume; trait_impl } : coroutine_info))
 
 and coroutine_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (coroutine_kind, string) result =
@@ -3054,6 +3055,15 @@ and metadata_value_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      | 0 -> Ok LayoutValueDynSize
      | 1 -> Ok LayoutValueDynAlign
      | 2 -> Ok LayoutValueSliceLength
+     | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and movability_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
+    (movability, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* __tag = int_of_postcard ctx st in
+     match __tag with
+     | 0 -> Ok StaticCoroutine
+     | 1 -> Ok MovableCoroutine
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and not_translated_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

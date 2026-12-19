@@ -2071,6 +2071,12 @@ impl<'tcx> Coroutine<'tcx> {
         };
         s.base().tcx.coroutine_kind(def_id).unwrap()
     }
+    pub fn movability(&self, s: &impl BaseState<'tcx>) -> hir::Movability {
+        let ty::Coroutine(def_id, _) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        s.base().tcx.coroutine_movability(def_id)
+    }
     /// The type of the values passed to `Coroutine::resume`.
     pub fn resume_ty(&self) -> ty::Ty<'tcx> {
         let ty::Coroutine(_, args) = *self.self_ty.kind() else {

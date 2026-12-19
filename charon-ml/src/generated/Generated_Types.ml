@@ -1092,6 +1092,7 @@ and closure_kind = Fn | FnMut | FnOnce
 (** Additional information for coroutines. *)
 and coroutine_info = {
   kind : coroutine_kind;
+  movability : movability;
   resume : fun_decl_ref;
       (** The method that resumes the coroutine, i.e. its [Coroutine::resume],
           [Future::poll], [Iterator::next] or [AsyncIterator::poll_next] method
@@ -1586,6 +1587,17 @@ and metadata_value =
   | LayoutValueSliceLength
       (** For a DST with slice metadata, this refers to the length found in the
           metadata. *)
+
+(** Whether a coroutine can be moved after it has been resumed. *)
+and movability =
+  | StaticCoroutine
+      (** The coroutine body may hold references to its own locals across a
+          suspension point. The coroutine therefore doesn't implement [Unpin],
+          and must stay at the same address once it has been resumed. *)
+  | MovableCoroutine
+      (** The coroutine body never holds references to its own locals across a
+          suspension point, so the coroutine can be moved at any time. It always
+          implements [Unpin]. *)
 
 (** An item name/path
 

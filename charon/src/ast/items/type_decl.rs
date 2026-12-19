@@ -208,6 +208,8 @@ pub enum ClosureKind {
 pub struct CoroutineInfo {
     #[serde_state(stateless)]
     pub kind: CoroutineKind,
+    #[serde_state(stateless)]
+    pub movability: Movability,
     /// The method that resumes the coroutine, i.e. its `Coroutine::resume`, `Future::poll`,
     /// `Iterator::next` or `AsyncIterator::poll_next` method depending on `kind`.
     pub resume: FunDeclRef,
@@ -228,6 +230,20 @@ pub enum CoroutineKind {
     Gen,
     /// An `async gen` block or function; implements `AsyncIterator`.
     AsyncGen,
+}
+
+/// Whether a coroutine can be moved after it has been resumed.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Serialize, Deserialize, Drive, DriveMut, DriveTwo)]
+#[cfg_attr(feature = "charon_on_charon", charon::variants_suffix("Coroutine"))]
+pub enum Movability {
+    /// The coroutine body may hold references to its own locals across a suspension point. The
+    /// coroutine therefore doesn't implement `Unpin`, and must stay at the same address once it
+    /// has been resumed.
+    Static,
+    /// The coroutine body never holds references to its own locals across a suspension point, so
+    /// the coroutine can be moved at any time. It always implements `Unpin`.
+    Movable,
 }
 
 impl TypeDecl {
