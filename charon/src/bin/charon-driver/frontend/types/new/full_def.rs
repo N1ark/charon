@@ -2157,6 +2157,42 @@ impl<'tcx> Coroutine<'tcx> {
         };
         s.base().tcx.coroutine_kind(def_id).unwrap()
     }
+    pub fn movability(&self, s: &impl BaseState<'tcx>) -> hir::Movability {
+        let ty::Coroutine(def_id, _) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        s.base().tcx.coroutine_movability(def_id)
+    }
+    /// For each state of the coroutine, the saved locals that this state stores, in field order.
+    /// `None` if rustc couldn't compute the states.
+    pub fn variant_saved_locals(
+        &self,
+        s: &impl BaseState<'tcx>,
+    ) -> Option<&'tcx IndexVec<VariantIdx, IndexVec<FieldIdx, mir::CoroutineSavedLocal>>> {
+        let ty::Coroutine(def_id, args) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        let layout = s.base().tcx.coroutine_layout(def_id, args).ok()?;
+        Some(&layout.variant_fields)
+    }
+    /// For each saved local, the saved locals whose storage is live at the same time as its own.
+    /// `None` if rustc couldn't compute the states.
+    pub fn storage_conflicts(
+        &self,
+        s: &impl BaseState<'tcx>,
+    ) -> Option<IndexVec<mir::CoroutineSavedLocal, Vec<mir::CoroutineSavedLocal>>> {
+        let ty::Coroutine(def_id, args) = *self.self_ty.kind() else {
+            unreachable!()
+        };
+        let layout = s.base().tcx.coroutine_layout(def_id, args).ok()?;
+        let conflicts = &layout.storage_conflicts;
+        Some(
+            conflicts
+                .rows()
+                .map(|local| conflicts.iter(local).collect())
+                .collect(),
+        )
+    }
     /// The type of the values passed to `Coroutine::resume`.
     pub fn resume_ty(&self) -> ty::Ty<'tcx> {
         let ty::Coroutine(_, args) = *self.self_ty.kind() else {
