@@ -23,83 +23,86 @@ let rec translated_crate_pretty : translated_crate -> fmt_ctx -> output -> unit
   (match self.entry_point with
   | Some x'1 ->
       pp_string out "// Entry point: ";
-      fun_decl_ref_pretty x'1 c out;
+      fun_decl_ref_pretty x'1.main c out;
+      pp_string out "\n";
+      pp_string out "// Start function: ";
+      fun_decl_ref_pretty x'1.start c out;
       pp_string out "\n\n"
   | _ -> ());
-  fmt_ctx_join_with c out self.global_ctors "" (fun x'11 x'12 x'13 ->
-      let ctors = snd x'13 in
+  fmt_ctx_join_with c out self.global_ctors "" (fun x'17 x'18 x'19 ->
+      let ctors = snd x'19 in
       if
         not
           (match ctors with
           | [] -> true
           | _ -> false)
       then (
-        pp_string x'12 "// Global ctors for ";
-        pp_string x'12 (fst x'13);
-        pp_string x'12 ": ";
-        fmt_ctx_join_with x'11 x'12 ctors ", " (fun x'25 x'26 x'27 ->
-            global_decl_id_pretty x'27 x'25 x'26);
-        pp_string x'12 "\n\n"));
+        pp_string x'18 "// Global ctors for ";
+        pp_string x'18 (fst x'19);
+        pp_string x'18 ": ";
+        fmt_ctx_join_with x'17 x'18 ctors ", " (fun x'31 x'32 x'33 ->
+            global_decl_id_pretty x'33 x'31 x'32);
+        pp_string x'18 "\n\n"));
   match self.declarations with
   | None ->
       fmt_ctx_join_with c out
         (TypeDeclId.Map.values
            (TypeDeclId.Map.filter_map
-              (fun x'34 x'35 -> Result.to_option x'35)
+              (fun x'40 x'41 -> Result.to_option x'41)
               self.type_decls))
         ""
-        (fun x'37 x'38 x'39 ->
-          type_decl_pretty x'39 x'37 x'38;
-          pp_string x'38 "\n\n");
+        (fun x'43 x'44 x'45 ->
+          type_decl_pretty x'45 x'43 x'44;
+          pp_string x'44 "\n\n");
       fmt_ctx_join_with c out
         (GlobalDeclId.Map.values
            (GlobalDeclId.Map.filter_map
-              (fun x'44 x'45 -> Result.to_option x'45)
+              (fun x'50 x'51 -> Result.to_option x'51)
               self.global_decls))
         ""
-        (fun x'47 x'48 x'49 ->
-          global_decl_pretty x'49 x'47 x'48;
-          pp_string x'48 "\n\n");
+        (fun x'53 x'54 x'55 ->
+          global_decl_pretty x'55 x'53 x'54;
+          pp_string x'54 "\n\n");
       fmt_ctx_join_with c out
         (TraitDeclId.Map.values
            (TraitDeclId.Map.filter_map
-              (fun x'54 x'55 -> Result.to_option x'55)
+              (fun x'60 x'61 -> Result.to_option x'61)
               self.trait_decls))
         ""
-        (fun x'57 x'58 x'59 ->
-          trait_decl_pretty x'59 x'57 x'58;
-          pp_string x'58 "\n\n");
+        (fun x'63 x'64 x'65 ->
+          trait_decl_pretty x'65 x'63 x'64;
+          pp_string x'64 "\n\n");
       fmt_ctx_join_with c out
         (TraitImplId.Map.values
            (TraitImplId.Map.filter_map
-              (fun x'64 x'65 -> Result.to_option x'65)
+              (fun x'70 x'71 -> Result.to_option x'71)
               self.trait_impls))
         ""
-        (fun x'67 x'68 x'69 ->
-          trait_impl_pretty x'69 x'67 x'68;
-          pp_string x'68 "\n\n");
+        (fun x'73 x'74 x'75 ->
+          trait_impl_pretty x'75 x'73 x'74;
+          pp_string x'74 "\n\n");
       fmt_ctx_join_with c out
         (FunDeclId.Map.values
            (FunDeclId.Map.filter_map
-              (fun x'74 x'75 -> Result.to_option x'75)
+              (fun x'80 x'81 -> Result.to_option x'81)
               self.fun_decls))
         ""
-        (fun x'77 x'78 x'79 ->
-          fun_decl_pretty x'79 x'77 x'78;
-          pp_string x'78 "\n\n")
-  | Some x'32 ->
-      fmt_ctx_join_with c out x'32 "" (fun x'84 x'85 x'86 ->
-          fmt_ctx_join_with x'84 x'85 (GAstUtils.declaration_group_to_list x'86)
-            "" (fun x'88 x'89 x'90 ->
-              let x'93 =
-                match translated_crate_get_item self x'90 with
+        (fun x'83 x'84 x'85 ->
+          fun_decl_pretty x'85 x'83 x'84;
+          pp_string x'84 "\n\n")
+  | Some x'38 ->
+      fmt_ctx_join_with c out x'38 "" (fun x'90 x'91 x'92 ->
+          fmt_ctx_join_with x'90 x'91 (GAstUtils.declaration_group_to_list x'92)
+            "" (fun x'94 x'95 x'96 ->
+              let x'99 =
+                match translated_crate_get_item self x'96 with
                 | None ->
-                    pp_string x'89 "Missing decl: ";
-                    item_id_pretty x'90 x'88 x'89;
-                    pp_string x'89 "\n\n"
-                | Some x'92 ->
-                    item_ref_pretty x'92 x'88 x'89;
-                    pp_string x'89 "\n\n"
+                    pp_string x'95 "Missing decl: ";
+                    item_id_pretty x'96 x'94 x'95;
+                    pp_string x'95 "\n\n"
+                | Some x'98 ->
+                    item_ref_pretty x'98 x'94 x'95;
+                    pp_string x'95 "\n\n"
               in
               ()))
 
@@ -4195,6 +4198,7 @@ and builtin_path_elem_ident : builtin_path_elem -> string =
   | PeVTableMethod -> "vtable_method"
   | PeVTableDropShim -> "vtable_drop_shim"
   | PeIntrinsicFallback -> "fallback"
+  | PeStart -> "start"
 
 and place_ty : place -> ty = fun self -> (self : place).ty
 

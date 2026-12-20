@@ -139,6 +139,7 @@ deriving instance BEq for OffsetGuarantee
 deriving instance BEq for OffsetExpr
 deriving instance BEq for IntegerRange
 deriving instance BEq for Discriminator
+deriving instance BEq for EntryPoint
 deriving instance BEq for Env
 deriving instance BEq for Field
 deriving instance BEq for FileName

@@ -199,6 +199,8 @@ def BuiltinPathElem_ident (self : BuiltinPathElem) : PrintM String := do
       pure "vtable_drop_shim"
   | BuiltinPathElem.IntrinsicFallback =>
       pure "fallback"
+  | BuiltinPathElem.Start =>
+      pure "start"
 
 def bool_then_some {T0 : Type} (self : Bool) (t : T0) : PrintM (Option T0) := do
   if self then
@@ -5112,7 +5114,10 @@ def TranslatedCrate_pretty (self : TranslatedCrate) (c : FmtCtx) (out : Output) 
   match (TranslatedCrate.entry_point self) with
   | (Option.some x'1) =>
       Print.prettyStr "// Entry point: " c out
-      Print.FunDeclRef_pretty x'1 c out
+      Print.FunDeclRef_pretty (EntryPoint.main x'1) c out
+      Print.prettyStr "\n" c out
+      Print.prettyStr "// Start function: " c out
+      Print.FunDeclRef_pretty (EntryPoint.start x'1) c out
       Print.prettyStr "\n\n" c out
   | _ =>
       pure ()

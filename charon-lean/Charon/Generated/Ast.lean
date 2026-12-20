@@ -2806,6 +2806,8 @@ inductive BuiltinPathElem where
   | VTableDropShim
   /-- The fallback body of an intrinsic. -/
   | IntrinsicFallback
+  /-- The function that starts the program by calling the `start` lang item. -/
+  | Start
   deriving Inhabited
 
 mutual
@@ -3141,6 +3143,21 @@ inductive Discriminator where
 end
 
 deriving instance Inhabited for Discriminator
+
+/-- How a binary crate starts. -/
+structure EntryPoint where
+  /-- The user's `main` function. -/
+  main : FunDeclRef
+  /--
+  The function that actually starts the program. This is a C-style
+  `(argc: isize, argv: *const *const u8) -> isize` function, which will then call the `start`
+  lang item (e.g. `std::rt::lang_start` in `std`), which ultimately calls `main`. This is
+  relevant for tools that want all the initialisation code to be run.
+
+  This is only translated with `--start-from-entry-point=lang_start`.
+  -/
+  start : FunDeclRef
+  deriving Inhabited
 
 inductive Env where
   | Gnu
@@ -4729,8 +4746,8 @@ structure TranslatedCrate where
   trait_decls : Array (Except NotTranslated TraitDecl)
   /-- The trait implementations. -/
   trait_impls : Array (Except NotTranslated TraitImpl)
-  /-- For binary crates only, the function that runs when the program starts. -/
-  entry_point : Option FunDeclRef
+  /-- For binary crates only, how the program starts. -/
+  entry_point : Option EntryPoint
   /--
   The statics that the target runs as constructors at program startup (e.g. those placed in
   `.init_array` on ELF). Only computed with `--start-from-global-ctors`.

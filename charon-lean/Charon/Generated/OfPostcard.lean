@@ -1141,6 +1141,7 @@ def BuiltinPathElem.ofPostcard : M BuiltinPathElem :=
     | 10 => do return BuiltinPathElem.VTableMethod
     | 11 => do return BuiltinPathElem.VTableDropShim
     | 12 => do return BuiltinPathElem.IntrinsicFallback
+    | 13 => do return BuiltinPathElem.Start
     | n => Postcard.fail s!"unknown variant {n} of `BuiltinPathElem`"
 
 mutual
@@ -1335,6 +1336,9 @@ partial def Discriminator.ofPostcard : M Discriminator :=
     | n => Postcard.fail s!"unknown variant {n} of `Discriminator`"
 
 end
+
+def EntryPoint.ofPostcard : M EntryPoint :=
+  do let x0 ← FunDeclRef.ofPostcard; let x1 ← FunDeclRef.ofPostcard; return EntryPoint.mk x0 x1
 
 def Env.ofPostcard : M Env :=
   do
@@ -1924,6 +1928,6 @@ def TypeDecl.ofPostcard : M TypeDecl :=
   do let x0 ← TypeDeclId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← GenericParams.ofPostcard; let x3 ← TypeSource.ofPostcard; let x4 ← TypeDeclKind.ofPostcard; let x5 ← TargetMap.ofPostcard Layout.ofPostcard; let x6 ← Postcard.array (Postcard.pair GenericArgs.ofPostcard (TargetMap.ofPostcard Layout.ofPostcard)); let x7 ← PtrMetadata.ofPostcard; let x8 ← Postcard.option ImplementsMarkerTraits.ofPostcard; return TypeDecl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8
 
 def TranslatedCrate.ofPostcard : M TranslatedCrate :=
-  do let x0 ← Postcard.string; let x1 ← Postcard.option Preset.ofPostcard; let x2 ← TargetMap.ofPostcard TargetInfo.ofPostcard; let x3 ← RuntimeChecks.ofPostcard; let x4 ← Postcard.array File.ofPostcard; let x5 ← Postcard.indexMap AssocItemNames.ofPostcard; let x6 ← Postcard.array (Postcard.pair ItemId.ofPostcard Name.ofPostcard); let x7 ← Postcard.array (Postcard.result TypeDecl.ofPostcard NotTranslated.ofPostcard); let x8 ← Postcard.array (Postcard.result FunDecl.ofPostcard NotTranslated.ofPostcard); let x9 ← Postcard.array (Postcard.result GlobalDecl.ofPostcard NotTranslated.ofPostcard); let x10 ← Postcard.array (Postcard.result TraitDecl.ofPostcard NotTranslated.ofPostcard); let x11 ← Postcard.array (Postcard.result TraitImpl.ofPostcard NotTranslated.ofPostcard); let x12 ← Postcard.option FunDeclRef.ofPostcard; let x13 ← TargetMap.ofPostcard (Postcard.array GlobalDeclId.ofPostcard); let x14 ← Postcard.option (Postcard.array DeclarationGroup.ofPostcard); return TranslatedCrate.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14
+  do let x0 ← Postcard.string; let x1 ← Postcard.option Preset.ofPostcard; let x2 ← TargetMap.ofPostcard TargetInfo.ofPostcard; let x3 ← RuntimeChecks.ofPostcard; let x4 ← Postcard.array File.ofPostcard; let x5 ← Postcard.indexMap AssocItemNames.ofPostcard; let x6 ← Postcard.array (Postcard.pair ItemId.ofPostcard Name.ofPostcard); let x7 ← Postcard.array (Postcard.result TypeDecl.ofPostcard NotTranslated.ofPostcard); let x8 ← Postcard.array (Postcard.result FunDecl.ofPostcard NotTranslated.ofPostcard); let x9 ← Postcard.array (Postcard.result GlobalDecl.ofPostcard NotTranslated.ofPostcard); let x10 ← Postcard.array (Postcard.result TraitDecl.ofPostcard NotTranslated.ofPostcard); let x11 ← Postcard.array (Postcard.result TraitImpl.ofPostcard NotTranslated.ofPostcard); let x12 ← Postcard.option EntryPoint.ofPostcard; let x13 ← TargetMap.ofPostcard (Postcard.array GlobalDeclId.ofPostcard); let x14 ← Postcard.option (Postcard.array DeclarationGroup.ofPostcard); return TranslatedCrate.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14
 
 end Charon

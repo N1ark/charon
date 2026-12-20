@@ -1077,6 +1077,9 @@ and builtin_path_elem =
   | PeVTableMethod  (** The version of a method that is stored in a vtable. *)
   | PeVTableDropShim  (** The [drop_in_place] shim stored in a vtable. *)
   | PeIntrinsicFallback  (** The fallback body of an intrinsic. *)
+  | PeStart
+      (** The function that starts the program by calling the [start] lang item.
+      *)
 
 (** A set of bytes inside a layout. A list of chunks denotes the union of their
     bytes; chunks may overlap, e.g. in the different fields of a union. *)

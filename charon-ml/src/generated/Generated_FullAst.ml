@@ -218,6 +218,19 @@ and declaration_group =
   | MixedGroup of item_id g_declaration_group
       (** Anything that doesn't fit into these categories. *)
 
+(** How a binary crate starts. *)
+and entry_point = {
+  main : fun_decl_ref;  (** The user's [main] function. *)
+  start : fun_decl_ref;
+      (** The function that actually starts the program. This is a C-style
+          [(argc: isize, argv: *const *const u8) -> isize] function, which will
+          then call the [start] lang item (e.g. [std::rt::lang_start] in [std]),
+          which ultimately calls [main]. This is relevant for tools that want
+          all the initialisation code to be run.
+
+          This is only translated with [--start-from-entry-point=lang_start]. *)
+}
+
 and rustc_env =
   | RustcEnvGnu
   | RustcEnvMacAbi
@@ -488,9 +501,8 @@ and translated_crate = {
       (** The trait declarations. *)
   trait_impls : (trait_impl, not_translated) result list;
       (** The trait implementations. *)
-  entry_point : fun_decl_ref option;
-      (** For binary crates only, the function that runs when the program
-          starts. *)
+  entry_point : entry_point option;
+      (** For binary crates only, how the program starts. *)
   global_ctors : global_decl_id list target_map;
       (** The statics that the target runs as constructors at program startup
           (e.g. those placed in [.init_array] on ELF). Only computed with

@@ -139,6 +139,7 @@ deriving instance Repr for OffsetGuarantee
 deriving instance Repr for OffsetExpr
 deriving instance Repr for IntegerRange
 deriving instance Repr for Discriminator
+deriving instance Repr for EntryPoint
 deriving instance Repr for Env
 deriving instance Repr for Field
 deriving instance Repr for FileName

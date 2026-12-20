@@ -196,7 +196,15 @@ class ['self] map_crate =
       let trait_impls =
         TraitImpls.map (self#visit_trait_impl env) trait_impls
       in
-      let entry_point = Option.map (self#visit_fun_decl_ref env) entry_point in
+      let entry_point =
+        Option.map
+          (fun { main; start } ->
+            {
+              main = self#visit_fun_decl_ref env main;
+              start = self#visit_fun_decl_ref env start;
+            })
+          entry_point
+      in
       let global_ctors =
         List.map
           (fun (target, ctors) ->
@@ -342,7 +350,11 @@ class ['self] iter_crate =
       TraitImplId.Map.iter
         (fun _ -> Result.iter (self#visit_trait_impl env))
         trait_impls;
-      Option.iter (self#visit_fun_decl_ref env) entry_point;
+      Option.iter
+        (fun { main; start } ->
+          self#visit_fun_decl_ref env main;
+          self#visit_fun_decl_ref env start)
+        entry_point;
       List.iter
         (fun (_, ctors) -> List.iter (self#visit_global_decl_id env) ctors)
         global_ctors

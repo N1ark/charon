@@ -143,6 +143,7 @@ use derive_generic_visitor::*;
         Disambiguator,
         Discriminator,
         DynPredicate,
+        EntryPoint,
         Field,
         FieldId,
         File,

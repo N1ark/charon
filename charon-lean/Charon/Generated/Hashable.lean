@@ -139,6 +139,7 @@ deriving instance Hashable for OffsetGuarantee
 deriving instance Hashable for OffsetExpr
 deriving instance Hashable for IntegerRange
 deriving instance Hashable for Discriminator
+deriving instance Hashable for EntryPoint
 deriving instance Hashable for Env
 deriving instance Hashable for Field
 deriving instance Hashable for FileName

@@ -1,6 +1,7 @@
 # Final LLBC before serialization:
 
 // Entry point: main
+// Start function: {start}
 
 // Global ctors for x86_64-unknown-linux-gnu: DEP_CTOR
 
