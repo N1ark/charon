@@ -738,6 +738,10 @@ impl<'a> ComputeItemModifications<'a> {
             struct CollectDependencies {
                 graph: DiGraphMap<TraitDeclId, (), rustc_hash::FxBuildHasher>,
                 source: Option<TraitDeclId>,
+                /// The hash-consed values we already visited with a given `source`. They're
+                /// heavily shared, so visiting each occurrence would be exponential on nested
+                /// types.
+                visited: HashConsMemo<Option<TraitDeclId>>,
             }
             impl VisitAst for CollectDependencies {
                 fn visit_trait_decl(&mut self, tdecl: &TraitDecl) -> ControlFlow<Self::Break> {
@@ -767,6 +771,17 @@ impl<'a> ComputeItemModifications<'a> {
                 }
                 fn visit_global_decl(&mut self, decl: &GlobalDecl) -> ControlFlow<Self::Break> {
                     self.visit(&decl.generics)
+                }
+
+                fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+                    &mut self,
+                    x: &HashConsed<WithCachedTypeInfo<T>>,
+                ) -> ControlFlow<Self::Break> {
+                    if self.visited.get(x.clone(), self.source).is_none() {
+                        self.visit_inner(x)?;
+                        self.visited.insert(x.clone(), self.source, x.clone());
+                    }
+                    Continue(())
                 }
 
                 fn enter_trait_decl_ref(&mut self, tref: &TraitDeclRef) {
@@ -824,6 +839,7 @@ impl<'a> ComputeItemModifications<'a> {
             let mut visitor = CollectDependencies {
                 graph: DiGraphMap::default(),
                 source: None,
+                visited: Default::default(),
             };
             ctx.translated.drive(&mut visitor);
             visitor.graph
