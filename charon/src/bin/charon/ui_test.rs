@@ -25,6 +25,8 @@ struct MagicComments {
     expected: ExpectedResult,
     ignore_warnings: bool,
     ignore: bool,
+    /// Whether to skip writing the llbc files.
+    no_serialize: bool,
     /// The options with which to run charon.
     charon_opts: Vec<String>,
     /// The options to pass to rustc.
@@ -51,6 +53,8 @@ static HELP_STRING: &str = unindent!(
     - `//@ rustc-args=<rustc cli options>`
     - `//@ no-check-output`: don't store the output in a file; useful if the output is unstable or
          differs between debug and release mode.
+    - `//@ no-serialize`: don't write the llbc files; useful for tests with huge outputs, since
+         tests serialize without deduplication.
     - `//@ no-default-options`: don't set default options like --hide-allocator
     - `//@ aux-crate=<file path>`: compile this file as a crate dependency.
 
@@ -132,7 +136,9 @@ pub fn run(args: UiTestArgs) -> Result<ExitStatus> {
             "--no-serialize",
             "--start-from-entry-point",
         ]);
-    } else if !matches!(magic_comments.expected, ExpectedResult::Success) {
+    } else if magic_comments.no_serialize
+        || !matches!(magic_comments.expected, ExpectedResult::Success)
+    {
         cmd.arg("--no-serialize");
     } else {
         cmd.arg("--dest-file");
@@ -205,6 +211,7 @@ fn parse_magic_comments(input_path: &Path, revision: Option<&str>) -> Result<Mag
         expected: ExpectedResult::Success,
         ignore_warnings: false,
         ignore: false,
+        no_serialize: false,
         charon_opts: Vec::new(),
         rustc_opts: Vec::new(),
         default_options: true,
@@ -254,6 +261,8 @@ fn parse_magic_comments(input_path: &Path, revision: Option<&str>) -> Result<Mag
             comments.default_options = false;
         } else if line == "no-check-output" {
             // Output comparison is managed by `tests/ui.rs`.
+        } else if line == "no-serialize" {
+            comments.no_serialize = true;
         } else if let Some(charon_opts) = line.strip_prefix("charon-args=") {
             comments
                 .charon_opts
