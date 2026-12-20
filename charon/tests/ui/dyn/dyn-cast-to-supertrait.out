@@ -358,7 +358,7 @@ fn main()
     storage_live(_9)
     storage_live(_10)
     _10 = &(*dyn_cat) with_metadata(read dyn_cat.metadata)
-    _9 = takes_pettable<'136, (dyn Cat + '110)>[{built_in impl MetaSized for (dyn Cat + '114)}, {impl Pettable for (dyn Cat + 'dyn0)}<'116>](move _10)
+    _9 = takes_pettable<'124, (dyn Cat + '104)>[{built_in impl MetaSized for (dyn Cat + '108)}, {impl Pettable for (dyn Cat + 'dyn0)}<'110>](move _10)
     ↳⚡ unwind_continue
     storage_dead(_10)
     storage_dead(_9)

@@ -159,7 +159,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &x
-    _0 = TraitClause0::method<'14>(move _2)
+    _0 = TraitClause0::method<'12>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

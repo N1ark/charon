@@ -363,6 +363,19 @@ pub trait AstVisitable: Any {
             visit_id!(visit_trait_decl_id -> TraitDeclId);
             visit_id!(visit_trait_impl_id -> TraitImplId);
 
+            fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+                &mut self,
+                l: &HashConsed<WithCachedTypeInfo<T>>,
+                r: &HashConsed<WithCachedTypeInfo<T>>,
+            ) -> ControlFlow<Self::Break> {
+                // Hash-consed values are heavily shared; comparing them as trees is exponential on
+                // nested types.
+                if l == r {
+                    return Continue(());
+                }
+                self.visit_inner(l, r)
+            }
+
             fn visit_impl_elem(&mut self, l: &ImplElem, r: &ImplElem) -> ControlFlow<Self::Break> {
                 // We need to override this case, as otherwise we get cycles:
                 // ImplId -> Name -> ImplElem -> ImplId...
@@ -1436,10 +1449,10 @@ impl<K> Default for HashConsMemo<K> {
 }
 
 impl<K: Hash + Eq + Mappable> HashConsMemo<K> {
-    fn get<T: HashConsable>(&mut self, x: HashConsed<T>, key: K) -> Option<HashConsed<T>> {
+    pub fn get<T: HashConsable>(&mut self, x: HashConsed<T>, key: K) -> Option<HashConsed<T>> {
         self.map.or_default::<T>().get(&(x, key)).cloned()
     }
-    fn insert<T: HashConsable>(&mut self, x: HashConsed<T>, key: K, new: HashConsed<T>) {
+    pub fn insert<T: HashConsable>(&mut self, x: HashConsed<T>, key: K, new: HashConsed<T>) {
         self.map.or_default::<T>().insert((x, key), new);
     }
 }

@@ -68,11 +68,11 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = move x
-    _2 = TraitClause1::Type<'35>::ImpliedClause1<'36>::foo(move _3)
-    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::Type<'61>}::drop_glue<'66>] _3
+    _2 = TraitClause1::Type<'27>::ImpliedClause1<'28>::foo(move _3)
+    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::Type<'43>}::drop_glue<'46>] _3
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[{built_in impl Destruct for TraitClause1::Type<'81>}::drop_glue<'86>] x
+        conditional_drop[{built_in impl Destruct for TraitClause1::Type<'55>}::drop_glue<'58>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
@@ -80,7 +80,7 @@ where
     _0 = &(*_2)
     storage_dead(_3)
     storage_dead(_2)
-    conditional_drop[{built_in impl Destruct for TraitClause1::Type<'72>}::drop_glue<'77>] x
+    conditional_drop[{built_in impl Destruct for TraitClause1::Type<'50>}::drop_glue<'53>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

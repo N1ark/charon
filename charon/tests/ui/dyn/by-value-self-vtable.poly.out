@@ -293,8 +293,8 @@ impl Consume for *mut u32 {
 // Full name: test_crate::mk
 fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consume + 'static)}, {built_in impl Sized for Global}]
 {
-    let mut _0: Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '16)}, {built_in impl Sized for Global}]; // return
-    let mut _1: Box<(dyn Consume + '18)>[{built_in impl MetaSized for (dyn Consume + '22)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _0: Box<(dyn Consume + '8)>[{built_in impl MetaSized for (dyn Consume + '12)}, {built_in impl Sized for Global}]; // return
+    let mut _1: Box<(dyn Consume + '14)>[{built_in impl MetaSized for (dyn Consume + '18)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _2: Box<S>[{built_in impl MetaSized for S}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: S; // anonymous local
 
@@ -305,13 +305,13 @@ fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consum
     _3 = S { _0: const 42u32 }
     _2 = new<S>[{built_in impl Sized for S}](move _3)
     ↳⚡ unwind_continue
-    _1 = unsize_cast<Box<(dyn Consume + '24)>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}], &impl_Consume_for_S::{vtable}>(move _2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'31, S, Global>[{built_in impl MetaSized for S}, {built_in impl Sized for Global}]] _2
+    _1 = unsize_cast<Box<(dyn Consume + '20)>[{built_in impl MetaSized for (dyn Consume + '24)}, {built_in impl Sized for Global}], &impl_Consume_for_S::{vtable}>(move _2)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'27, S, Global>[{built_in impl MetaSized for S}, {built_in impl Sized for Global}]] _2
     ↳⚡ unwind_continue
     storage_dead(_3)
     storage_dead(_2)
-    _0 = unsize_cast<Box<(dyn Consume + '32)>[{built_in impl MetaSized for (dyn Consume + '36)}, {built_in impl Sized for Global}],  at []>(move _1)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'66, (dyn Consume + '56), Global>[{built_in impl MetaSized for (dyn Consume + '56)}, {built_in impl Sized for Global}]] _1
+    _0 = unsize_cast<Box<(dyn Consume + '28)>[{built_in impl MetaSized for (dyn Consume + '32)}, {built_in impl Sized for Global}],  at []>(move _1)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'46, (dyn Consume + '40), Global>[{built_in impl MetaSized for (dyn Consume + '40)}, {built_in impl Sized for Global}]] _1
     ↳⚡ unwind_continue
     storage_dead(_1)
     return
@@ -320,9 +320,9 @@ fn mk() -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consum
 // Full name: test_crate::mk_ptr
 fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized for (dyn Consume + 'static)}, {built_in impl Sized for Global}]
 {
-    let mut _0: Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '16)}, {built_in impl Sized for Global}]; // return
+    let mut _0: Box<(dyn Consume + '8)>[{built_in impl MetaSized for (dyn Consume + '12)}, {built_in impl Sized for Global}]; // return
     let x: *mut u32; // arg #1
-    let mut _2: Box<(dyn Consume + '18)>[{built_in impl MetaSized for (dyn Consume + '22)}, {built_in impl Sized for Global}]; // anonymous local
+    let mut _2: Box<(dyn Consume + '14)>[{built_in impl MetaSized for (dyn Consume + '18)}, {built_in impl Sized for Global}]; // anonymous local
     let mut _3: Box<*mut u32>[{built_in impl MetaSized for *mut u32}, {built_in impl Sized for Global}]; // anonymous local
     let mut _4: *mut u32; // anonymous local
 
@@ -334,14 +334,14 @@ fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized 
     _3 = new<*mut u32>[{built_in impl Sized for *mut u32}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
-    _2 = unsize_cast<Box<(dyn Consume + '24)>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}], &{impl Consume for *mut u32}::{vtable}>(move _3)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'31, *mut u32, Global>[{built_in impl MetaSized for *mut u32}, {built_in impl Sized for Global}]] _3
+    _2 = unsize_cast<Box<(dyn Consume + '20)>[{built_in impl MetaSized for (dyn Consume + '24)}, {built_in impl Sized for Global}], &{impl Consume for *mut u32}::{vtable}>(move _3)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'27, *mut u32, Global>[{built_in impl MetaSized for *mut u32}, {built_in impl Sized for Global}]] _3
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
     storage_dead(_3)
-    _0 = unsize_cast<Box<(dyn Consume + '32)>[{built_in impl MetaSized for (dyn Consume + '36)}, {built_in impl Sized for Global}],  at []>(move _2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'66, (dyn Consume + '56), Global>[{built_in impl MetaSized for (dyn Consume + '56)}, {built_in impl Sized for Global}]] _2
+    _0 = unsize_cast<Box<(dyn Consume + '28)>[{built_in impl MetaSized for (dyn Consume + '32)}, {built_in impl Sized for Global}],  at []>(move _2)
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'46, (dyn Consume + '40), Global>[{built_in impl MetaSized for (dyn Consume + '40)}, {built_in impl Sized for Global}]] _2
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -353,15 +353,15 @@ fn mk_ptr(x: *mut u32) -> Box<(dyn Consume + 'static)>[{built_in impl MetaSized 
 fn main()
 {
     let mut _0: (); // return
-    let x: Box<(dyn Consume + '12)>[{built_in impl MetaSized for (dyn Consume + '16)}, {built_in impl Sized for Global}]; // local
+    let x: Box<(dyn Consume + '8)>[{built_in impl MetaSized for (dyn Consume + '12)}, {built_in impl Sized for Global}]; // local
     let _v_2: u32; // local
-    let mut _3: &'21 (dyn Consume + '22); // anonymous local
+    let mut _3: &'17 (dyn Consume + '18); // anonymous local
     let mut n: u32; // local
-    let p: Box<(dyn Consume + '24)>[{built_in impl MetaSized for (dyn Consume + '28)}, {built_in impl Sized for Global}]; // local
+    let p: Box<(dyn Consume + '20)>[{built_in impl MetaSized for (dyn Consume + '24)}, {built_in impl Sized for Global}]; // local
     let mut _6: *mut u32; // anonymous local
-    let mut _7: &'31 mut u32; // anonymous local
+    let mut _7: &'27 mut u32; // anonymous local
     let _v_8: u32; // local
-    let mut _9: &'32 (dyn Consume + '33); // anonymous local
+    let mut _9: &'28 (dyn Consume + '29); // anonymous local
 
     storage_live(_0)
     storage_live(x)
@@ -371,8 +371,8 @@ fn main()
     storage_live(_v_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _v_2 = {impl Consume for (dyn Consume + 'dyn0)}::read<'39, '43>(move _3)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'72, (dyn Consume + '62), Global>[{built_in impl MetaSized for (dyn Consume + '62)}, {built_in impl Sized for Global}]] x
+    _v_2 = {impl Consume for (dyn Consume + 'dyn0)}::read<'35, '39>(move _3)
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'52, (dyn Consume + '46), Global>[{built_in impl MetaSized for (dyn Consume + '46)}, {built_in impl Sized for Global}]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_3)
@@ -386,7 +386,7 @@ fn main()
     _7 = &mut n
     _6 = &raw mut (*_7)
     p = mk_ptr(move _6)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'72, (dyn Consume + '62), Global>[{built_in impl MetaSized for (dyn Consume + '62)}, {built_in impl Sized for Global}]] x
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'52, (dyn Consume + '46), Global>[{built_in impl MetaSized for (dyn Consume + '46)}, {built_in impl Sized for Global}]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_6)
@@ -395,24 +395,24 @@ fn main()
     storage_live(_v_8)
     storage_live(_9)
     _9 = &(*p) with_metadata(read p.metadata)
-    _v_8 = {impl Consume for (dyn Consume + 'dyn0)}::read<'75, '79>(move _9)
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'108, (dyn Consume + '98), Global>[{built_in impl MetaSized for (dyn Consume + '98)}, {built_in impl Sized for Global}]] p
+    _v_8 = {impl Consume for (dyn Consume + 'dyn0)}::read<'55, '59>(move _9)
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'72, (dyn Consume + '66), Global>[{built_in impl MetaSized for (dyn Consume + '66)}, {built_in impl Sized for Global}]] p
         ↳⚡ unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_Box::drop_glue<'72, (dyn Consume + '62), Global>[{built_in impl MetaSized for (dyn Consume + '62)}, {built_in impl Sized for Global}]] x
+        conditional_drop[impl_Destruct_for_Box::drop_glue<'52, (dyn Consume + '46), Global>[{built_in impl MetaSized for (dyn Consume + '46)}, {built_in impl Sized for Global}]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(_9)
     fake_read(_v_8)
     _0 = ()
     storage_dead(_v_8)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'137, (dyn Consume + '127), Global>[{built_in impl MetaSized for (dyn Consume + '127)}, {built_in impl Sized for Global}]] p
-    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'72, (dyn Consume + '62), Global>[{built_in impl MetaSized for (dyn Consume + '62)}, {built_in impl Sized for Global}]] x
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'85, (dyn Consume + '79), Global>[{built_in impl MetaSized for (dyn Consume + '79)}, {built_in impl Sized for Global}]] p
+    ↳⚡ conditional_drop[impl_Destruct_for_Box::drop_glue<'52, (dyn Consume + '46), Global>[{built_in impl MetaSized for (dyn Consume + '46)}, {built_in impl Sized for Global}]] x
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(p)
     storage_dead(n)
     storage_dead(_v_2)
-    conditional_drop[impl_Destruct_for_Box::drop_glue<'166, (dyn Consume + '156), Global>[{built_in impl MetaSized for (dyn Consume + '156)}, {built_in impl Sized for Global}]] x
+    conditional_drop[impl_Destruct_for_Box::drop_glue<'98, (dyn Consume + '92), Global>[{built_in impl MetaSized for (dyn Consume + '92)}, {built_in impl Sized for Global}]] x
     ↳⚡ unwind_continue
     storage_dead(x)
     return

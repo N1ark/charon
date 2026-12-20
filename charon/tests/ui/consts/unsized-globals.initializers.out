@@ -413,12 +413,12 @@ pub static FOO: &'static (dyn Debug + Sync + 'static) = FOO()
 // Full name: test_crate::DYN_TAIL
 pub fn DYN_TAIL() -> &'static Wrap<(dyn Trait + 'static)>[{built_in impl MetaSized for (dyn Trait + 'static)}]
 {
-    let mut _0: &'19 Wrap<(dyn Trait + '20)>[{built_in impl MetaSized for (dyn Trait + '24)}]; // return
-    let mut _1: &'27 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let _2: &'28 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let mut _3: &'29 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let mut _4: &'30 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
-    let mut _5: &'39 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _0: &'15 Wrap<(dyn Trait + '16)>[{built_in impl MetaSized for (dyn Trait + '20)}]; // return
+    let mut _1: &'23 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let _2: &'24 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _3: &'25 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _4: &'26 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
+    let mut _5: &'35 Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
     let mut _6: Wrap<u8>[{built_in impl MetaSized for u8}]; // anonymous local
 
     storage_live(_4)
@@ -434,7 +434,7 @@ pub fn DYN_TAIL() -> &'static Wrap<(dyn Trait + 'static)>[{built_in impl MetaSiz
     _3 = move _4
     _2 = &(*_3)
     _1 = &(*_2)
-    _0 = unsize_cast<&'31 Wrap<(dyn Trait + '32)>[{built_in impl MetaSized for (dyn Trait + '36)}], &impl_Trait_for_u8::{vtable}>(move _1)
+    _0 = unsize_cast<&'27 Wrap<(dyn Trait + '28)>[{built_in impl MetaSized for (dyn Trait + '32)}], &impl_Trait_for_u8::{vtable}>(move _1)
     storage_dead(_2)
     storage_dead(_1)
     return

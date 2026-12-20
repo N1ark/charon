@@ -6,6 +6,7 @@ use std::mem;
 use crate::ast::*;
 use crate::transform::{TransformCtx, ctx::TransformPass};
 use crate::utils::CycleDetector;
+use crate::utils::type_map::{Mappable, Mapper, TypeMap};
 
 #[derive(Default)]
 struct OutlivesAtBinder {
@@ -31,6 +32,18 @@ impl OutlivesAtBinder {
     }
 }
 
+/// The visits of hash-consed values done by an `OutlivesGatherer`, keyed by the state that the
+/// visit depends on: the `shorter_region` of each binder level, and whether `can_skip` may apply.
+/// We store the rewritten value along with the predicates the visit added to each enclosing
+/// binder level, so that we can replay them.
+struct OutlivesMemo;
+impl Mapper for OutlivesMemo {
+    type Value<T: Mappable> = rustc_hash::FxHashMap<
+        (HashConsed<T>, Vec<Option<Region>>, bool),
+        (HashConsed<T>, Vec<SeqHashSet<PolyOutlivesPred>>),
+    >;
+}
+
 /// Explore a type and accumulate the outlives predicates it implies.
 #[derive(Visitor)]
 struct OutlivesGatherer<'a> {
@@ -42,6 +55,9 @@ struct OutlivesGatherer<'a> {
     discard_outermost: bool,
     /// How many of the binders we're under bind variables or have predicates.
     non_empty_binders: usize,
+    /// Hash-consed values are heavily shared, so visiting each occurrence would be exponential on
+    /// nested types.
+    memo: TypeMap<OutlivesMemo>,
 }
 
 impl<'a> OutlivesGatherer<'a> {
@@ -57,6 +73,7 @@ impl<'a> OutlivesGatherer<'a> {
             binders: BindingStack::new(OutlivesAtBinder::default()),
             discard_outermost: false,
             non_empty_binders: 0,
+            memo: Default::default(),
         }
     }
 
@@ -148,7 +165,42 @@ impl VisitAstMut for OutlivesGatherer<'_> {
         if self.can_skip(value.type_info()) {
             return Continue(());
         }
-        self.visit_inner(value)
+        let key = (
+            value.clone(),
+            self.binders
+                .iter()
+                .map(|binder| binder.shorter_region.clone())
+                .collect_vec(),
+            self.non_empty_binders == 0,
+        );
+        if let Some((new, added)) = self.memo.or_default::<WithCachedTypeInfo<T>>().get(&key) {
+            *value = new.clone();
+            for (binder, added) in self.binders.iter_mut().zip(added) {
+                binder.outlives.extend(added.iter().cloned());
+            }
+            return Continue(());
+        }
+        // Collect the predicates this visit adds to the enclosing binders separately, so we can
+        // record them.
+        let outer = self
+            .binders
+            .iter_mut()
+            .map(|binder| mem::take(&mut binder.outlives))
+            .collect_vec();
+        let Continue(()) = self.visit_inner(value);
+        let added = self
+            .binders
+            .iter_mut()
+            .zip(outer)
+            .map(|(binder, outer)| mem::replace(&mut binder.outlives, outer))
+            .collect_vec();
+        for (binder, added) in self.binders.iter_mut().zip(&added) {
+            binder.outlives.extend(added.iter().cloned());
+        }
+        self.memo
+            .or_default::<WithCachedTypeInfo<T>>()
+            .insert(key, (value.clone(), added));
+        Continue(())
     }
 
     fn visit_ty(&mut self, ty: &mut Ty) -> ControlFlow<Self::Break> {

@@ -76,22 +76,22 @@ where
     storage_live(_2)
     storage_live(_3)
     _3 = &x
-    _2 = TraitClause1::LifetimeGat<'11>::ImpliedClause1::clone<'18>(move _3)
-    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'23>] x
+    _2 = TraitClause1::LifetimeGat<'10>::ImpliedClause1::clone<'16>(move _3)
+    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'17>}::drop_glue<'19>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_3)
-    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'25>}::drop_glue<'28>] _2
-    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'23>] x
+    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'20>}::drop_glue<'22>] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'17>}::drop_glue<'19>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
     _0 = ()
-    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'30>}::drop_glue<'33>] x
+    conditional_drop[{built_in impl Destruct for TraitClause1::LifetimeGat<'23>}::drop_glue<'25>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)

@@ -417,6 +417,10 @@ mod type_constraint_set {
     }
 
     impl TypeConstraintSet {
+        pub fn is_empty(&self) -> bool {
+            self.clauses.is_empty()
+        }
+
         pub fn from_constraints(
             constraints: &IndexVec<TraitTypeConstraintId, RegionBinder<TraitTypeConstraint>>,
         ) -> Self {
@@ -733,6 +737,10 @@ impl<'a> ComputeItemModifications<'a> {
             struct CollectDependencies {
                 graph: DiGraphMap<TraitDeclId, (), rustc_hash::FxBuildHasher>,
                 source: Option<TraitDeclId>,
+                /// The hash-consed values we already visited with a given `source`. They're
+                /// heavily shared, so visiting each occurrence would be exponential on nested
+                /// types.
+                visited: HashConsMemo<Option<TraitDeclId>>,
             }
             impl VisitAst for CollectDependencies {
                 fn visit_trait_decl(&mut self, tdecl: &TraitDecl) -> ControlFlow<Self::Break> {
@@ -762,6 +770,17 @@ impl<'a> ComputeItemModifications<'a> {
                 }
                 fn visit_global_decl(&mut self, decl: &GlobalDecl) -> ControlFlow<Self::Break> {
                     self.visit(&decl.generics)
+                }
+
+                fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+                    &mut self,
+                    x: &HashConsed<WithCachedTypeInfo<T>>,
+                ) -> ControlFlow<Self::Break> {
+                    if self.visited.get(x.clone(), self.source).is_none() {
+                        self.visit_inner(x)?;
+                        self.visited.insert(x.clone(), self.source, x.clone());
+                    }
+                    Continue(())
                 }
 
                 fn enter_trait_decl_ref(&mut self, tref: &TraitDeclRef) {
@@ -819,6 +838,7 @@ impl<'a> ComputeItemModifications<'a> {
             let mut visitor = CollectDependencies {
                 graph: DiGraphMap::default(),
                 source: None,
+                visited: Default::default(),
             };
             ctx.translated.drive(&mut visitor);
             visitor.graph
@@ -1067,7 +1087,14 @@ struct UpdateItemBody<'a> {
     item_modifications: &'a HashMap<GenericsSource, ItemModifications>,
     // It's a reversed stack, for when we go under binders.
     type_replacements: BindingStack<TypeConstraintSet>,
+    /// Identifies the contents of `type_replacements` for memoization: `None` for an empty set of
+    /// replacements, and a fresh id otherwise (taken from `next_binder_id`).
+    binder_ids: BindingStack<Option<usize>>,
+    next_binder_id: usize,
     memo: &'a mut HashConsMemo<()>,
+    /// Memo for the non-closed values of the current item, keyed by the state that the rewrite
+    /// depends on: the replacements in scope, and the span used for error reporting.
+    item_memo: HashConsMemo<(Span, BindingStack<Option<usize>>)>,
 }
 
 impl Visitor for UpdateItemBody<'_> {
@@ -1084,9 +1111,15 @@ impl VisitorWithClosedMemo for UpdateItemBody<'_> {
 
 impl UpdateItemBody<'_> {
     fn under_binder<R>(&mut self, repls: TypeConstraintSet, f: impl FnOnce(&mut Self) -> R) -> R {
+        let id = (!repls.is_empty()).then(|| {
+            self.next_binder_id += 1;
+            self.next_binder_id
+        });
+        self.binder_ids.push(id);
         self.type_replacements.push(repls);
         let ret = f(self);
         self.type_replacements.pop();
+        self.binder_ids.pop();
         ret
     }
 
@@ -1529,7 +1562,18 @@ impl VisitAstMut for UpdateItemBody<'_> {
         &mut self,
         x: &mut HashConsed<WithCachedTypeInfo<T>>,
     ) -> ControlFlow<Self::Break> {
-        self.visit_closed_memoized(x)
+        if x.type_info().is_closed() {
+            return self.visit_closed_memoized(x);
+        }
+        let key = (self.span, self.binder_ids.clone());
+        if let Some(new) = self.item_memo.get(x.clone(), key.clone()) {
+            *x = new;
+            return Continue(());
+        }
+        let old = x.clone();
+        self.visit_inner(x)?;
+        self.item_memo.insert(old, key, x.clone());
+        Continue(())
     }
 
     // Normalize associated types.
@@ -1678,7 +1722,10 @@ impl TransformPass for Transform {
                 is_type_alias,
                 item_modifications: &item_modifications,
                 type_replacements: BindingStack::new(type_replacements),
+                binder_ids: BindingStack::new(Some(0)),
+                next_binder_id: 0,
                 memo: &mut memo,
+                item_memo: Default::default(),
             };
             if let Break(_) = item.drive_mut(&mut visitor) {
                 register_error!(ctx, visitor.span, "Stack depth limit exceeded while expanding associated types");

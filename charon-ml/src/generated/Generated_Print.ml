@@ -1400,22 +1400,14 @@ and layout_pretty : layout -> fmt_ctx -> output -> unit =
       then (
         fmt_ctx_newline c out;
         pp_string out "unsafe cells: [";
-        fmt_ctx_join_with c out x'75 ", " (fun x'81 x'82 x'83 ->
-            let offset = fst x'83 in
-            Format.pp_print_int x'82 offset;
-            pp_string x'82 "..";
-            Format.pp_print_int x'82 (offset + snd x'83));
+        fmt_ctx_list byte_chunk_pretty c out ", " x'75;
         pp_string out "],")
   | _ -> ());
   (match self.union_chunks with
-  | Some x'97 ->
+  | Some x'84 ->
       fmt_ctx_newline c out;
       pp_string out "union chunks: [";
-      fmt_ctx_join_with c out x'97 ", " (fun x'102 x'103 x'104 ->
-          let offset1 = fst x'104 in
-          Format.pp_print_int x'103 offset1;
-          pp_string x'103 "..";
-          Format.pp_print_int x'103 (offset1 + snd x'104));
+      fmt_ctx_list byte_chunk_pretty c out ", " x'84;
       pp_string out "],"
   | _ -> ());
   fmt_ctx_newline c out;
@@ -2136,6 +2128,28 @@ and constant_expr_pretty : constant_expr -> fmt_ctx -> output -> unit =
 and pp_constant_expr (env : fmt_ctx) (fmt : Format.formatter)
     (x : constant_expr) : unit =
   constant_expr_pretty x env fmt
+
+and byte_chunk_pretty : byte_chunk -> fmt_ctx -> output -> unit =
+ fun self c out ->
+  match self with
+  | ChunkRange (offset, size) ->
+      Format.pp_print_int out offset;
+      pp_string out "..";
+      Format.pp_print_int out (offset + size)
+  | ChunkRepeat (offset1, stride, count, chunks) ->
+      if offset1 <> 0 then (
+        Format.pp_print_int out offset1;
+        pp_string out " + ");
+      pp_string out "[";
+      fmt_ctx_list byte_chunk_pretty c out ", " chunks;
+      pp_string out "] * ";
+      Format.pp_print_int out count;
+      pp_string out " by ";
+      Format.pp_print_int out stride
+
+and pp_byte_chunk (env : fmt_ctx) (fmt : Format.formatter) (x : byte_chunk) :
+    unit =
+  byte_chunk_pretty x env fmt
 
 and repr_options_pretty : repr_options -> fmt_ctx -> output -> unit =
  fun self c out ->

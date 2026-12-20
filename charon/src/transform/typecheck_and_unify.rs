@@ -50,6 +50,10 @@ struct TypeCheckVisitor<'a> {
     /// Some tests where this matters: default-method-with-item-bound.6.rs,
     /// issue-1403-default-method-with-item-constraint
     accept_type_errors: bool,
+    /// The hash-consed values we already checked, keyed by the state their check depends on:
+    /// `accept_type_errors` and the binders their variables refer to. Hash-consed values are
+    /// heavily shared, so checking each occurrence would be exponential on nested types.
+    checked: HashConsMemo<(bool, Vec<GenericParams>)>,
 }
 
 impl VisitorWithSpan for TypeCheckVisitor<'_> {
@@ -98,6 +102,11 @@ impl TypeCheckVisitor<'_> {
     /// Compare two types for equality. Because we can't use the full power of rustc's type
     /// equality, we err on the side of accepting.
     fn match_tys(&mut self, a: &Ty, b: &Ty) -> Result<(), TypeError> {
+        // Matching a value against itself can't fail or unify anything. This avoids walking
+        // hash-consed values as trees, which is exponential on nested types.
+        if a == b {
+            return Ok(());
+        }
         // `--alias-large-types` replaces some types with type aliases. Unless both types refer to
         // the same declaration, we compare the types that the aliases stand for.
         let (a, b) = match (a.kind(), b.kind()) {
@@ -173,6 +182,10 @@ impl TypeCheckVisitor<'_> {
         a: &PolyTraitDeclRef,
         b: &PolyTraitDeclRef,
     ) -> Result<(), TypeError> {
+        // See `match_tys`.
+        if a == b {
+            return Ok(());
+        }
         self.match_trait_decl_refs(&a.clone().erase(), &b.clone().erase())
     }
 
@@ -253,6 +266,13 @@ impl TypeCheckVisitor<'_> {
         &mut self,
         tref: &PolyTraitRef,
     ) -> Result<(), TypeError> {
+        // Erasing walks the whole proof, so we skip it for the kinds that we don't check.
+        if let TraitRefKind::BuiltinOrAuto { .. }
+        | TraitRefKind::SelfId
+        | TraitRefKind::Unknown(_) = tref.0.skip_binder.kind
+        {
+            return Ok(());
+        }
         self.match_trait_ref_against_itself(&tref.clone().erase())
     }
 
@@ -261,6 +281,10 @@ impl TypeCheckVisitor<'_> {
         a: &PolyTraitRef,
         b: &PolyTraitRef,
     ) -> Result<(), TypeError> {
+        // See `match_tys`.
+        if a == b {
+            return Ok(());
+        }
         self.match_poly_trait_decl_refs(&a.pred(), &b.pred())
     }
 
@@ -538,6 +562,32 @@ impl VisitAst for TypeCheckVisitor<'_> {
         let result = self.visit_inner(binder);
         self.accept_type_errors = old_accept_type_errors;
         result
+    }
+
+    fn visit_with_cached_type_info<T: AstVisitable + HashConsable>(
+        &mut self,
+        x: &HashConsed<WithCachedTypeInfo<T>>,
+    ) -> ControlFlow<Self::Break> {
+        let info = x.type_info();
+        if info.flags.contains(TypeFlags::MENTIONS_FREE_VAR) {
+            return self.visit_inner(x);
+        }
+        let binders = match info.max_de_bruijn_id() {
+            Some(max) => self
+                .binder_stack
+                .iter()
+                .take(max.index() + 1)
+                .cloned()
+                .collect(),
+            None => vec![],
+        };
+        let key = (self.accept_type_errors, binders);
+        if self.checked.get(x.clone(), key.clone()).is_some() {
+            return Continue(());
+        }
+        self.visit_inner(x)?;
+        self.checked.insert(x.clone(), key, x.clone());
+        Continue(())
     }
 
     // Check that generics are correctly bound.
@@ -846,6 +896,7 @@ impl TransformPass for Check {
                 body_lt_unifier,
                 did_unify_lifetimes: false,
                 accept_type_errors,
+                checked: Default::default(),
             };
             // Typecheck the item, and accumulate needed lifetime unifications.
             let _ = item.as_ref().drive(&mut visitor);

@@ -2531,6 +2531,32 @@ and builtin_path_elem_of_json (ctx : of_json_ctx) (js : json) :
     | `String "IntrinsicFallback" -> Ok PeIntrinsicFallback
     | _ -> Error "")
 
+and byte_chunk_of_json (ctx : of_json_ctx) (js : json) :
+    (byte_chunk, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc [ ("Range", `Assoc [ ("offset", offset); ("size", size) ]) ] ->
+        let* offset = int_of_json ctx offset in
+        let* size = int_of_json ctx size in
+        Ok (ChunkRange (offset, size))
+    | `Assoc
+        [
+          ( "Repeat",
+            `Assoc
+              [
+                ("offset", offset);
+                ("stride", stride);
+                ("count", count);
+                ("chunks", chunks);
+              ] );
+        ] ->
+        let* offset = int_of_json ctx offset in
+        let* stride = int_of_json ctx stride in
+        let* count = int_of_json ctx count in
+        let* chunks = list_of_json byte_chunk_of_json ctx chunks in
+        Ok (ChunkRepeat (offset, stride, count, chunks))
+    | _ -> Error "")
+
 and rustc_canon_abi_of_json (ctx : of_json_ctx) (js : json) :
     (rustc_canon_abi, string) result =
   combine_error_msgs js __FUNCTION__
@@ -3591,14 +3617,10 @@ and layout_of_json (ctx : of_json_ctx) (js : json) : (layout, string) result =
             ctx variant_layouts
         in
         let* union_chunks =
-          option_of_json
-            (list_of_json (pair_of_json int_of_json int_of_json))
-            ctx union_chunks
+          option_of_json (list_of_json byte_chunk_of_json) ctx union_chunks
         in
         let* unsafe_cells =
-          option_of_json
-            (list_of_json (pair_of_json int_of_json int_of_json))
-            ctx unsafe_cells
+          option_of_json (list_of_json byte_chunk_of_json) ctx unsafe_cells
         in
         let* repr = repr_options_of_json ctx repr in
         Ok

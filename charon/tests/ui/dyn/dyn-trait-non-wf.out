@@ -24,12 +24,6 @@ error: Error during trait resolution: Could not find a clause for `Binder { valu
 11 | pub fn use_trait<P>(_: &dyn Trait<P>) {}
    |                     ^
 
-error: Error during trait resolution: Could not find a clause for `Binder { value: <P as WithAssoc>, bound_vars: [] }` in the current context: `Unimplemented`
-  --> tests/ui/dyn/dyn-trait-non-wf.rs:11:21
-   |
-11 | pub fn use_trait<P>(_: &dyn Trait<P>) {}
-   |                     ^
-
 error: Error during trait resolution: Could not find a clause for `Binder { value: <<P as WithAssoc>::Assoc as std::marker::Sized>, bound_vars: [] }` in the current context: `Unimplemented`
   --> tests/ui/dyn/dyn-trait-non-wf.rs:11:21
    |

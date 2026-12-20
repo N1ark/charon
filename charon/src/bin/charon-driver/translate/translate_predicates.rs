@@ -125,7 +125,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         span: Span,
         bound_trait_ref: &front::Binder<front::TraitRef<'tcx>>,
     ) -> Result<PolyTraitDeclRef, Error> {
-        self.translate_region_binder(span, bound_trait_ref, move |ctx, trait_ref| {
+        self.translate_trait_ref_binder(span, bound_trait_ref, move |ctx, trait_ref| {
             ctx.translate_trait_ref(span, trait_ref)
         })
     }
@@ -399,7 +399,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                         let vtable = match impl_source.vtable_impl() {
                             Some(vtable_item) => {
                                 let vtable =
-                                    self.translate_region_binder(span, tref, |ctx, tref| {
+                                    self.translate_trait_ref_binder(span, tref, |ctx, tref| {
                                         ctx.translate_vtable_instance_ref_no_enqueue(
                                             span,
                                             tref,

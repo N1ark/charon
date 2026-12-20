@@ -212,7 +212,7 @@ fn impl_Super_i32_for_i32::super_method<'_0>(self: &'_0 i32, arg: i32) -> i32
     _3 = copy self
     storage_live(_4)
     _4 = copy arg
-    _0 = add<'7>(move _3, move _4)
+    _0 = add<'6>(move _3, move _4)
     ↳⚡ storage_dead(arg)
         storage_dead(self)
         unwind_continue

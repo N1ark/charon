@@ -1141,7 +1141,7 @@ fn impl_LifetimeTrait_for_i32::lifetime_method<'a, '_1>(self: &'_1 i32, arg: &'a
     let mut _3: bool; // anonymous local
     let mut _4: i32; // anonymous local
     let mut _5: i32; // anonymous local
-    let mut _6: &'8 str; // anonymous local
+    let mut _6: &'7 str; // anonymous local
 
     storage_live(_0)
     storage_live(_3)
@@ -1353,109 +1353,109 @@ fn main()
     let _15: String; // anonymous local
     let mut _16: &'100 str; // anonymous local
     let _17: &'101 str; // anonymous local
-    let mut _18: (&'110 i32, &'111 i32); // anonymous local
-    let mut _19: &'115 i32; // anonymous local
+    let mut _18: (&'107 i32, &'108 i32); // anonymous local
+    let mut _19: &'112 i32; // anonymous local
     let _20: i32; // anonymous local
-    let mut _21: &'116 mut (dyn Modifiable<i32> + '117); // anonymous local
-    let mut _22: &'119 i32; // anonymous local
-    let _23: &'120 mut i32; // anonymous local
+    let mut _21: &'113 mut (dyn Modifiable<i32> + '114); // anonymous local
+    let mut _22: &'116 i32; // anonymous local
+    let _23: &'117 mut i32; // anonymous local
     let mut _24: i32; // anonymous local
-    let mut _25: &'121 i32; // anonymous local
-    let left_val_26: &'122 i32; // local
-    let right_val_27: &'123 i32; // local
+    let mut _25: &'118 i32; // anonymous local
+    let left_val_26: &'119 i32; // local
+    let right_val_27: &'120 i32; // local
     let mut _28: bool; // anonymous local
     let mut _29: i32; // anonymous local
     let mut _30: i32; // anonymous local
     let kind_31: AssertKind; // local
     let mut _32: AssertKind; // anonymous local
-    let mut _33: &'124 i32; // anonymous local
-    let _34: &'125 i32; // anonymous local
-    let mut _35: &'126 i32; // anonymous local
-    let _36: &'127 i32; // anonymous local
-    let mut _37: Option<Arguments<'136>>[{built_in impl Sized for Arguments<'136>}]; // anonymous local
-    let z: &'145 (dyn NoParam + '146); // local
+    let mut _33: &'121 i32; // anonymous local
+    let _34: &'122 i32; // anonymous local
+    let mut _35: &'123 i32; // anonymous local
+    let _36: &'124 i32; // anonymous local
+    let mut _37: Option<Arguments<'130>>[{built_in impl Sized for Arguments<'130>}]; // anonymous local
+    let z: &'139 (dyn NoParam + '140); // local
         where z :< &'33 (dyn NoParam + '34);
         where z := &'40 (dyn NoParam + '41);
-    let mut _39: &'148 (dyn NoParam + '149); // anonymous local
-    let _40: &'151 (dyn NoParam + '152); // anonymous local
-    let mut _41: &'154 i32; // anonymous local
-    let _42: &'155 i32; // anonymous local
+    let mut _39: &'142 (dyn NoParam + '143); // anonymous local
+    let _40: &'145 (dyn NoParam + '146); // anonymous local
+    let mut _41: &'148 i32; // anonymous local
+    let _42: &'149 i32; // anonymous local
     let _43: (); // anonymous local
-    let mut _44: &'156 (dyn NoParam + '157); // anonymous local
-    let a: &'164 (dyn Both32And64 + '165); // local
+    let mut _44: &'150 (dyn NoParam + '151); // anonymous local
+    let a: &'158 (dyn Both32And64 + '159); // local
         where a :< &'47 (dyn Both32And64 + '48);
         where a := &'54 (dyn Both32And64 + '55);
-    let mut _46: &'167 i32; // anonymous local
-    let _47: &'168 i32; // anonymous local
+    let mut _46: &'161 i32; // anonymous local
+    let _47: &'162 i32; // anonymous local
     let _48: (); // anonymous local
-    let mut _49: &'169 (dyn Both32And64 + '170); // anonymous local
-    let mut _50: &'172 i32; // anonymous local
-    let _51: &'173 i32; // anonymous local
-    let mut _52: &'175 i64; // anonymous local
-    let _53: &'176 i64; // anonymous local
-    let b: &'182 (dyn LifetimeTrait<Ty = i32> + '183); // local
+    let mut _49: &'163 (dyn Both32And64 + '164); // anonymous local
+    let mut _50: &'166 i32; // anonymous local
+    let _51: &'167 i32; // anonymous local
+    let mut _52: &'169 i64; // anonymous local
+    let _53: &'170 i64; // anonymous local
+    let b: &'176 (dyn LifetimeTrait<Ty = i32> + '177); // local
         where b :< &'61 (dyn LifetimeTrait<Ty = i32> + '62);
         where b := &'68 (dyn LifetimeTrait<Ty = i32> + '69);
-    let mut _55: &'185 i32; // anonymous local
-    let _56: &'186 i32; // anonymous local
-    let mut _57: (&'187 i32, &'188 i32); // anonymous local
-    let mut _58: &'192 i32; // anonymous local
-    let _59: &'193 i32; // anonymous local
-    let mut _60: &'194 (dyn LifetimeTrait<Ty = i32> + '195); // anonymous local
-    let mut _61: &'197 (dyn LifetimeTrait<Ty = i32> + '198); // anonymous local
-    let mut _62: &'200 i32; // anonymous local
-    let _63: &'201 i32; // anonymous local
-    let mut _64: &'202 i32; // anonymous local
-    let left_val_65: &'203 i32; // local
-    let right_val_66: &'204 i32; // local
+    let mut _55: &'179 i32; // anonymous local
+    let _56: &'180 i32; // anonymous local
+    let mut _57: (&'181 i32, &'182 i32); // anonymous local
+    let mut _58: &'186 i32; // anonymous local
+    let _59: &'187 i32; // anonymous local
+    let mut _60: &'188 (dyn LifetimeTrait<Ty = i32> + '189); // anonymous local
+    let mut _61: &'191 (dyn LifetimeTrait<Ty = i32> + '192); // anonymous local
+    let mut _62: &'194 i32; // anonymous local
+    let _63: &'195 i32; // anonymous local
+    let mut _64: &'196 i32; // anonymous local
+    let left_val_65: &'197 i32; // local
+    let right_val_66: &'198 i32; // local
     let mut _67: bool; // anonymous local
     let mut _68: i32; // anonymous local
     let mut _69: i32; // anonymous local
     let kind_70: AssertKind; // local
     let mut _71: AssertKind; // anonymous local
-    let mut _72: &'205 i32; // anonymous local
-    let _73: &'206 i32; // anonymous local
-    let mut _74: &'207 i32; // anonymous local
-    let _75: &'208 i32; // anonymous local
-    let mut _76: Option<Arguments<'209>>[{built_in impl Sized for Arguments<'209>}]; // anonymous local
-    let mut _77: &'213 i32; // anonymous local
-    let mut _78: &'214 i32; // anonymous local
-    let mut _79: &'215 i32; // anonymous local
-    let mut _80: &'216 i64; // anonymous local
-    let mut _81: &'217 i32; // anonymous local
-    let mut _82: &'218 i32; // anonymous local
-    let mut _83: &'219 i32; // anonymous local
-    let mut _84: &'220 i32; // anonymous local
-    let mut _85: &'221 i32; // anonymous local
-    let mut _86: &'222 i32; // anonymous local
-    let mut _87: &'274 i32; // anonymous local
-    let mut _88: &'288 i32; // anonymous local
-    let mut _89: &'326 i32; // anonymous local
-    let mut _90: &'333 i32; // anonymous local
-    let mut _91: &'334 i64; // anonymous local
-    let mut _92: &'350 i32; // anonymous local
-    let mut _93: &'360 i32; // anonymous local
-    let mut _94: &'369 i32; // anonymous local
-    let mut _95: &'399 i32; // anonymous local
+    let mut _72: &'199 i32; // anonymous local
+    let _73: &'200 i32; // anonymous local
+    let mut _74: &'201 i32; // anonymous local
+    let _75: &'202 i32; // anonymous local
+    let mut _76: Option<Arguments<'203>>[{built_in impl Sized for Arguments<'203>}]; // anonymous local
+    let mut _77: &'207 i32; // anonymous local
+    let mut _78: &'208 i32; // anonymous local
+    let mut _79: &'209 i32; // anonymous local
+    let mut _80: &'210 i64; // anonymous local
+    let mut _81: &'211 i32; // anonymous local
+    let mut _82: &'212 i32; // anonymous local
+    let mut _83: &'213 i32; // anonymous local
+    let mut _84: &'214 i32; // anonymous local
+    let mut _85: &'215 i32; // anonymous local
+    let mut _86: &'216 i32; // anonymous local
+    let mut _87: &'268 i32; // anonymous local
+    let mut _88: &'280 i32; // anonymous local
+    let mut _89: &'315 i32; // anonymous local
+    let mut _90: &'322 i32; // anonymous local
+    let mut _91: &'323 i64; // anonymous local
+    let mut _92: &'339 i32; // anonymous local
+    let mut _93: &'349 i32; // anonymous local
+    let mut _94: &'358 i32; // anonymous local
+    let mut _95: &'383 i32; // anonymous local
     let mut _96: i32; // anonymous local
-    let mut _97: &'400 i32; // anonymous local
+    let mut _97: &'384 i32; // anonymous local
     let mut _98: i32; // anonymous local
-    let mut _99: &'401 i32; // anonymous local
+    let mut _99: &'385 i32; // anonymous local
     let mut _100: i32; // anonymous local
-    let mut _101: &'402 i32; // anonymous local
+    let mut _101: &'386 i32; // anonymous local
     let mut _102: i32; // anonymous local
-    let mut _103: &'403 i32; // anonymous local
+    let mut _103: &'387 i32; // anonymous local
     let mut _104: i32; // anonymous local
-    let mut _105: &'404 i64; // anonymous local
+    let mut _105: &'388 i64; // anonymous local
     let mut _106: i64; // anonymous local
-    let mut _107: &'405 i32; // anonymous local
+    let mut _107: &'389 i32; // anonymous local
     let mut _108: i32; // anonymous local
-    let mut _109: &'406 i32; // anonymous local
+    let mut _109: &'390 i32; // anonymous local
     let mut _110: i32; // anonymous local
-    let mut _111: &'407 i32; // anonymous local
+    let mut _111: &'391 i32; // anonymous local
     let mut _112: i32; // anonymous local
-    let mut _113: &'245 str; // anonymous local
-    let mut _114: &'260 str; // anonymous local
+    let mut _113: &'239 str; // anonymous local
+    let mut _114: &'254 str; // anonymous local
 
     storage_live(_86)
     storage_live(_95)
@@ -1499,14 +1499,14 @@ fn main()
     _85 = move _86
     _3 = &(*_85)
     _2 = &(*_3)
-    x = unsize_cast<&'223 (dyn Checkable<i32> + '224), &impl_Checkable_i32_for_i32::{vtable}>(move _2)
+    x = unsize_cast<&'217 (dyn Checkable<i32> + '218), &impl_Checkable_i32_for_i32::{vtable}>(move _2)
     storage_dead(_2)
     fake_read(x)
     storage_dead(_3)
     storage_live(_4)
     storage_live(_5)
     _5 = &(*x) with_metadata(read x.metadata)
-    _4 = {impl Checkable<A> for (dyn Checkable<A> + 'dyn0)}::check<'231, '235, i32>[{built_in impl Sized for i32}](move _5)
+    _4 = {impl Checkable<A> for (dyn Checkable<A> + 'dyn0)}::check<'225, '229, i32>[{built_in impl Sized for i32}](move _5)
     ↳⚡ storage_dead(_85)
         storage_dead(_84)
         storage_dead(_83)
@@ -1602,7 +1602,7 @@ fn main()
     _9 = const 99i32
     _8 = &mut _9
     _7 = &mut (*_8)
-    y = unsize_cast<&'236 mut (dyn Modifiable<i32> + '237), &impl_Modifiable_for_i32::{vtable}<i32>[{built_in impl Sized for i32}, impl_Clone_for_i32]>(move _7)
+    y = unsize_cast<&'230 mut (dyn Modifiable<i32> + '231), &impl_Modifiable_for_i32::{vtable}<i32>[{built_in impl Sized for i32}, impl_Clone_for_i32]>(move _7)
     storage_dead(_7)
     fake_read(y)
     storage_dead(_8)
@@ -1616,7 +1616,7 @@ fn main()
     storage_live(_17)
     _17 = &test_crate::main::{promoted_const#19} with_metadata(const 5usize)
     _16 = &(*_17) with_metadata(read _17.metadata)
-    _15 = to_string<'244, str>[{built_in impl MetaSized for str}, impl_Display_for_str](move _16)
+    _15 = to_string<'238, str>[{built_in impl MetaSized for str}, impl_Display_for_str](move _16)
     ↳⚡ storage_dead(_85)
         storage_dead(_84)
         storage_dead(_83)
@@ -1673,8 +1673,8 @@ fn main()
     storage_dead(_16)
     _14 = &_15
     _13 = &(*_14)
-    _12 = modify_trait_object<'249, String>[{built_in impl Sized for String}, impl_Clone_for_String](move _13)
-    ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'250>] _15
+    _12 = modify_trait_object<'243, String>[{built_in impl Sized for String}, impl_Clone_for_String](move _13)
+    ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'244>] _15
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -1783,8 +1783,8 @@ fn main()
         unwind_continue
     _11 = &_12
     storage_dead(_13)
-    _10 = is_empty<'254>(move _11)
-    ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'255>] _12
+    _10 = is_empty<'248>(move _11)
+    ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'249>] _12
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -1838,7 +1838,7 @@ fn main()
             storage_dead(_87)
             storage_dead(_86)
             unwind_terminate(in_cleanup)
-        conditional_drop[impl_Destruct_for_String::drop_glue<'250>] _15
+        conditional_drop[impl_Destruct_for_String::drop_glue<'244>] _15
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -1948,8 +1948,8 @@ fn main()
     if move _10 {
     } else {
         storage_dead(_11)
-        conditional_drop[impl_Destruct_for_String::drop_glue<'257>] _12
-        ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'250>] _15
+        conditional_drop[impl_Destruct_for_String::drop_glue<'251>] _12
+        ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'244>] _15
             ↳⚡ storage_dead(_85)
                 storage_dead(_84)
                 storage_dead(_83)
@@ -2056,7 +2056,7 @@ fn main()
             storage_dead(_87)
             storage_dead(_86)
             unwind_continue
-        conditional_drop[impl_Destruct_for_String::drop_glue<'259>] _15
+        conditional_drop[impl_Destruct_for_String::drop_glue<'253>] _15
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2126,7 +2126,7 @@ fn main()
         _24 = const 100i32
         _23 = &mut _24
         _22 = &(*_23)
-        _20 = {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify<'266, '272, '273, i32>[{built_in impl Sized for i32}](move _21, move _22)
+        _20 = {impl Modifiable<A> for (dyn Modifiable<A> + 'dyn0)}::modify<'260, '266, '267, i32>[{built_in impl Sized for i32}](move _21, move _22)
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2224,7 +2224,7 @@ fn main()
             _35 = &(*_36)
             storage_live(_37)
             _37 = Option::None {  }
-            panic(assert_failed<'309, '310, '311, i32, i32>[{built_in impl MetaSized for i32}, {built_in impl MetaSized for i32}, impl_Debug_for_i32, impl_Debug_for_i32](move _32, move _33, move _35, move _37))
+            panic(assert_failed<'298, '299, '300, i32, i32>[{built_in impl MetaSized for i32}, {built_in impl MetaSized for i32}, impl_Debug_for_i32, impl_Debug_for_i32](move _32, move _33, move _35, move _37))
             ↳⚡ storage_dead(_85)
                 storage_dead(_84)
                 storage_dead(_83)
@@ -2302,7 +2302,7 @@ fn main()
         _83 = move _88
         _42 = &(*_83)
         _41 = &(*_42)
-        _40 = to_dyn_obj<'292, i32>[{built_in impl Sized for i32}, impl_NoParam_for_i32](move _41)
+        _40 = to_dyn_obj<'284, i32>[{built_in impl Sized for i32}, impl_NoParam_for_i32](move _41)
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2357,7 +2357,7 @@ fn main()
             storage_dead(_86)
             unwind_continue
         _39 = &(*_40) with_metadata(read _40.metadata)
-        z = unsize_cast<&'314 (dyn NoParam + '315),  at []>(move _39)
+        z = unsize_cast<&'303 (dyn NoParam + '304),  at []>(move _39)
         storage_dead(_41)
         storage_dead(_39)
         fake_read(z)
@@ -2366,7 +2366,7 @@ fn main()
         storage_live(_43)
         storage_live(_44)
         _44 = &(*z) with_metadata(read z.metadata)
-        _43 = {impl NoParam for (dyn NoParam + 'dyn0)}::dummy<'321, '325>(move _44)
+        _43 = {impl NoParam for (dyn NoParam + 'dyn0)}::dummy<'310, '314>(move _44)
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2446,7 +2446,7 @@ fn main()
         _82 = move _89
         _47 = &(*_82)
         _46 = &(*_47)
-        a = unsize_cast<&'327 (dyn Both32And64 + '328), &impl_Both32And64_for_i32::{vtable}>(move _46)
+        a = unsize_cast<&'316 (dyn Both32And64 + '317), &impl_Both32And64_for_i32::{vtable}>(move _46)
         storage_dead(_46)
         fake_read(a)
         storage_dead(_47)
@@ -2463,7 +2463,7 @@ fn main()
         _80 = move _91
         _53 = &(*_80)
         _52 = &(*_53)
-        _48 = {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'339, '347, '348, '349>[{built_in impl Sized for i64}, {built_in impl Sized for i32}](move _49, move _50, move _52)
+        _48 = {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'328, '336, '337, '338>[{built_in impl Sized for i64}, {built_in impl Sized for i32}](move _49, move _50, move _52)
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2541,7 +2541,7 @@ fn main()
         _79 = move _92
         _56 = &(*_79)
         _55 = &(*_56)
-        b = unsize_cast<&'351 (dyn LifetimeTrait<Ty = i32> + '352), &impl_LifetimeTrait_for_i32::{vtable}>(move _55)
+        b = unsize_cast<&'340 (dyn LifetimeTrait<Ty = i32> + '341), &impl_LifetimeTrait_for_i32::{vtable}>(move _55)
         storage_dead(_55)
         fake_read(b)
         storage_dead(_56)
@@ -2551,14 +2551,14 @@ fn main()
         storage_live(_60)
         storage_live(_61)
         _61 = &(*b) with_metadata(read b.metadata)
-        _60 = unsize_cast<&'357 (dyn LifetimeTrait<Ty = i32> + '358),  at []>(move _61)
+        _60 = unsize_cast<&'346 (dyn LifetimeTrait<Ty = i32> + '347),  at []>(move _61)
         storage_dead(_61)
         storage_live(_62)
         storage_live(_63)
         _78 = move _93
         _63 = &(*_78)
         _62 = &(*_63)
-        _59 = use_lifetime_trait<'367, '368>(move _60, move _62)
+        _59 = use_lifetime_trait<'356, '357>(move _60, move _62)
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2656,7 +2656,7 @@ fn main()
             _74 = &(*_75)
             storage_live(_76)
             _76 = Option::None {  }
-            panic(assert_failed<'396, '397, '398, i32, i32>[{built_in impl MetaSized for i32}, {built_in impl MetaSized for i32}, impl_Debug_for_i32, impl_Debug_for_i32](move _71, move _72, move _74, move _76))
+            panic(assert_failed<'380, '381, '382, i32, i32>[{built_in impl MetaSized for i32}, {built_in impl MetaSized for i32}, impl_Debug_for_i32, impl_Debug_for_i32](move _71, move _72, move _74, move _76))
             ↳⚡ storage_dead(_85)
                 storage_dead(_84)
                 storage_dead(_83)
@@ -2781,8 +2781,8 @@ fn main()
         return
     }
     storage_dead(_11)
-    conditional_drop[impl_Destruct_for_String::drop_glue<'256>] _12
-    ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'250>] _15
+    conditional_drop[impl_Destruct_for_String::drop_glue<'250>] _12
+    ↳⚡ conditional_drop[impl_Destruct_for_String::drop_glue<'244>] _15
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)
@@ -2889,7 +2889,7 @@ fn main()
         storage_dead(_87)
         storage_dead(_86)
         unwind_continue
-    conditional_drop[impl_Destruct_for_String::drop_glue<'258>] _15
+    conditional_drop[impl_Destruct_for_String::drop_glue<'252>] _15
     ↳⚡ storage_dead(_85)
         storage_dead(_84)
         storage_dead(_83)

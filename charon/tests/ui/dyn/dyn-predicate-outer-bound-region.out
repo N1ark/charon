@@ -81,7 +81,7 @@ where
     Outlives0: ('a: '_1),
 {
     let mut _0: (); // return
-    let mut _1: &'47 (dyn Fn<(&'48 (),), ImpliedClause1::ImpliedClause1::Output = ()> + '49); // arg #1
+    let mut _1: &'31 (dyn Fn<(&'32 (),), ImpliedClause1::ImpliedClause1::Output = ()> + '33); // arg #1
 
     storage_live(_0)
     _0 = ()

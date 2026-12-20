@@ -143,13 +143,13 @@ where
 fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '_0))
 {
     let mut _0: (); // return
-    let f: &'38 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '39); // arg #1
+    let f: &'26 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '27); // arg #1
     let mut counter: u32; // local
     let mut _3: bool; // anonymous local
-    let mut _4: &'51 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '52); // anonymous local
-    let mut _5: (&'64 mut u32,); // anonymous local
-    let mut _6: &'65 mut u32; // anonymous local
-    let mut _7: &'66 mut u32; // anonymous local
+    let mut _4: &'39 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '40); // anonymous local
+    let mut _5: (&'52 mut u32,); // anonymous local
+    let mut _6: &'53 mut u32; // anonymous local
+    let mut _7: &'54 mut u32; // anonymous local
 
     storage_live(_0)
     storage_live(counter)
@@ -164,7 +164,7 @@ fn takes_fn<'_0>(f: &'_0 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::Implied
     _7 = &mut counter
     _6 = &two-phase-mut (*_7)
     _5 = (move _6,)
-    _3 = {impl Fn<(&'_1 mut A,)> for (dyn for<'_0_2 where A: '_0_2> Fn<(&'_0_2 mut A,), ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)}::call<'83, '84, '89, u32, bool>[{built_in impl Sized for bool}](move _4, move _5)
+    _3 = {impl Fn<(&'_1 mut A,)> for (dyn for<'_0_2 where A: '_0_2> Fn<(&'_0_2 mut A,), ImpliedClause1::ImpliedClause1::Output = B> + 'dyn0)}::call<'71, '72, '77, u32, bool>[{built_in impl Sized for bool}](move _4, move _5)
     ↳⚡ storage_dead(f)
         unwind_continue
     if move _3 {
@@ -343,12 +343,12 @@ impl<'_0> "impl_Fn_tuple_for_closure" Fn<(&'_0 mut u32,)> for {closure} {
 fn gives_fn()
 {
     let mut _0: (); // return
-    let mut _1: &'40 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '41); // anonymous local
-    let mut _2: &'54 {closure}; // anonymous local
-    let _3: &'55 {closure}; // anonymous local
-    let mut _4: &'56 {closure}; // anonymous local
-    let mut _5: &'57 {closure}; // anonymous local
-    let mut _6: &'101 {closure}; // anonymous local
+    let mut _1: &'28 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '29); // anonymous local
+    let mut _2: &'42 {closure}; // anonymous local
+    let _3: &'43 {closure}; // anonymous local
+    let mut _4: &'44 {closure}; // anonymous local
+    let mut _5: &'45 {closure}; // anonymous local
+    let mut _6: &'77 {closure}; // anonymous local
     let mut _7: {closure}; // anonymous local
 
     storage_live(_5)
@@ -365,9 +365,9 @@ fn gives_fn()
     _4 = move _5
     _3 = &(*_4)
     _2 = &(*_3)
-    _1 = unsize_cast<&'58 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '59), &impl_Fn_tuple_for_closure::{vtable}<'95>>(move _2)
+    _1 = unsize_cast<&'46 (dyn for<'a> Fn<(&'a mut u32,), ImpliedClause1::ImpliedClause1::Output = bool> + '47), &impl_Fn_tuple_for_closure::{vtable}<'71>>(move _2)
     storage_dead(_2)
-    _0 = takes_fn<'100>(move _1)
+    _0 = takes_fn<'76>(move _1)
     ↳⚡ storage_dead(_4)
         storage_dead(_7)
         storage_dead(_6)

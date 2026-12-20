@@ -157,7 +157,7 @@ unsafe fn impl_Destruct_for_A::drop_glue<'_0>(_1: &'_0 mut A)
 {
     let mut _0: (); // return
     let _1: &'1 mut A; // arg #1
-    let mut drop_arg: &'_ mut (dyn T + '10); // local
+    let mut drop_arg: &'_ mut (dyn T + '8); // local
     let mut drop_ret: (); // local
 
     storage_live(_0)

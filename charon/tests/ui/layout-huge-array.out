@@ -32,7 +32,8 @@ where
 //     size: ? (guaranteed: at_least(align_to(max((offset_of((_, _)<A, B>[TraitClause0]._0) + size_of::<A>()), (offset_of((_, _)<A, B>[TraitClause0]._1) + size_of::<B>())), max(align_of::<A>(), align_of::<B>())))),
 //     align: ? (guaranteed: at_least(max(align_of::<A>(), align_of::<B>()))),
 //     discriminator: none,
-//     inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     layout_inhabited: (if_inhabited(A) && if_inhabited(B)),
+//     opsem_inhabited: (if_opsem_inhabited(A) && if_opsem_inhabited(B)),
 //     variants: [
 //         _: {
 //             offset of _0: ? (guaranteed: aligned(align_of::<A>())),
@@ -51,7 +52,8 @@ struct Huge {
 //     size: 140737488355327usize (guaranteed: at_least(align_to((offset_of(Huge._0) + size_of::<[u8; 140737488355327usize]>()), align_of::<[u8; 140737488355327usize]>()))),
 //     align: 1usize (guaranteed: at_least(align_of::<[u8; 140737488355327usize]>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[u8; 140737488355327usize]>())),
@@ -69,7 +71,8 @@ struct HugeCells {
 //     size: 140737488355327usize (guaranteed: at_least(align_to((offset_of(HugeCells._0) + size_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>()), align_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>()))),
 //     align: 1usize (guaranteed: at_least(align_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: if_opsem_inhabited(Cell<u8>[{built_in impl MetaSized for u8}]),
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[Cell<u8>[{built_in impl MetaSized for u8}]; 140737488355327usize]>())),
@@ -88,7 +91,8 @@ union HugeUnion {
 //     size: 140737488355327usize (guaranteed: at_least(align_to((offset_of(HugeUnion.a) + size_of::<[u8; 140737488355327usize]>()), align_of::<[u8; 140737488355327usize]>()))),
 //     align: 1usize (guaranteed: at_least(align_of::<[u8; 140737488355327usize]>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of a: 0 (guaranteed: aligned(align_of::<[u8; 140737488355327usize]>())),
@@ -107,7 +111,8 @@ struct HugeMixed {
 //     size: 140737488355326usize (guaranteed: at_least(align_to((offset_of(HugeMixed._0) + size_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>()), align_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>()))),
 //     align: 1usize (guaranteed: at_least(align_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>())),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: if_opsem_inhabited(Cell<u8>[{built_in impl MetaSized for u8}]),
 //     variants: [
 //         _: {
 //             offset of _0: 0 (guaranteed: aligned(align_of::<[(u8, Cell<u8>[{built_in impl MetaSized for u8}]); 70368744177663usize]>())),
@@ -127,7 +132,8 @@ union HugePadded {
 //     size: 140737488355324usize (guaranteed: at_least(align_to(max((offset_of(HugePadded.a) + size_of::<[(u8, u16); 35184372088831usize]>()), (offset_of(HugePadded.b) + size_of::<u32>())), max(align_of::<[(u8, u16); 35184372088831usize]>(), align_of::<u32>())))),
 //     align: 4usize (guaranteed: at_least(max(align_of::<[(u8, u16); 35184372088831usize]>(), align_of::<u32>()))),
 //     discriminator: _,
-//     inhabited: true,
+//     layout_inhabited: true,
+//     opsem_inhabited: true,
 //     variants: [
 //         _: {
 //             offset of a: 0 (guaranteed: aligned(align_of::<[(u8, u16); 35184372088831usize]>())),

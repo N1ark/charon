@@ -9,6 +9,10 @@ use std::iter::Iterator;
 /// skipped, and all the seen De Bruijn indices will count from the outside of the value. The
 /// returned value, if any, will be put in place of the variable.
 pub trait VarsVisitor {
+    /// Whether the replacements depend only on the visited variable. This lets us visit each
+    /// shared hash-consed subvalue once instead of once per occurrence.
+    const PURE: bool = false;
+
     fn visit_erased_region(&mut self) -> Option<Region> {
         None
     }
@@ -113,6 +117,7 @@ impl<'a> SubstVisitor<'a> {
     }
 }
 impl VarsVisitor for SubstVisitor<'_> {
+    const PURE: bool = true;
     fn visit_region_var(&mut self, v: RegionDbVar) -> Option<Region> {
         self.process_var(v, |id| self.generics.regions.get(id).cloned())
     }
@@ -168,6 +173,7 @@ pub trait TyVisitable: Sized + AstVisitable {
         struct Wrap<'v, V> {
             v: &'v mut V,
             depth: DeBruijnId,
+            memo: HashConsMemo<DeBruijnId>,
         }
         impl<V> VisitorWithBinderDepth for Wrap<'_, V> {
             fn binder_depth_mut(&mut self) -> &mut DeBruijnId {
@@ -192,10 +198,18 @@ pub trait TyVisitable: Sized + AstVisitable {
                             | TypeFlags::USES_SIZE_METADATA,
                     )
                 {
-                    self.visit_inner(value)
-                } else {
-                    Continue(())
+                    if !V::PURE {
+                        return self.visit_inner(value);
+                    }
+                    if let Some(new) = self.memo.get(value.clone(), self.depth) {
+                        *value = new;
+                        return Continue(());
+                    }
+                    let old = value.clone();
+                    self.visit_inner(value)?;
+                    self.memo.insert(old, self.depth, value.clone());
                 }
+                Continue(())
             }
 
             fn exit_region(&mut self, r: &mut Region) {
@@ -262,6 +276,7 @@ pub trait TyVisitable: Sized + AstVisitable {
         Wrap {
             v,
             depth: DeBruijnId::zero(),
+            memo: Default::default(),
         }
         .visit(self);
     }
@@ -349,7 +364,8 @@ pub trait TyVisitable: Sized + AstVisitable {
 
     /// Visit the de Bruijn ids contained in `self`, as seen from the outside of `self`. This means
     /// that any variable bound inside `self` will be skipped, and all the seen indices will count
-    /// from the outside of self.
+    /// from the outside of self. `f` must be a pure function, as we only call it once per shared
+    /// hash-consed subvalue.
     fn visit_db_id<B>(
         &mut self,
         f: impl FnMut(&mut DeBruijnId) -> ControlFlow<B>,
@@ -361,6 +377,7 @@ pub trait TyVisitable: Sized + AstVisitable {
         struct Wrap<F> {
             f: F,
             depth: DeBruijnId,
+            memo: HashConsMemo<DeBruijnId>,
         }
         impl<B, F> Visitor for Wrap<F>
         where
@@ -390,10 +407,16 @@ pub trait TyVisitable: Sized + AstVisitable {
                     .max_de_bruijn_id()
                     .is_none_or(|max| max < self.depth)
                 {
-                    Continue(())
-                } else {
-                    self.visit_inner(value)
+                    return Continue(());
                 }
+                if let Some(new) = self.memo.get(value.clone(), self.depth) {
+                    *value = new;
+                    return Continue(());
+                }
+                let old = value.clone();
+                self.visit_inner(value)?;
+                self.memo.insert(old, self.depth, value.clone());
+                Continue(())
             }
 
             fn visit_de_bruijn_id(&mut self, x: &mut DeBruijnId) -> ControlFlow<Self::Break> {
@@ -407,6 +430,7 @@ pub trait TyVisitable: Sized + AstVisitable {
         Wrap {
             f,
             depth: DeBruijnId::zero(),
+            memo: Default::default(),
         }
         .visit(self)
     }

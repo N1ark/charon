@@ -1292,11 +1292,11 @@ fn safe_call_dyn_method<'_0>(s: &'_0 (dyn DynTrait + '_0))
 fn safe_drop_dyn(_s: Box<(dyn DynTrait + 'static)>[{built_in impl MetaSized for (dyn DynTrait + 'static)}, {built_in impl Sized for Global}])
 {
     let mut _0: (); // return
-    let _s: Box<(dyn DynTrait + '12)>[{built_in impl MetaSized for (dyn DynTrait + '16)}, {built_in impl Sized for Global}]; // arg #1
+    let _s: Box<(dyn DynTrait + '8)>[{built_in impl MetaSized for (dyn DynTrait + '12)}, {built_in impl Sized for Global}]; // arg #1
 
     storage_live(_0)
     _0 = ()
-    drop[impl_Destruct_for_Box::drop_glue<'46, (dyn DynTrait + '36), Global>[{built_in impl MetaSized for (dyn DynTrait + '36)}, {built_in impl Sized for Global}]] _s
+    drop[impl_Destruct_for_Box::drop_glue<'26, (dyn DynTrait + '20), Global>[{built_in impl MetaSized for (dyn DynTrait + '20)}, {built_in impl Sized for Global}]] _s
     ↳⚡ storage_dead(_s)
         unwind_continue
     storage_dead(_s)

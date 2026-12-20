@@ -231,22 +231,22 @@ fn call_super_by_value(x: Box<(dyn Sub + 'static)>)
     storage_live(_2)
     _2 = move x
     _0 = {impl Super for (dyn Sub + 'dyn0)}::by_value<'9>(move (*_2))
-    ↳⚡ conditional_drop[drop_glue<'21, (dyn Sub + '19), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'17, (dyn Sub + '15), Global>] _2
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
-        conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] x
+        conditional_drop[drop_glue<'27, (dyn Sub + '25), Global>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
-    conditional_drop[drop_glue<'30, (dyn Sub + '28), Global>] _2
-    ↳⚡ conditional_drop[drop_glue<'39, (dyn Sub + '37), Global>] x
+    conditional_drop[drop_glue<'22, (dyn Sub + '20), Global>] _2
+    ↳⚡ conditional_drop[drop_glue<'27, (dyn Sub + '25), Global>] x
         ↳⚡ storage_dead(x)
             unwind_terminate(in_cleanup)
         storage_dead(x)
         unwind_continue
     storage_dead(_2)
-    conditional_drop[drop_glue<'48, (dyn Sub + '46), Global>] x
+    conditional_drop[drop_glue<'32, (dyn Sub + '30), Global>] x
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(x)
@@ -308,7 +308,7 @@ fn call_generic_with_dyn<'_0>(x: &'_0 (dyn Sub + '_0))
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = call_generic<'35, (dyn Sub + '21)>[{impl Sub for (dyn Sub + 'dyn0)}<'23>](move _2)
+    _0 = call_generic<'31, (dyn Sub + '19)>[{impl Sub for (dyn Sub + 'dyn0)}<'21>](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

@@ -324,7 +324,7 @@ fn main()
     storage_live(_15)
     _15 = move (*f)._0
     _14 = {impl T for (dyn T)}::by_val::<'_>(move _15)
-    ↳⚡ conditional_drop[{impl Destruct for (dyn T)}::drop_glue::<'_><'31>] _15
+    ↳⚡ conditional_drop[{impl Destruct for (dyn T)}::drop_glue::<'_><'30>] _15
         ↳⚡ unwind_terminate(in_cleanup)
         conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'27>] f
         ↳⚡ unwind_terminate(in_cleanup)
@@ -334,12 +334,12 @@ fn main()
     storage_dead(_15)
     storage_dead(_14)
     _0 = ()
-    conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'32>] f
+    conditional_drop[{impl Destruct for Box::<Foo::<(dyn T)>, Global>}::drop_glue::<Foo::<(dyn T)>, Global><'31>] f
     ↳⚡ conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'18>] b
         ↳⚡ unwind_terminate(in_cleanup)
         unwind_continue
     storage_dead(f)
-    conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'33>] b
+    conditional_drop[{impl Destruct for Box::<(dyn T), Global>}::drop_glue::<(dyn T), Global><'32>] b
     ↳⚡ unwind_continue
     storage_dead(b)
     return

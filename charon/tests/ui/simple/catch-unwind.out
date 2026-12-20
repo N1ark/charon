@@ -141,7 +141,7 @@ impl "impl_FnOnce_unit_for_closure" FnOnce<()> for {closure} {
 fn main()
 {
     let mut _0: (); // return
-    let mut _1: Result<(), Box<(dyn Any + Send + '72)>[{built_in impl MetaSized for (dyn Any + Send + '76)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Any + Send + '90)>[{built_in impl MetaSized for (dyn Any + Send + '94)}, {built_in impl Sized for Global}]}]; // anonymous local
+    let mut _1: Result<(), Box<(dyn Any + Send + '32)>[{built_in impl MetaSized for (dyn Any + Send + '36)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Any + Send + '50)>[{built_in impl MetaSized for (dyn Any + Send + '54)}, {built_in impl Sized for Global}]}]; // anonymous local
     let mut _2: {closure}; // anonymous local
 
     storage_live(_0)
@@ -151,7 +151,7 @@ fn main()
     _1 = catch_unwind<{closure}, ()>[{built_in impl Sized for {closure}}, {built_in impl Sized for ()}, impl_FnOnce_unit_for_closure, {built_in impl UnwindSafe for {closure}}](move _2)
     ↳⚡ unwind_continue
     storage_dead(_2)
-    conditional_drop[impl_Destruct_for_Result::drop_glue<'252, (), Box<(dyn Any + Send + '192)>[{built_in impl MetaSized for (dyn Any + Send + '196)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Any + Send + '192)>[{built_in impl MetaSized for (dyn Any + Send + '196)}, {built_in impl Sized for Global}]}]] _1
+    conditional_drop[impl_Destruct_for_Result::drop_glue<'104, (), Box<(dyn Any + Send + '80)>[{built_in impl MetaSized for (dyn Any + Send + '84)}, {built_in impl Sized for Global}]>[{built_in impl Sized for ()}, {built_in impl Sized for Box<(dyn Any + Send + '80)>[{built_in impl MetaSized for (dyn Any + Send + '84)}, {built_in impl Sized for Global}]}]] _1
     ↳⚡ unwind_continue
     storage_dead(_1)
     _0 = ()
