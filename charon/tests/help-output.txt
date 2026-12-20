@@ -75,10 +75,11 @@ Options:
           Use global constructors as starting points for translation, i.e. the `#[used]` statics placed in the linker section that the target runs at startup (e.g. `.init_array` on ELF)
 
       --start-from-entry-point[=<ENTRY_POINT>]
-          Use the entry point of the program as a starting point for translation
+          Use the entry point of the program as a starting point for translation. With `lang_start`, start from a function that calls the `start` lang item with `main`, as the real program does
 
           Possible values:
-          - main: The user's `main` function
+          - main:       The user's `main` function
+          - lang_start: A function that calls the `start` lang item (`std::rt::lang_start` when using `std`), which sets up the runtime then calls `main`. With `--extract-opaque-bodies`, this pulls in much of the std runtime
 
       --include <INCLUDE>
           Whitelist of items to translate. These use the name-matcher syntax (note: this differs
