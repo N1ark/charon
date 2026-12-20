@@ -167,7 +167,6 @@ where
   let «end» ← f
   return { start, «end» }
 
-@[inline] def indexVec {I : Type} (f : M σ α) : M σ (IndexVec I α) := return ⟨← array f⟩
 @[inline] def indexMap {I : Type} (f : M σ α) : M σ (IndexMap I α) := return ⟨← array (option f)⟩
 
 /-- Records a deduplicated value in its table, updating the table in place. -/
@@ -200,6 +199,15 @@ later occurrences only mention that id. `get` and `set` access the table of valu
         the Rust and Lean (de)serializers are likely out of sync"
   | 2 => f
   | n => fail s!"invalid deduplicated value tag {n}"
+
+/-- A hash-consed linked list, e.g. `charon_lib::ast::Name`: an optional deduplicated node made of
+the list without its last element, followed by that element. -/
+partial def dedupList [Inhabited α] (get : σ → Array (Option (Array α)))
+    (set : σ → Array (Option (Array α)) → σ) (elem : M σ α) : M σ (Array α) := do
+  let node := do
+    let parent ← dedupList get set elem
+    return parent.push (← elem)
+  return (← option (dedup get set node)).getD #[]
 
 @[inline] def atEnd : M σ Bool := fun data s => .ok (s.pos ≥ data.size) s
 

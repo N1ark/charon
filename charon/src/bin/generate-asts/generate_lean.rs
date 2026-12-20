@@ -1,13 +1,12 @@
-//! Generate Lean definitions that mirror our AST, along with postcard deserializers for them.
+//! Generate Lean definitions that mirror our AST, along with postcard deserializers for them and
+//! the pretty-printer (see `printer`).
 //!
-//! Like `generate_ml`, this uses Charon's translated AST definitions. The generated files are
-//! entirely generated; the hand-written support code lives in `charon-lean/Charon/Basic.lean` and
-//! `charon-lean/Charon/Postcard.lean`.
+//! Like `generate_ml`, this works on the language-independent description of our types in `ir`.
+//! The generated files are entirely generated; the hand-written support code lives in
+//! `charon-lean/Charon/{Basic,Postcard,PrintUtils}.lean`.
 //!
-//! The Lean types follow the Rust ones closely: same type, field and variant names, strongly-typed
-//! ids and `IndexVec`/`IndexMap`s. Like in OCaml, we hide the implementation details that don't
-//! affect the serialized data: hash-consing, type info caches and boxes are transparent, and
-//! newtypes are represented by their contents.
+//! The Lean types follow the Rust ones closely: same type, field and variant names, and
+//! strongly-typed ids.
 //!
 //! Lean imposes two constraints on recursive types: the types of a `mutual` block must all have the
 //! same parameters, and recursive occurrences can only be nested inside types that are already
@@ -28,7 +27,9 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::generate_ml::GenerateCtx;
+use crate::ir::{self, DeclKind, Ty};
+
+mod printer;
 
 /// The instances we derive for every type, in addition to `Inhabited`. Each class is derived in its
 /// own file: this is much faster to compile than deriving everything along with the types, and
@@ -51,66 +52,79 @@ const AMBIGUOUS_TYPES: &[(&str, &str)] = &[
     ("charon_lib::ast::bodies::structured::BlockId", "Llbc"),
 ];
 
-/// Types that don't appear in the serialized output.
-const HIDDEN_TYPES: &[&str] = &[
-    "InternalBitFlags",
-    "charon_lib::ast::type_level::type_info::TypeFlags",
-    "charon_lib::ast::type_level::type_info::TypeInfo",
-    "charon_lib::ast::type_level::type_info::WithCachedTypeInfo",
-    "charon_lib::utils::hash_cons::HashConsed",
-    "charon_lib::ids::index_vec::IndexVec",
-    "charon_lib::ids::index_map::IndexMap",
-];
+/// Types that are deduplicated in the serialized output, in addition to those the IR knows about.
+/// The nodes of `Name`s are (see `name_as_list`).
+const DEDUPLICATED_TYPES: &[&str] = &[NAME];
 
-/// Types that are deduplicated in the serialized output, apart from hash-consed newtypes (which we
-/// detect automatically). `NameNode` is hash-consed under an `Option` in `Name`.
-const DEDUPLICATED_TYPES: &[&str] = &["Span", "NameNode"];
+const NAME: &str = "charon_lib::ast::meta::names::Name";
+
+/// `Name` is a hash-consed linked list of path elements. The printers use it as the list of its
+/// elements (see `Name::elems` in `lower.rs`), which is also how the OCaml AST represents it, so we
+/// do the same. Its deserializer is `Postcard.dedupList`.
+fn name_as_list(krate: &TranslatedCrate, ir: &mut ir::Decls) -> Result<()> {
+    let find = |name: &str| {
+        (krate.type_decls.iter())
+            .find(|tdecl| tdecl.item_meta.name.debug_repr(krate) == name)
+            .map(|tdecl| tdecl.def_id)
+            .with_context(|| format!("Could not find type `{name}`"))
+    };
+    let path_elem = find("charon_lib::ast::meta::names::PathElem")?;
+    let elems = Ty::List(Box::new(Ty::Adt(path_elem, vec![])));
+    ir.decls.get_mut(&find(NAME)?).unwrap().kind = DeclKind::Alias(elems);
+    Ok(())
+}
 
 /// Lean doesn't support polymorphic recursion, e.g. `RegionBinder<T>` containing
 /// `RegionBinder<OutlivesPred>`. We instead generate a monomorphic copy of such instances; this
 /// gives their names.
 const INSTANCE_NAMES: &[(&str, &str)] = &[("RegionBinder<OutlivesPred>", "PolyOutlivesPred")];
 
-/// How we represent a Rust type in Lean.
-#[derive(Clone)]
-enum DeclKind<'a> {
-    /// A strongly-typed index, represented as a structure that wraps a `Nat`.
-    Id,
-    /// A type represented as another type, e.g. type aliases and newtypes.
-    Alias(Ty),
-    Struct(Vec<LeanField<'a>>),
-    Enum(Vec<&'a Variant>),
+/// The types that `kind` mentions.
+fn kind_tys<'b>(kind: &'b DeclKind) -> Vec<&'b Ty> {
+    match kind {
+        DeclKind::Id => vec![],
+        DeclKind::Alias(ty) => vec![ty],
+        DeclKind::Struct(fields) => fields.iter().map(|f| &f.ty).collect(),
+        DeclKind::Enum(variants) => variants
+            .iter()
+            .flat_map(|v| &v.fields)
+            .map(|f| &f.ty)
+            .collect(),
+    }
 }
 
-#[derive(Clone)]
-struct LeanField<'a> {
-    /// The Lean name of the field.
-    name: String,
-    ty: Ty,
-    attr_info: Option<&'a AttrInfo>,
-}
-
-impl DeclKind<'_> {
-    /// The types this mentions.
-    fn tys(&self) -> Vec<&Ty> {
-        match self {
-            DeclKind::Id => vec![],
-            DeclKind::Alias(ty) => vec![ty],
-            DeclKind::Struct(fields) => fields.iter().map(|f| &f.ty).collect(),
-            DeclKind::Enum(variants) => variants
-                .iter()
-                .flat_map(|v| &v.fields)
-                .map(|f| &f.ty)
-                .collect(),
+/// Calls `f` on `ty` and all the types it contains.
+fn walk_ty(ty: &Ty, f: &mut impl FnMut(&Ty)) {
+    f(ty);
+    match ty {
+        Ty::Adt(_, tys) | Ty::Tuple(tys) => tys.iter().for_each(|ty| walk_ty(ty, f)),
+        Ty::List(ty) => walk_ty(ty, f),
+        Ty::IndexMap(a, b) | Ty::Pairs(a, b) | Ty::Result(a, b) => {
+            walk_ty(a, f);
+            walk_ty(b, f)
         }
+        Ty::Fun(tys, output) => {
+            tys.iter().for_each(|ty| walk_ty(ty, f));
+            walk_ty(output, f)
+        }
+        Ty::Var(_) | Ty::Scalar(_) | Ty::String => {}
+    }
+}
+
+/// The Lean name of a field, given its position.
+fn field_name(field: &Field, i: usize) -> String {
+    if field.is_positional {
+        format!("_{i}")
+    } else {
+        lean_ident(&field.name)
     }
 }
 
 struct Decl<'a> {
     tdecl: &'a TypeDecl,
+    kind: &'a DeclKind<'a>,
     /// The Lean name of the type.
     name: String,
-    kind: DeclKind<'a>,
     /// Whether this type is deduplicated in the serialized output.
     dedup: bool,
     /// The names of the type parameters.
@@ -142,76 +156,89 @@ struct LeanCtx<'a> {
     defined: HashSet<TypeDeclId>,
 }
 
+const LEAN_KEYWORDS: &[&str] = &[
+    "abbrev",
+    "at",
+    "attribute",
+    "axiom",
+    "break",
+    "by",
+    "calc",
+    "catch",
+    "class",
+    "continue",
+    "def",
+    "deriving",
+    "do",
+    "else",
+    "end",
+    "example",
+    "export",
+    "extends",
+    "finally",
+    "for",
+    "from",
+    "fun",
+    "have",
+    "if",
+    "import",
+    "in",
+    "include",
+    "inductive",
+    "instance",
+    "let",
+    "local",
+    "macro",
+    "match",
+    "meta",
+    "module",
+    "mut",
+    "mutual",
+    "namespace",
+    "nomatch",
+    "nofun",
+    "notation",
+    "omit",
+    "opaque",
+    "open",
+    "partial",
+    "private",
+    "Prop",
+    "protected",
+    "public",
+    "return",
+    "section",
+    "show",
+    "Sort",
+    "structure",
+    "suffices",
+    "syntax",
+    "then",
+    "theorem",
+    "try",
+    "Type",
+    "universe",
+    "unless",
+    "unsafe",
+    "variable",
+    "where",
+    "with",
+    // Other tokens that can't be identifiers.
+    "elab",
+    "forall",
+    "infix",
+    "infixl",
+    "infixr",
+    "macro_rules",
+    "noncomputable",
+    "postfix",
+    "prefix",
+    "scoped",
+    "sorry",
+];
+
 fn lean_ident(name: &str) -> String {
-    const KEYWORDS: &[&str] = &[
-        "abbrev",
-        "at",
-        "attribute",
-        "axiom",
-        "break",
-        "by",
-        "calc",
-        "catch",
-        "class",
-        "continue",
-        "def",
-        "deriving",
-        "do",
-        "else",
-        "end",
-        "example",
-        "export",
-        "extends",
-        "finally",
-        "for",
-        "from",
-        "fun",
-        "have",
-        "if",
-        "import",
-        "in",
-        "include",
-        "inductive",
-        "instance",
-        "let",
-        "local",
-        "macro",
-        "match",
-        "meta",
-        "module",
-        "mut",
-        "mutual",
-        "namespace",
-        "nomatch",
-        "nofun",
-        "notation",
-        "omit",
-        "opaque",
-        "open",
-        "partial",
-        "private",
-        "Prop",
-        "protected",
-        "public",
-        "return",
-        "section",
-        "show",
-        "Sort",
-        "structure",
-        "suffices",
-        "syntax",
-        "then",
-        "theorem",
-        "try",
-        "Type",
-        "universe",
-        "unless",
-        "unsafe",
-        "variable",
-        "where",
-        "with",
-    ];
-    if KEYWORDS.contains(&name) {
+    if LEAN_KEYWORDS.contains(&name) {
         format!("«{name}»")
     } else {
         name.to_string()
@@ -282,79 +309,53 @@ fn var_name(name: &str) -> String {
 }
 
 impl<'a> LeanCtx<'a> {
-    fn new(gen_ctx: &GenerateCtx<'a>) -> Result<Self> {
-        let krate = gen_ctx.crate_data;
-        // `ItemMap` is hidden in the OCaml IR, so the traversal doesn't look inside it: we add it
-        // and its contents by hand.
-        let mut ids = gen_ctx.children_of_many(&["TranslatedCrate", "NotTranslated"]);
-        ids.insert(gen_ctx.id_from_name("charon_lib::ast::items::item_map::ItemMap"));
-        for name in HIDDEN_TYPES {
-            ids.remove(&gen_ctx.id_from_name(name));
-        }
+    fn new(krate: &'a TranslatedCrate, ir: &'a ir::Decls<'a>, root: TypeDeclId) -> Result<Self> {
+        let id_from_name = |name: &str| {
+            krate
+                .type_decls
+                .iter()
+                .find(|tdecl| tdecl.item_meta.name.debug_repr(krate) == name)
+                .map(|tdecl| tdecl.def_id)
+                .with_context(|| format!("Could not find type `{name}`"))
+        };
         let ambiguous: HashMap<TypeDeclId, &str> = AMBIGUOUS_TYPES
             .iter()
-            .map(|(name, ns)| (gen_ctx.id_from_name(name), *ns))
-            .collect();
+            .map(|(name, ns)| Ok((id_from_name(name)?, *ns)))
+            .collect::<Result<_>>()?;
         let dedup: HashSet<TypeDeclId> = DEDUPLICATED_TYPES
             .iter()
-            .map(|name| gen_ctx.id_from_name(name))
-            .collect();
-        let is_hash_consed = |ty: &Ty| {
-            ty.as_adt().is_some_and(|tref| {
-                krate.item_name(tref.id).debug_repr(krate)
-                    == "charon_lib::utils::hash_cons::HashConsed"
-            })
-        };
+            .map(|name| id_from_name(name))
+            .collect::<Result<_>>()?;
 
+        // The IR also declares the types that hidden types contain, e.g. the `TypeInfo` of
+        // `WithCachedTypeInfo`, so we only keep those that are reachable through IR types.
+        // We also keep all the ids, which the printers use even when the IR doesn't (e.g. the
+        // index type of an `IndexVec`).
         let mut decls = HashMap::new();
-        for id in ids {
-            let tdecl = &krate.type_decls[id];
+        let ids = ir
+            .decls
+            .iter()
+            .filter(|(_, d)| matches!(d.kind, DeclKind::Id));
+        let mut todo = ids.map(|(id, _)| *id).sorted().chain([root]).collect_vec();
+        while let Some(id) = todo.pop() {
+            let Some(ir_decl) = ir.decls.get(&id) else {
+                continue;
+            };
+            if decls.contains_key(&id) {
+                continue;
+            }
+            for ty in kind_tys(&ir_decl.kind) {
+                walk_ty(ty, &mut |ty| {
+                    if let Ty::Adt(id, _) = ty {
+                        todo.push(*id)
+                    }
+                });
+            }
+            let tdecl = ir_decl.tdecl;
             let short_name = tdecl.item_meta.name.short_str().unwrap();
             let name = match ambiguous.get(&id) {
                 Some(ns) => format!("{ns}.{short_name}"),
                 None => short_name.to_string(),
-            };
-            let mut dedup = dedup.contains(&id);
-            let kind = match &tdecl.kind {
-                TypeDeclKind::Struct(fields) if fields.len() == 1 && fields[0].name == "_raw" => {
-                    DeclKind::Id
-                }
-                TypeDeclKind::Struct(fields)
-                    if fields.len() == 1
-                        && (fields[0].is_positional
-                            || tdecl
-                                .item_meta
-                                .attr_info
-                                .attributes
-                                .iter()
-                                .any(|a| a.is_transparent())) =>
-                {
-                    let ty = &fields[0].ty;
-                    if is_hash_consed(ty) {
-                        dedup = true;
-                    }
-                    DeclKind::Alias(ty.clone())
-                }
-                TypeDeclKind::Alias(ty) => DeclKind::Alias(ty.clone()),
-                TypeDeclKind::Struct(fields) => DeclKind::Struct(
-                    fields
-                        .iter()
-                        .enumerate()
-                        .map(|(i, f)| LeanField {
-                            name: if f.is_positional {
-                                format!("_{i}")
-                            } else {
-                                lean_ident(&f.name)
-                            },
-                            ty: f.ty.clone(),
-                            attr_info: Some(&f.attr_info),
-                        })
-                        .collect(),
-                ),
-                TypeDeclKind::Enum(variants) => DeclKind::Enum(variants.iter().collect()),
-                TypeDeclKind::Union(..) | TypeDeclKind::Opaque | TypeDeclKind::Error(_) => {
-                    panic!("unsupported type declaration: {name}")
-                }
             };
             let params = tdecl
                 .generics
@@ -366,9 +367,9 @@ impl<'a> LeanCtx<'a> {
                 id,
                 Decl {
                     tdecl,
+                    kind: &ir_decl.kind,
                     name,
-                    kind,
-                    dedup,
+                    dedup: ir_decl.dedup || dedup.contains(&id),
                     params,
                     args: vec![],
                 },
@@ -381,22 +382,23 @@ impl<'a> LeanCtx<'a> {
         let mut new_decls = vec![];
         let generic_decls = decls.values().filter(|d| !d.params.is_empty());
         for decl in generic_decls.sorted_by_key(|d| &d.name) {
-            for ty in decl.kind.tys() {
-                ty.dyn_visit(|tref: &TypeDeclRef| {
-                    let args = tref.generics.types.as_raw_slice();
-                    let is_identity = args.iter().enumerate().all(|(i, ty)| {
-                        matches!(ty.kind(), TyKind::TypeVar(DeBruijnVar::Free(id)) if id.index() == i)
-                    });
-                    let key = (tref.id, args.to_vec());
-                    if tref.id != decl.tdecl.def_id || is_identity || instances.contains_key(&key) {
+            for ty in kind_tys(decl.kind) {
+                walk_ty(ty, &mut |ty| {
+                    let Ty::Adt(id, args) = ty else { return };
+                    let is_identity = args
+                        .iter()
+                        .enumerate()
+                        .all(|(i, ty)| matches!(ty, Ty::Var(j) if *j == i));
+                    let key = (*id, args.clone());
+                    if *id != decl.tdecl.def_id || is_identity || instances.contains_key(&key) {
                         return;
                     }
                     let rust_name = format!(
                         "{}<{}>",
                         decl.tdecl.item_meta.name.short_str().unwrap(),
                         args.iter()
-                            .map(|ty| match ty.kind() {
-                                TyKind::Adt(tref) => krate.item_name(tref.id).short_str().unwrap(),
+                            .map(|ty| match ty {
+                                Ty::Adt(id, _) => krate.item_name(*id).short_str().unwrap(),
                                 _ => panic!("unsupported polymorphic recursion in `{}`", decl.name),
                             })
                             .join(", ")
@@ -409,9 +411,8 @@ impl<'a> LeanCtx<'a> {
                     instances.insert(key, id);
                     let instance = Decl {
                         name: name.to_string(),
-                        kind: decl.kind.clone(),
                         params: vec![],
-                        args: args.to_vec(),
+                        args: args.clone(),
                         ..*decl
                     };
                     new_decls.push((id, instance));
@@ -445,21 +446,21 @@ impl<'a> LeanCtx<'a> {
         })
     }
 
-    /// The generated type that `tref` refers to, along with the type arguments to apply it to.
-    fn resolve<'b>(&self, tref: &'b TypeDeclRef) -> (TypeDeclId, &'b [Ty]) {
-        let args = tref.generics.types.as_raw_slice();
-        match self.instances.get(&(tref.id, args.to_vec())) {
+    /// The generated type that `Ty::Adt(id, args)` refers to, along with the type arguments to
+    /// apply it to.
+    fn resolve<'b>(&self, id: TypeDeclId, args: &'b [Ty]) -> (TypeDeclId, &'b [Ty]) {
+        match self.instances.get(&(id, args.to_vec())) {
             Some(&id) => (id, &[]),
-            None => (tref.id, args),
+            None => (id, args),
         }
     }
 
     /// The generated types referenced by this declaration.
     fn refs_of(&self, decl: &Decl) -> HashSet<TypeDeclId> {
         fn visit(ctx: &LeanCtx, ty: &Ty, args: &[Ty], refs: &mut HashSet<TypeDeclId>) {
-            match ty.kind() {
-                TyKind::Adt(tref) => {
-                    let (id, tys) = ctx.resolve(tref);
+            match ty {
+                Ty::Adt(id, tys) => {
+                    let (id, tys) = ctx.resolve(*id, tys);
                     if ctx.decls.contains_key(&id) {
                         refs.insert(id);
                     }
@@ -467,14 +468,19 @@ impl<'a> LeanCtx<'a> {
                         visit(ctx, ty, args, refs);
                     }
                 }
-                TyKind::TypeVar(DeBruijnVar::Free(id)) if let Some(arg) = args.get(id.index()) => {
-                    visit(ctx, arg, &[], refs)
+                Ty::Var(i) if let Some(arg) = args.get(*i) => visit(ctx, arg, &[], refs),
+                Ty::Var(_) | Ty::Scalar(_) | Ty::String => {}
+                Ty::Tuple(tys) => tys.iter().for_each(|ty| visit(ctx, ty, args, refs)),
+                Ty::List(ty) => visit(ctx, ty, args, refs),
+                Ty::IndexMap(a, b) | Ty::Pairs(a, b) | Ty::Result(a, b) => {
+                    visit(ctx, a, args, refs);
+                    visit(ctx, b, args, refs)
                 }
-                _ => {}
+                Ty::Fun(..) => unreachable!(),
             }
         }
         let mut refs = HashSet::new();
-        for ty in decl.kind.tys() {
+        for ty in kind_tys(decl.kind) {
             visit(self, ty, &decl.args, &mut refs);
         }
         refs
@@ -606,20 +612,20 @@ impl<'a> LeanCtx<'a> {
         match ty {
             ScalarTy::Bool => ("Bool", "Postcard.bool"),
             ScalarTy::Char => ("Char", "Postcard.char"),
+            // The printers convert between integer types freely (the IR has no casts), so we
+            // represent them all as `Int` or `Nat`.
             ScalarTy::Integer(IntegerTy::Signed(int_ty)) => match int_ty {
-                IntTy::I8 => ("Int8", "Postcard.i8"),
-                IntTy::I16 => ("Int16", "Postcard.i16"),
-                IntTy::I32 => ("Int32", "Postcard.i32"),
-                IntTy::I64 => ("Int64", "Postcard.i64"),
-                IntTy::Isize => ("Int", "Postcard.int"),
+                IntTy::I8 => ("Int", "(Int8.toInt <$> Postcard.i8)"),
+                IntTy::I16 => ("Int", "(Int16.toInt <$> Postcard.i16)"),
+                IntTy::I32 => ("Int", "(Int32.toInt <$> Postcard.i32)"),
+                IntTy::I64 | IntTy::Isize => ("Int", "Postcard.int"),
                 IntTy::I128 => ("Int", "Postcard.i128"),
             },
             ScalarTy::Integer(IntegerTy::Unsigned(uint_ty)) => match uint_ty {
-                UIntTy::U8 => ("UInt8", "Postcard.u8"),
-                UIntTy::U16 => ("UInt16", "Postcard.u16"),
-                UIntTy::U32 => ("UInt32", "Postcard.u32"),
-                UIntTy::U64 => ("UInt64", "Postcard.u64"),
-                UIntTy::Usize => ("Nat", "Postcard.nat"),
+                UIntTy::U8 => ("Nat", "(UInt8.toNat <$> Postcard.u8)"),
+                UIntTy::U16 => ("Nat", "(UInt16.toNat <$> Postcard.u16)"),
+                UIntTy::U32 => ("Nat", "(UInt32.toNat <$> Postcard.u32)"),
+                UIntTy::U64 | UIntTy::Usize => ("Nat", "Postcard.nat"),
                 UIntTy::U128 => ("Nat", "Postcard.u128"),
             },
             ScalarTy::Float(FloatTy::F32) => ("Float32", "Postcard.f32"),
@@ -628,17 +634,9 @@ impl<'a> LeanCtx<'a> {
         }
     }
 
-    /// The type arguments of a non-generated type that matter to us: we ignore the hasher of
-    /// `indexmap::IndexMap`.
-    fn foreign_type_args<'b>(&self, tref: &'b TypeDeclRef) -> &'b [Ty] {
-        let args = tref.generics.types.as_raw_slice();
-        if tref.as_builtin().is_none()
-            && self.krate.item_name(tref.id).debug_repr(self.krate) == "indexmap::map::IndexMap"
-        {
-            &args[..2]
-        } else {
-            args
-        }
+    /// The Rust name of a type that we don't generate, e.g. `core::option::Option`.
+    fn foreign_name(&self, id: TypeDeclId) -> String {
+        self.krate.item_name(id).debug_repr(self.krate)
     }
 
     /// Whether `ty` is known to be inhabited, assuming that among the members of the current
@@ -655,33 +653,20 @@ impl<'a> LeanCtx<'a> {
             tys.iter()
                 .all(|ty| self.is_inhabited(ty, args, block, inhabited))
         };
-        match ty.kind() {
-            TyKind::TypeVar(DeBruijnVar::Free(id)) => args
-                .get(id.index())
+        match ty {
+            Ty::Var(i) => args
+                .get(*i)
                 .is_none_or(|arg| self.is_inhabited(arg, &[], block, inhabited)),
-            TyKind::Adt(tref)
-                if tref.as_builtin().is_none() && self.decls.contains_key(&tref.id) =>
-            {
-                let (id, tys) = self.resolve(tref);
+            Ty::Adt(id, tys) if self.decls.contains_key(id) => {
+                let (id, tys) = self.resolve(*id, tys);
                 self.is_decl_inhabited(id, block, inhabited) && all_inhabited(tys)
             }
-            TyKind::Adt(tref) => {
-                // Containers are always inhabited.
-                let is_container = tref.as_builtin().is_none()
-                    && matches!(
-                        self.krate
-                            .item_name(tref.id)
-                            .debug_repr(self.krate)
-                            .as_str(),
-                        "alloc::vec::Vec"
-                            | "core::option::Option"
-                            | "charon_lib::ids::index_vec::IndexVec"
-                            | "charon_lib::ids::index_map::IndexMap"
-                            | "indexmap::map::IndexMap"
-                    );
-                is_container || all_inhabited(self.foreign_type_args(tref))
-            }
-            _ => true,
+            // Containers are always inhabited.
+            Ty::Adt(id, _) if self.foreign_name(*id) == "core::option::Option" => true,
+            Ty::List(_) | Ty::IndexMap(..) | Ty::Pairs(..) => true,
+            Ty::Adt(_, tys) | Ty::Tuple(tys) => all_inhabited(tys),
+            Ty::Result(ok, err) => all_inhabited(&[(**ok).clone(), (**err).clone()]),
+            Ty::Scalar(_) | Ty::String | Ty::Fun(..) => true,
         }
     }
 
@@ -745,59 +730,42 @@ impl<'a> LeanCtx<'a> {
 
     /// Convert a type to Lean. `params` gives the Lean types to use for the type variables.
     fn ty_to_lean(&self, ty: &Ty, scope: Scope, params: &[String]) -> String {
-        match ty.kind() {
-            TyKind::Scalar(scalar) => Self::scalar_to_lean(scalar).0.to_string(),
-            TyKind::TypeVar(DeBruijnVar::Free(id)) => params[id.index()].clone(),
-            TyKind::Adt(tref)
-                if tref.as_builtin().is_none() && self.decls.contains_key(&tref.id) =>
-            {
-                let (id, tys) = self.resolve(tref);
-                let args = tys.iter().map(|ty| self.ty_to_lean(ty, scope, params));
-                self.decl_ref(id, args.collect(), scope)
+        let to_lean = |ty: &Ty| self.ty_to_lean(ty, scope, params);
+        match ty {
+            Ty::Scalar(scalar) => Self::scalar_to_lean(scalar).0.to_string(),
+            Ty::String => "String".to_string(),
+            Ty::Var(i) => params[*i].clone(),
+            Ty::Tuple(tys) if tys.is_empty() => "Unit".to_string(),
+            Ty::Tuple(tys) => tys.iter().map(|ty| paren(to_lean(ty))).join(" × "),
+            Ty::List(ty) => app("Array", [to_lean(ty)]),
+            Ty::IndexMap(index, ty) => app("IndexMap", [to_lean(index), to_lean(ty)]),
+            Ty::Pairs(key, value) => {
+                format!(
+                    "Array ({} × {})",
+                    paren(to_lean(key)),
+                    paren(to_lean(value))
+                )
             }
-            TyKind::Adt(tref) => {
-                let mut args = self
-                    .foreign_type_args(tref)
-                    .iter()
-                    .map(|ty| self.ty_to_lean(ty, scope, params))
-                    .collect_vec();
-                match tref.as_builtin() {
-                    Some(BuiltinAdt::Box) => args.remove(0),
-                    Some(BuiltinAdt::Tuple) if args.is_empty() => "Unit".to_string(),
-                    Some(BuiltinAdt::Tuple) => args.into_iter().map(paren).join(" × "),
-                    Some(BuiltinAdt::Str) => unimplemented!("{ty:?}"),
-                    None => match self
-                        .krate
-                        .item_name(tref.id)
-                        .debug_repr(self.krate)
-                        .as_str()
-                    {
-                        "alloc::vec::Vec" | "thin_vec::ThinVec" => app("Array", args),
-                        "core::option::Option" => app("Option", args),
-                        "core::result::Result" => app("Except", args.into_iter().rev()),
-                        "alloc::string::String" | "ustr::Ustr" | "std::path::PathBuf" => {
-                            "String".to_string()
-                        }
-                        "nonmax::NonMaxU16" => "UInt16".to_string(),
-                        "charon_lib::utils::hash_cons::HashConsed"
-                        | "charon_lib::ast::type_level::type_info::WithCachedTypeInfo" => {
-                            args.remove(0)
-                        }
-                        "core::ops::range::RangeInclusive" => app("RangeInclusive", args),
-                        "charon_lib::ids::index_vec::IndexVec" => app("IndexVec", args),
-                        "charon_lib::ids::index_map::IndexMap" => app("IndexMap", args),
-                        "indexmap::map::IndexMap" => {
-                            format!(
-                                "Array ({} × {})",
-                                paren(args.remove(0)),
-                                paren(args.remove(0))
-                            )
-                        }
-                        name => panic!("unsupported type `{name}`"),
-                    },
+            Ty::Result(ok, err) => app("Except", [to_lean(err), to_lean(ok)]),
+            Ty::Fun(inputs, output) => {
+                let inputs = inputs.iter().map(|ty| paren(to_lean(ty)));
+                let output = app("PrintM", [to_lean(output)]);
+                inputs.chain([output]).join(" → ")
+            }
+            Ty::Adt(id, tys) if self.decls.contains_key(id) => {
+                let (id, tys) = self.resolve(*id, tys);
+                self.decl_ref(id, tys.iter().map(to_lean).collect(), scope)
+            }
+            Ty::Adt(id, tys) => {
+                let args = tys.iter().map(to_lean);
+                match self.foreign_name(*id).as_str() {
+                    "core::option::Option" => app("Option", args),
+                    "core::ops::range::RangeInclusive" => app("RangeInclusive", args),
+                    "std::path::PathBuf" => "String".to_string(),
+                    // The types of the printer, e.g. `FmtCtx`, which the Lean code defines.
+                    _ => app(self.krate.item_name(*id).short_str().unwrap(), args),
                 }
             }
-            _ => unimplemented!("{ty:?}"),
         }
     }
 
@@ -824,63 +792,38 @@ impl<'a> LeanCtx<'a> {
 
     /// The deserializer for a type. `params` gives the deserializers to use for the type variables.
     fn deserializer(&self, ty: &Ty, scope: Scope, params: &[String]) -> String {
-        match ty.kind() {
-            TyKind::Scalar(scalar) => Self::scalar_to_lean(scalar).1.to_string(),
-            TyKind::TypeVar(DeBruijnVar::Free(id)) => params[id.index()].clone(),
-            TyKind::Adt(tref)
-                if tref.as_builtin().is_none() && self.decls.contains_key(&tref.id) =>
-            {
-                let (id, tys) = self.resolve(tref);
-                let args = tys.iter().map(|ty| self.deserializer(ty, scope, params));
-                self.decl_deserializer(id, args.collect(), scope)
-            }
-            TyKind::Adt(tref) => {
-                let mut args = self
-                    .foreign_type_args(tref)
+        let de = |ty: &Ty| self.deserializer(ty, scope, params);
+        match ty {
+            Ty::Scalar(scalar) => Self::scalar_to_lean(scalar).1.to_string(),
+            Ty::String => "Postcard.string".to_string(),
+            Ty::Var(i) => params[*i].clone(),
+            Ty::Tuple(tys) => match tys.split_last() {
+                None => "(pure ())".to_string(),
+                Some((last, tys)) => tys
                     .iter()
-                    .map(|ty| self.deserializer(ty, scope, params))
-                    .collect_vec();
-                match tref.as_builtin() {
-                    Some(BuiltinAdt::Box) => args.remove(0),
-                    Some(BuiltinAdt::Tuple) => match args.pop() {
-                        None => "(pure ())".to_string(),
-                        Some(last) => args
-                            .into_iter()
-                            .rfold(last, |acc, arg| app("Postcard.pair", [arg, acc])),
-                    },
-                    Some(BuiltinAdt::Str) => unimplemented!("{ty:?}"),
-                    None => match self
-                        .krate
-                        .item_name(tref.id)
-                        .debug_repr(self.krate)
-                        .as_str()
-                    {
-                        "alloc::vec::Vec" | "thin_vec::ThinVec" => app("Postcard.array", args),
-                        "core::option::Option" => app("Postcard.option", args),
-                        "core::result::Result" => app("Postcard.result", args),
-                        "alloc::string::String" | "ustr::Ustr" | "std::path::PathBuf" => {
-                            "Postcard.string".to_string()
-                        }
-                        "nonmax::NonMaxU16" => "Postcard.u16".to_string(),
-                        "charon_lib::utils::hash_cons::HashConsed"
-                        | "charon_lib::ast::type_level::type_info::WithCachedTypeInfo" => {
-                            args.remove(0)
-                        }
-                        "core::ops::range::RangeInclusive" => app("Postcard.rangeInclusive", args),
-                        "charon_lib::ids::index_vec::IndexVec" => {
-                            app("Postcard.indexVec", [args.remove(1)])
-                        }
-                        "charon_lib::ids::index_map::IndexMap" => {
-                            app("Postcard.indexMap", [args.remove(1)])
-                        }
-                        "indexmap::map::IndexMap" => {
-                            app("Postcard.array", [app("Postcard.pair", args)])
-                        }
-                        name => panic!("unsupported type `{name}`"),
-                    },
+                    .rfold(de(last), |acc, ty| app("Postcard.pair", [de(ty), acc])),
+            },
+            Ty::List(ty) => app("Postcard.array", [de(ty)]),
+            Ty::IndexMap(_, ty) => app("Postcard.indexMap", [de(ty)]),
+            Ty::Pairs(key, value) => app(
+                "Postcard.array",
+                [app("Postcard.pair", [de(key), de(value)])],
+            ),
+            Ty::Result(ok, err) => app("Postcard.result", [de(ok), de(err)]),
+            Ty::Adt(id, tys) if self.decls.contains_key(id) => {
+                let (id, tys) = self.resolve(*id, tys);
+                self.decl_deserializer(id, tys.iter().map(de).collect(), scope)
+            }
+            Ty::Adt(id, tys) => {
+                let args = tys.iter().map(de);
+                match self.foreign_name(*id).as_str() {
+                    "core::option::Option" => app("Postcard.option", args),
+                    "core::ops::range::RangeInclusive" => app("Postcard.rangeInclusive", args),
+                    "std::path::PathBuf" => "Postcard.string".to_string(),
+                    name => panic!("unsupported type `{name}`"),
                 }
             }
-            _ => unimplemented!("{ty:?}"),
+            Ty::Fun(..) => unreachable!("functions aren't serialized"),
         }
     }
 
@@ -938,28 +881,26 @@ impl<'a> LeanCtx<'a> {
             .collect_vec();
         let params = Self::type_params(&all_params);
         let type_args = self.type_args(decl, scope);
-        match &decl.kind {
+        match decl.kind {
             DeclKind::Id => {
                 let _ = writeln!(out, "structure {name} where\n  index : Nat");
             }
             DeclKind::Alias(_) => unreachable!(),
             DeclKind::Struct(fields) => {
                 let _ = writeln!(out, "structure {name}{params} where");
-                for f in fields {
-                    if let Some(attr_info) = f.attr_info {
-                        out += &doc_comment(&doc_of(attr_info), "  ");
-                    }
+                for (i, f) in fields.iter().enumerate() {
+                    out += &doc_comment(&doc_of(&f.field.attr_info), "  ");
                     let ty = self.ty_to_lean(&f.ty, scope, &type_args);
-                    let _ = writeln!(out, "  {} : {ty}", f.name);
+                    let _ = writeln!(out, "  {} : {ty}", field_name(&f.field, i));
                 }
             }
             DeclKind::Enum(variants) => {
                 let _ = writeln!(out, "inductive {name}{params} where");
                 for v in variants {
-                    let mut doc = doc_of(&v.attr_info);
-                    if !v.fields.is_empty() && v.fields.iter().all(|f| !f.is_positional) {
-                        let field_docs = v
-                            .fields
+                    let mut doc = doc_of(&v.variant.attr_info);
+                    let fields = v.fields.iter().map(|f| &*f.field).collect_vec();
+                    if !fields.is_empty() && fields.iter().all(|f| !f.is_positional) {
+                        let field_docs = fields
                             .iter()
                             .map(|f| {
                                 let fdoc = doc_of(&f.attr_info);
@@ -970,20 +911,15 @@ impl<'a> LeanCtx<'a> {
                                 }
                             })
                             .join("");
-                        if v.fields.iter().any(|f| !doc_of(&f.attr_info).is_empty()) {
+                        if fields.iter().any(|f| !doc_of(&f.attr_info).is_empty()) {
                             let _ = write!(doc, "\n\nFields:{field_docs}");
                         }
                     }
                     out += &doc_comment(&doc, "  ");
-                    let _ = write!(out, "  | {}", lean_ident(&v.name));
+                    let _ = write!(out, "  | {}", lean_ident(&v.variant.name));
                     for (i, f) in v.fields.iter().enumerate() {
-                        let fname = if f.is_positional {
-                            format!("_{i}")
-                        } else {
-                            lean_ident(&f.name)
-                        };
                         let ty = self.ty_to_lean(&f.ty, scope, &type_args);
-                        let _ = write!(out, " ({fname} : {ty})");
+                        let _ = write!(out, " ({} : {ty})", field_name(&f.field, i));
                     }
                     out += "\n";
                 }
@@ -1134,7 +1070,7 @@ impl<'a> LeanCtx<'a> {
                 let mut out = "do\n    match ← Postcard.variant with\n".to_string();
                 for (i, v) in variants.iter().enumerate() {
                     let mut fields = v.fields.iter().map(|f| &f.ty);
-                    let constructor = format!("{constructor}.{}", lean_ident(&v.name));
+                    let constructor = format!("{constructor}.{}", lean_ident(&v.variant.name));
                     let body = fields_deserializer(&mut fields, &constructor);
                     let _ = writeln!(out, "    | {i} => {body}");
                 }
@@ -1167,12 +1103,18 @@ impl<'a> LeanCtx<'a> {
             sig
         };
         let body = |ctx: &Self, decl: &Decl, constructor: &str, scope: Scope| {
+            let table = dedup_table(&decl.name);
+            let tables = format!("(·.{table}) (fun t v => {{ t with {table} := v }})");
+            // See `name_as_list`.
+            if decl.tdecl.item_meta.name.debug_repr(ctx.krate) == NAME
+                && let DeclKind::Alias(Ty::List(elem)) = decl.kind
+            {
+                let elem = ctx.deserializer(elem, scope, &[]);
+                return format!("Postcard.dedupList {tables} {}", paren(elem));
+            }
             let mut body = ctx.deserializer_body(decl, constructor, scope);
             if decl.dedup {
-                let table = dedup_table(&decl.name);
-                body = format!(
-                    "Postcard.dedup (·.{table}) (fun t v => {{ t with {table} := v }}) <| {body}"
-                );
+                body = format!("Postcard.dedup {tables} <| {body}");
             }
             body
         };
@@ -1247,8 +1189,16 @@ impl<'a> LeanCtx<'a> {
 const HEADER: &str = "-- This file is automatically generated by `make generate-asts` in the root of the charon repository.\n-- Do not edit it by hand. The code-generation code is in `charon/src/bin/generate-asts`.\n";
 
 pub(crate) fn generate(crate_data: &TranslatedCrate, output_dir: &Path) -> Result<()> {
-    let gen_ctx = GenerateCtx::new(crate_data, &[]);
-    let mut ctx = LeanCtx::new(&gen_ctx)?;
+    let root = crate_data
+        .type_decls
+        .iter()
+        .find(|tdecl| {
+            tdecl.item_meta.name.debug_repr(crate_data) == "charon_lib::ast::krate::TranslatedCrate"
+        })
+        .context("Could not find `TranslatedCrate`")?;
+    let mut ir = ir::Decls::new(crate_data, vec![root.def_id]);
+    name_as_list(crate_data, &mut ir)?;
+    let mut ctx = LeanCtx::new(crate_data, &ir, root.def_id)?;
     let groups = ctx.compute_groups();
 
     let (types, derive_for) = ctx.generate_types(&groups);
@@ -1259,12 +1209,18 @@ pub(crate) fn generate(crate_data: &TranslatedCrate, output_dir: &Path) -> Resul
     let tables = ctx.generate_dedup_tables();
     let deserializers = ctx.generate_deserializers(&groups);
     let of_postcard = format!(
-        "{HEADER}\nimport Charon.Generated.Ast\nimport Charon.Postcard\n\n/-! Postcard deserializers for the Charon AST. -/\n\n-- The deserializers of the index types of `IndexVec`s are unused.\nset_option linter.unusedVariables false\n\nnamespace Charon\n\n{tables}\nabbrev M := Postcard.M DedupTables\n\n{deserializers}end Charon\n"
+        "{HEADER}\nimport Charon.Generated.Ast\nimport Charon.Postcard\n\n/-! Postcard deserializers for the Charon AST. -/\n\n-- The deserializers of the index types of `IndexMap`s are unused.\nset_option linter.unusedVariables false\n\nnamespace Charon\n\n{tables}\nabbrev M := Postcard.M DedupTables\n\n{deserializers}end Charon\n"
+    );
+
+    let printer = ctx.generate_printer(&ir)?;
+    let print = format!(
+        "{HEADER}\nimport Charon.PrintUtils\n\n/-! The pretty-printer, translated from the Rust one. -/\n\nset_option linter.unusedVariables false\n\nnamespace Charon.Print\n\n{printer}end Charon.Print\n"
     );
 
     let mut files = vec![
         ("Ast".to_string(), ast),
         ("OfPostcard".to_string(), of_postcard),
+        ("Print".to_string(), print),
     ];
     for class in DERIVED_CLASSES {
         let derives = derive_for

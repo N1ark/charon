@@ -19,7 +19,7 @@ const HIDDEN_TYPES: &[&str] = &[
 /// detect automatically).
 const DEDUPLICATED_TYPES: &[&str] = &["charon_lib::ast::meta::spans::Span"];
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Ty {
     /// The type parameter of the current declaration with this index.
     Var(usize),
@@ -40,7 +40,7 @@ pub enum Ty {
 
 impl Ty {
     /// Replace the type variables with the given types.
-    fn subst(self, args: &[Ty]) -> Ty {
+    pub fn subst(self, args: &[Ty]) -> Ty {
         let subst = |ty: Box<Ty>| Box::new(ty.subst(args));
         match self {
             Ty::Var(i) => args[i].clone(),

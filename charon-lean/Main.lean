@@ -51,9 +51,9 @@ def main (args : List String) : IO UInt32 := do
       let data ← CrateData.ofPostcardFile file
       let time := (← IO.monoMsNow) - start
       let k := data.translated
-      IO.println s!"{file}: {time}ms ({k.type_decls.values.size} types, \
-        {k.fun_decls.values.size} functions, {k.global_decls.values.size} globals, \
-        {k.trait_decls.values.size} traits, {k.trait_impls.values.size} impls)"
+      IO.println s!"{file}: {time}ms ({k.type_decls.countP Except.toBool} types, \
+        {k.fun_decls.countP Except.toBool} functions, {k.global_decls.countP Except.toBool} globals, \
+        {k.trait_decls.countP Except.toBool} traits, {k.trait_impls.countP Except.toBool} impls)"
     return 0
   | subcommand :: rest =>
     if subcommand == "rustc" || subcommand == "cargo" then

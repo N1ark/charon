@@ -6,7 +6,7 @@ import Charon.Postcard
 
 /-! Postcard deserializers for the Charon AST. -/
 
--- The deserializers of the index types of `IndexVec`s are unused.
+-- The deserializers of the index types of `IndexMap`s are unused.
 set_option linter.unusedVariables false
 
 namespace Charon
@@ -15,7 +15,7 @@ namespace Charon
 structure DedupTables where
   constantExpr : Array (Option ConstantExpr) := #[]
   inhabitedPredicate : Array (Option InhabitedPredicate) := #[]
-  nameNode : Array (Option NameNode) := #[]
+  name : Array (Option Name) := #[]
   sizeExpr : Array (Option SizeExpr) := #[]
   span : Array (Option Span) := #[]
   traitImplHeader : Array (Option TraitImplHeader) := #[]
@@ -79,7 +79,7 @@ def RegionParam.ofPostcard : M RegionParam :=
   do let x0 ← RegionId.ofPostcard; let x1 ← Postcard.option Postcard.string; let x2 ← Variance.ofPostcard; let x3 ← LifetimeMutability.ofPostcard; let x4 ← Postcard.bool; return RegionParam.mk x0 x1 x2 x3 x4
 
 def DeBruijnId.ofPostcard : M DeBruijnId :=
-  Postcard.u16
+  (UInt16.toNat <$> Postcard.u16)
 
 def DeBruijnVar.ofPostcard {Id : Type} (dec_Id : M Id) : M (DeBruijnVar Id) :=
   do
@@ -244,11 +244,8 @@ def ExternAbi.ofPostcard : M ExternAbi :=
 def TypeParam.ofPostcard : M TypeParam :=
   do let x0 ← TypeVarId.ofPostcard; let x1 ← Postcard.string; let x2 ← Variance.ofPostcard; return TypeParam.mk x0 x1 x2
 
-def TraitTypeConstraintId.ofPostcard : M TraitTypeConstraintId :=
-  return ⟨← Postcard.nat⟩
-
 def Loc.ofPostcard : M Loc :=
-  do let x0 ← Postcard.u32; let x1 ← Postcard.u32; return Loc.mk x0 x1
+  do let x0 ← (UInt32.toNat <$> Postcard.u32); let x1 ← (UInt32.toNat <$> Postcard.u32); return Loc.mk x0 x1
 
 def FileId.ofPostcard : M FileId :=
   return ⟨← Postcard.nat⟩
@@ -294,7 +291,7 @@ def Binder.Gen.ofPostcard {GenericParams T : Type} (dec_GenericParams : M Generi
   do let x0 ← dec_GenericParams; let x1 ← dec_T; let x2 ← BinderKind.ofPostcard; return Binder.Gen.mk x0 x1 x2
 
 def RegionBinder.Gen.ofPostcard {PolyOutlivesPred T : Type} (dec_PolyOutlivesPred : M PolyOutlivesPred) (dec_T : M T) : M (RegionBinder.Gen PolyOutlivesPred T) :=
-  do let x0 ← Postcard.indexVec RegionParam.ofPostcard; let x1 ← Postcard.array dec_PolyOutlivesPred; let x2 ← dec_T; return RegionBinder.Gen.mk x0 x1 x2
+  do let x0 ← Postcard.array RegionParam.ofPostcard; let x1 ← Postcard.array dec_PolyOutlivesPred; let x2 ← dec_T; return RegionBinder.Gen.mk x0 x1 x2
 
 mutual
 
@@ -305,7 +302,7 @@ partial def Byte.ofPostcard : M Byte :=
   do
     match ← Postcard.variant with
     | 0 => do return Byte.Uninit
-    | 1 => do let x0 ← Postcard.u8; return Byte.Value x0
+    | 1 => do let x0 ← (UInt8.toNat <$> Postcard.u8); return Byte.Value x0
     | 2 => do let x0 ← PointerFragment.ofPostcard; return Byte.Provenance x0
     | n => Postcard.fail s!"unknown variant {n} of `Byte`"
 
@@ -350,12 +347,12 @@ partial def ConstantExprKind.ofPostcard : M ConstantExprKind :=
     | 1 => do let x0 ← IntegerValue.ofPostcard; return ConstantExprKind.Integer x0
     | 2 => do let x0 ← Postcard.char; return ConstantExprKind.Char x0
     | 3 => do let x0 ← FloatValue.ofPostcard; return ConstantExprKind.Float x0
-    | 4 => do let x0 ← Postcard.option VariantId.ofPostcard; let x1 ← Postcard.indexVec ConstantExpr.ofPostcard; return ConstantExprKind.Adt x0 x1
+    | 4 => do let x0 ← Postcard.option VariantId.ofPostcard; let x1 ← Postcard.array ConstantExpr.ofPostcard; return ConstantExprKind.Adt x0 x1
     | 5 => do let x0 ← Postcard.array ConstantExpr.ofPostcard; return ConstantExprKind.Array x0
     | 6 => do let x0 ← GlobalPlace.ofPostcard; let x1 ← Postcard.option UnsizingMetadata.ofPostcard; return ConstantExprKind.Ref x0 x1
     | 7 => do let x0 ← RefKind.ofPostcard; let x1 ← GlobalPlace.ofPostcard; let x2 ← Postcard.option UnsizingMetadata.ofPostcard; return ConstantExprKind.Ptr x0 x1 x2
     | 8 => do let x0 ← Postcard.string; return ConstantExprKind.Str x0
-    | 9 => do let x0 ← Postcard.array Postcard.u8; return ConstantExprKind.ByteStr x0
+    | 9 => do let x0 ← Postcard.array ((UInt8.toNat <$> Postcard.u8)); return ConstantExprKind.ByteStr x0
     | 10 => do let x0 ← FnPtr.ofPostcard; return ConstantExprKind.FnDef x0
     | 11 => do let x0 ← FnPtr.ofPostcard; return ConstantExprKind.FnPtr x0
     | 12 => do let x0 ← ConstantExpr.ofPostcard; let x1 ← CastKind.ofPostcard; return ConstantExprKind.Cast x0 x1
@@ -393,10 +390,10 @@ partial def FunSig.ofPostcard : M FunSig :=
   do let x0 ← Postcard.bool; let x1 ← ExternAbi.ofPostcard; let x2 ← Postcard.bool; let x3 ← Postcard.array Ty.ofPostcard; let x4 ← Ty.ofPostcard; return FunSig.mk x0 x1 x2 x3 x4
 
 partial def GenericArgs.ofPostcard : M GenericArgs :=
-  do let x0 ← Postcard.indexVec Region.ofPostcard; let x1 ← Postcard.indexVec Ty.ofPostcard; let x2 ← Postcard.indexVec ConstantExpr.ofPostcard; let x3 ← Postcard.indexVec PolyTraitRef.ofPostcard; return GenericArgs.mk x0 x1 x2 x3
+  do let x0 ← Postcard.array Region.ofPostcard; let x1 ← Postcard.array Ty.ofPostcard; let x2 ← Postcard.array ConstantExpr.ofPostcard; let x3 ← Postcard.array PolyTraitRef.ofPostcard; return GenericArgs.mk x0 x1 x2 x3
 
 partial def GenericParams.ofPostcard : M GenericParams :=
-  do let x0 ← Postcard.indexVec RegionParam.ofPostcard; let x1 ← Postcard.indexVec TypeParam.ofPostcard; let x2 ← Postcard.indexVec ConstGenericParam.ofPostcard; let x3 ← Postcard.indexVec TraitParam.ofPostcard; let x4 ← Postcard.array PolyOutlivesPred.ofPostcard; let x5 ← Postcard.indexVec (RegionBinder.ofPostcard TraitTypeConstraint.ofPostcard); return GenericParams.mk x0 x1 x2 x3 x4 x5
+  do let x0 ← Postcard.array RegionParam.ofPostcard; let x1 ← Postcard.array TypeParam.ofPostcard; let x2 ← Postcard.array ConstGenericParam.ofPostcard; let x3 ← Postcard.array TraitParam.ofPostcard; let x4 ← Postcard.array PolyOutlivesPred.ofPostcard; let x5 ← Postcard.array (RegionBinder.ofPostcard TraitTypeConstraint.ofPostcard); return GenericParams.mk x0 x1 x2 x3 x4 x5
 
 partial def GlobalDeclRef.ofPostcard : M GlobalDeclRef :=
   do let x0 ← GlobalDeclId.ofPostcard; let x1 ← GenericArgs.ofPostcard; return GlobalDeclRef.mk x0 x1
@@ -424,10 +421,10 @@ partial def OutlivesPred.ofPostcard : M OutlivesPred :=
   do let x0 ← Region.ofPostcard; let x1 ← Region.ofPostcard; return OutlivesPred.mk x0 x1
 
 partial def PointerFragment.ofPostcard : M PointerFragment :=
-  do let x0 ← GlobalProvenance.ofPostcard; let x1 ← IntegerValue.ofPostcard; let x2 ← Postcard.u8; return PointerFragment.mk x0 x1 x2
+  do let x0 ← GlobalProvenance.ofPostcard; let x1 ← IntegerValue.ofPostcard; let x2 ← (UInt8.toNat <$> Postcard.u8); return PointerFragment.mk x0 x1 x2
 
 partial def PolyOutlivesPred.ofPostcard : M PolyOutlivesPred :=
-  do let x0 ← Postcard.indexVec RegionParam.ofPostcard; let x1 ← Postcard.array PolyOutlivesPred.ofPostcard; let x2 ← OutlivesPred.ofPostcard; return PolyOutlivesPred.mk x0 x1 x2
+  do let x0 ← Postcard.array RegionParam.ofPostcard; let x1 ← Postcard.array PolyOutlivesPred.ofPostcard; let x2 ← OutlivesPred.ofPostcard; return PolyOutlivesPred.mk x0 x1 x2
 
 partial def PolyTraitRef.ofPostcard : M PolyTraitRef :=
   RegionBinder.ofPostcard TraitRef.ofPostcard
@@ -437,20 +434,20 @@ partial def Region.ofPostcard : M Region :=
     match ← Postcard.variant with
     | 0 => do let x0 ← DeBruijnVar.ofPostcard RegionId.ofPostcard; return Region.Var x0
     | 1 => do let x0 ← Ty.ofPostcard; return Region.Llo x0
-    | 2 => do let x0 ← Postcard.pair Region.ofPostcard Region.ofPostcard; return Region.Intersection x0
+    | 2 => do let x0 ← Region.ofPostcard; let x1 ← Region.ofPostcard; return Region.Intersection x0 x1
     | 3 => do return Region.Static
     | 4 => do let x0 ← RegionId.ofPostcard; return Region.Body x0
     | 5 => do return Region.Erased
     | n => Postcard.fail s!"unknown variant {n} of `Region`"
 
 partial def RegionArgs.ofPostcard : M RegionArgs :=
-  do let x0 ← Postcard.indexVec Region.ofPostcard; return RegionArgs.mk x0
+  do let x0 ← Postcard.array Region.ofPostcard; return RegionArgs.mk x0
 
 partial def RegionBinder.ofPostcard {T : Type} (dec_T : M T) : M (RegionBinder T) :=
   RegionBinder.Gen.ofPostcard PolyOutlivesPred.ofPostcard dec_T
 
 partial def TraitAssocTyImpl.ofPostcard : M TraitAssocTyImpl :=
-  do let x0 ← Ty.ofPostcard; let x1 ← Postcard.indexVec PolyTraitRef.ofPostcard; return TraitAssocTyImpl.mk x0 x1
+  do let x0 ← Ty.ofPostcard; let x1 ← Postcard.array PolyTraitRef.ofPostcard; return TraitAssocTyImpl.mk x0 x1
 
 partial def TraitDeclRef.ofPostcard : M TraitDeclRef :=
   do let x0 ← TraitDeclId.ofPostcard; let x1 ← GenericArgs.ofPostcard; return TraitDeclRef.mk x0 x1
@@ -475,7 +472,7 @@ partial def TraitRefKind.ofPostcard : M TraitRefKind :=
     | 2 => do let x0 ← TraitRef.ofPostcard; let x1 ← TraitClauseId.ofPostcard; let x2 ← RegionArgs.ofPostcard; return TraitRefKind.ParentClause x0 x1 x2
     | 3 => do let x0 ← TraitRef.ofPostcard; let x1 ← AssocTypeId.ofPostcard; let x2 ← GenericArgs.ofPostcard; let x3 ← TraitClauseId.ofPostcard; let x4 ← RegionArgs.ofPostcard; return TraitRefKind.ItemClause x0 x1 x2 x3 x4
     | 4 => do return TraitRefKind.SelfId
-    | 5 => do let x0 ← BuiltinImplData.ofPostcard; let x1 ← Postcard.indexVec PolyTraitRef.ofPostcard; let x2 ← Postcard.indexMap TraitAssocTyImpl.ofPostcard; let x3 ← Postcard.option GlobalDeclRef.ofPostcard; return TraitRefKind.BuiltinOrAuto x0 x1 x2 x3
+    | 5 => do let x0 ← BuiltinImplData.ofPostcard; let x1 ← Postcard.array PolyTraitRef.ofPostcard; let x2 ← Postcard.indexMap TraitAssocTyImpl.ofPostcard; let x3 ← Postcard.option GlobalDeclRef.ofPostcard; return TraitRefKind.BuiltinOrAuto x0 x1 x2 x3
     | 6 => do let x0 ← Postcard.string; return TraitRefKind.Unknown x0
     | n => Postcard.fail s!"unknown variant {n} of `TraitRefKind`"
 
@@ -539,8 +536,8 @@ def AggregateKind.ofPostcard : M AggregateKind :=
 def AlignmentModifier.ofPostcard : M AlignmentModifier :=
   do
     match ← Postcard.variant with
-    | 0 => do let x0 ← Postcard.u64; return AlignmentModifier.Align x0
-    | 1 => do let x0 ← Postcard.u64; return AlignmentModifier.Pack x0
+    | 0 => do let x0 ← Postcard.nat; return AlignmentModifier.Align x0
+    | 1 => do let x0 ← Postcard.nat; return AlignmentModifier.Pack x0
     | n => Postcard.fail s!"unknown variant {n} of `AlignmentModifier`"
 
 def Arch.ofPostcard : M Arch :=
@@ -615,7 +612,7 @@ partial def PlaceKind.ofPostcard : M PlaceKind :=
   do
     match ← Postcard.variant with
     | 0 => do let x0 ← LocalId.ofPostcard; return PlaceKind.Local x0
-    | 1 => do let x0 ← Postcard.pair Place.ofPostcard ProjectionElem.ofPostcard; return PlaceKind.Projection x0
+    | 1 => do let x0 ← Place.ofPostcard; let x1 ← ProjectionElem.ofPostcard; return PlaceKind.Projection x0 x1
     | 2 => do let x0 ← GlobalDeclRef.ofPostcard; return PlaceKind.Global x0
     | n => Postcard.fail s!"unknown variant {n} of `PlaceKind`"
 
@@ -754,7 +751,7 @@ def TraitItemName.ofPostcard : M TraitItemName :=
   Postcard.string
 
 def AssocItemNames.ofPostcard : M AssocItemNames :=
-  do let x0 ← Postcard.indexVec TraitItemName.ofPostcard; let x1 ← Postcard.indexVec TraitItemName.ofPostcard; let x2 ← Postcard.indexVec TraitItemName.ofPostcard; return AssocItemNames.mk x0 x1 x2
+  do let x0 ← Postcard.array TraitItemName.ofPostcard; let x1 ← Postcard.array TraitItemName.ofPostcard; let x2 ← Postcard.array TraitItemName.ofPostcard; return AssocItemNames.mk x0 x1 x2
 
 def InlineAttr.ofPostcard : M InlineAttr :=
   do
@@ -820,7 +817,7 @@ def Ident.ofPostcard : M Ident :=
   do let x0 ← Postcard.string; let x1 ← Span.ofPostcard; return Ident.mk x0 x1
 
 def RustcVersion.ofPostcard : M RustcVersion :=
-  do let x0 ← Postcard.u16; let x1 ← Postcard.u16; let x2 ← Postcard.u16; return RustcVersion.mk x0 x1 x2
+  do let x0 ← (UInt16.toNat <$> Postcard.u16); let x1 ← (UInt16.toNat <$> Postcard.u16); let x2 ← (UInt16.toNat <$> Postcard.u16); return RustcVersion.mk x0 x1 x2
 
 def DeprecatedSince.ofPostcard : M DeprecatedSince :=
   do
@@ -853,7 +850,7 @@ def AttributeKind.ofPostcard : M AttributeKind :=
     | 12 => do let x0 ← Span.ofPostcard; return AttributeKind.NoMangle x0
     | 13 => do let x0 ← Span.ofPostcard; return AttributeKind.NonExhaustive x0
     | 14 => do let x0 ← OptimizeAttr.ofPostcard; let x1 ← Span.ofPostcard; return AttributeKind.Optimize x0 x1
-    | 15 => do let x0 ← Postcard.u64; let x1 ← Span.ofPostcard; return AttributeKind.RustcAlign x0 x1
+    | 15 => do let x0 ← Postcard.nat; let x1 ← Span.ofPostcard; return AttributeKind.RustcAlign x0 x1
     | 16 => do return AttributeKind.RustcAllocator
     | 17 => do return AttributeKind.RustcAllocatorZeroed
     | 18 => do let x0 ← Postcard.string; return AttributeKind.RustcAllocatorZeroedVariant x0
@@ -896,9 +893,6 @@ def BinaryFormat.ofPostcard : M BinaryFormat :=
     | 3 => do return BinaryFormat.Wasm
     | 4 => do return BinaryFormat.Xcoff
     | n => Postcard.fail s!"unknown variant {n} of `BinaryFormat`"
-
-def Ullbc.BlockId.ofPostcard : M Ullbc.BlockId :=
-  return ⟨← Postcard.nat⟩
 
 def UnwindKind.ofPostcard : M UnwindKind :=
   do
@@ -994,6 +988,9 @@ def Ullbc.StatementKind.ofPostcard : M Ullbc.StatementKind :=
 def Ullbc.Statement.ofPostcard : M Ullbc.Statement :=
   do let x0 ← Span.ofPostcard; let x1 ← Ullbc.StatementKind.ofPostcard; let x2 ← Postcard.array Postcard.string; return Ullbc.Statement.mk x0 x1 x2
 
+def Ullbc.BlockId.ofPostcard : M Ullbc.BlockId :=
+  return ⟨← Postcard.nat⟩
+
 def SwitchScrutinee.ofPostcard : M SwitchScrutinee :=
   do
     match ← Postcard.variant with
@@ -1005,7 +1002,7 @@ def SwitchData.ofPostcard : M SwitchData :=
   do let x0 ← SwitchScrutinee.ofPostcard; let x1 ← Postcard.array (Postcard.pair ConstantExpr.ofPostcard BranchId.ofPostcard); let x2 ← Postcard.option BranchId.ofPostcard; return SwitchData.mk x0 x1 x2
 
 def InlineAsm.ofPostcard : M InlineAsm :=
-  do let x0 ← AsmKind.ofPostcard; let x1 ← Postcard.array AsmTemplatePiece.ofPostcard; let x2 ← Postcard.indexVec AsmOperand.ofPostcard; let x3 ← AsmOptions.ofPostcard; return InlineAsm.mk x0 x1 x2 x3
+  do let x0 ← AsmKind.ofPostcard; let x1 ← Postcard.array AsmTemplatePiece.ofPostcard; let x2 ← Postcard.array AsmOperand.ofPostcard; let x3 ← AsmOptions.ofPostcard; return InlineAsm.mk x0 x1 x2 x3
 
 def FunDeclRef.ofPostcard : M FunDeclRef :=
   do let x0 ← FunDeclId.ofPostcard; let x1 ← GenericArgs.ofPostcard; return FunDeclRef.mk x0 x1
@@ -1021,11 +1018,11 @@ def TerminatorKind.ofPostcard : M TerminatorKind :=
   do
     match ← Postcard.variant with
     | 0 => do let x0 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.Goto x0
-    | 1 => do let x0 ← SwitchData.ofPostcard; let x1 ← Postcard.indexVec Ullbc.BlockId.ofPostcard; return TerminatorKind.Switch x0 x1
+    | 1 => do let x0 ← SwitchData.ofPostcard; let x1 ← Postcard.array Ullbc.BlockId.ofPostcard; return TerminatorKind.Switch x0 x1
     | 2 => do let x0 ← Call.ofPostcard; let x1 ← Place.ofPostcard; let x2 ← Ullbc.BlockId.ofPostcard; let x3 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.Call x0 x1 x2 x3
     | 3 => do let x0 ← DropKind.ofPostcard; let x1 ← Place.ofPostcard; let x2 ← FnPtr.ofPostcard; let x3 ← Ullbc.BlockId.ofPostcard; let x4 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.Drop x0 x1 x2 x3 x4
     | 4 => do let x0 ← Place.ofPostcard; let x1 ← Ullbc.BlockId.ofPostcard; let x2 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.DropEmptyBox x0 x1 x2
-    | 5 => do let x0 ← InlineAsm.ofPostcard; let x1 ← Postcard.option Ullbc.BlockId.ofPostcard; let x2 ← Postcard.indexVec Ullbc.BlockId.ofPostcard; let x3 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.InlineAsm x0 x1 x2 x3
+    | 5 => do let x0 ← InlineAsm.ofPostcard; let x1 ← Postcard.option Ullbc.BlockId.ofPostcard; let x2 ← Postcard.array Ullbc.BlockId.ofPostcard; let x3 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.InlineAsm x0 x1 x2 x3
     | 6 => do let x0 ← Assert.ofPostcard; let x1 ← Ullbc.BlockId.ofPostcard; let x2 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.Assert x0 x1 x2
     | 7 => do let x0 ← Call.ofPostcard; let x1 ← Ullbc.BlockId.ofPostcard; return TerminatorKind.Panic x0 x1
     | 8 => do let x0 ← UnwindTerminateReason.ofPostcard; let x1 ← FunDeclRef.ofPostcard; return TerminatorKind.UnwindTerminate x0 x1
@@ -1069,9 +1066,9 @@ partial def Llbc.StatementKind.ofPostcard : M Llbc.StatementKind :=
     | 6 => do let x0 ← Place.ofPostcard; let x1 ← FnPtr.ofPostcard; let x2 ← DropKind.ofPostcard; let x3 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.Drop x0 x1 x2 x3
     | 7 => do let x0 ← Place.ofPostcard; let x1 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.DropEmptyBox x0 x1
     | 8 => do let x0 ← Assert.ofPostcard; let x1 ← AbortKind.ofPostcard; let x2 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.Assert x0 x1 x2
-    | 9 => do let x0 ← InlineAsm.ofPostcard; let x1 ← Postcard.option Llbc.Block.ofPostcard; let x2 ← Postcard.indexVec Llbc.Block.ofPostcard; let x3 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.InlineAsm x0 x1 x2 x3
+    | 9 => do let x0 ← InlineAsm.ofPostcard; let x1 ← Postcard.option Llbc.Block.ofPostcard; let x2 ← Postcard.array Llbc.Block.ofPostcard; let x3 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.InlineAsm x0 x1 x2 x3
     | 10 => do let x0 ← Call.ofPostcard; let x1 ← Place.ofPostcard; let x2 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.Call x0 x1 x2
-    | 11 => do let x0 ← SwitchData.ofPostcard; let x1 ← Postcard.indexVec Llbc.Block.ofPostcard; return Llbc.StatementKind.Switch x0 x1
+    | 11 => do let x0 ← SwitchData.ofPostcard; let x1 ← Postcard.array Llbc.Block.ofPostcard; return Llbc.StatementKind.Switch x0 x1
     | 12 => do let x0 ← Llbc.Block.ofPostcard; return Llbc.StatementKind.Loop x0
     | 13 => do let x0 ← Postcard.nat; return Llbc.StatementKind.Break x0
     | 14 => do let x0 ← Postcard.nat; return Llbc.StatementKind.Continue x0
@@ -1098,10 +1095,10 @@ def Local.ofPostcard : M Local :=
   do let x0 ← LocalId.ofPostcard; let x1 ← Postcard.option Postcard.string; let x2 ← Span.ofPostcard; let x3 ← Ty.ofPostcard; let x4 ← Postcard.bool; let x5 ← Postcard.array PlaceTypeConstraint.ofPostcard; let x6 ← Postcard.option Place.ofPostcard; return Local.mk x0 x1 x2 x3 x4 x5 x6
 
 def Locals.ofPostcard : M Locals :=
-  do let x0 ← Postcard.nat; let x1 ← Postcard.indexVec Local.ofPostcard; return Locals.mk x0 x1
+  do let x0 ← Postcard.nat; let x1 ← Postcard.array Local.ofPostcard; return Locals.mk x0 x1
 
 def GExprBody.ofPostcard {T : Type} (dec_T : M T) : M (GExprBody T) :=
-  do let x0 ← Span.ofPostcard; let x1 ← Postcard.nat; let x2 ← Locals.ofPostcard; let x3 ← dec_T; let x4 ← Postcard.array (Postcard.pair Postcard.u32 (Postcard.array Postcard.string)); return GExprBody.mk x0 x1 x2 x3 x4
+  do let x0 ← Span.ofPostcard; let x1 ← Postcard.nat; let x2 ← Locals.ofPostcard; let x3 ← dec_T; let x4 ← Postcard.array (Postcard.pair ((UInt32.toNat <$> Postcard.u32)) (Postcard.array Postcard.string)); return GExprBody.mk x0 x1 x2 x3 x4
 
 def Error.ofPostcard : M Error :=
   do let x0 ← Span.ofPostcard; let x1 ← Postcard.string; return Error.mk x0 x1
@@ -1109,7 +1106,7 @@ def Error.ofPostcard : M Error :=
 def Body.ofPostcard : M Body :=
   do
     match ← Postcard.variant with
-    | 0 => do let x0 ← GExprBody.ofPostcard (Postcard.indexVec Ullbc.BlockData.ofPostcard); return Body.Unstructured x0
+    | 0 => do let x0 ← GExprBody.ofPostcard (Postcard.array Ullbc.BlockData.ofPostcard); return Body.Unstructured x0
     | 1 => do let x0 ← GExprBody.ofPostcard Llbc.Block.ofPostcard; return Body.Structured x0
     | 2 => do let x0 ← TargetMap.ofPostcard FunDeclRef.ofPostcard; return Body.TargetDispatch x0
     | 3 => do let x0 ← Postcard.string; let x1 ← LinkedExtern.ofPostcard; return Body.Extern x0 x1
@@ -1145,6 +1142,17 @@ def BuiltinPathElem.ofPostcard : M BuiltinPathElem :=
     | 11 => do return BuiltinPathElem.VTableDropShim
     | 12 => do return BuiltinPathElem.IntrinsicFallback
     | n => Postcard.fail s!"unknown variant {n} of `BuiltinPathElem`"
+
+mutual
+
+partial def ByteChunk.ofPostcard : M ByteChunk :=
+  do
+    match ← Postcard.variant with
+    | 0 => do let x0 ← Postcard.nat; let x1 ← Postcard.nat; return ByteChunk.Range x0 x1
+    | 1 => do let x0 ← Postcard.nat; let x1 ← Postcard.nat; let x2 ← Postcard.nat; let x3 ← Postcard.array ByteChunk.ofPostcard; return ByteChunk.Repeat x0 x1 x2 x3
+    | n => Postcard.fail s!"unknown variant {n} of `ByteChunk`"
+
+end
 
 def X86Call.ofPostcard : M X86Call :=
   do
@@ -1243,7 +1251,7 @@ def Movability.ofPostcard : M Movability :=
     | n => Postcard.fail s!"unknown variant {n} of `Movability`"
 
 def CoroutineInfo.ofPostcard : M CoroutineInfo :=
-  do let x0 ← CoroutineKind.ofPostcard; let x1 ← Movability.ofPostcard; let x2 ← Postcard.indexVec (Postcard.indexVec CoroutineField.ofPostcard); let x3 ← Postcard.indexVec (Postcard.array CoroutineSavedLocalId.ofPostcard); let x4 ← FunDeclRef.ofPostcard; let x5 ← TraitImplRef.ofPostcard; return CoroutineInfo.mk x0 x1 x2 x3 x4 x5
+  do let x0 ← CoroutineKind.ofPostcard; let x1 ← Movability.ofPostcard; let x2 ← Postcard.array (Postcard.array CoroutineField.ofPostcard); let x3 ← Postcard.array (Postcard.array CoroutineSavedLocalId.ofPostcard); let x4 ← FunDeclRef.ofPostcard; let x5 ← TraitImplRef.ofPostcard; return CoroutineInfo.mk x0 x1 x2 x3 x4 x5
 
 def GDeclarationGroup.ofPostcard {Id : Type} (dec_Id : M Id) : M (GDeclarationGroup Id) :=
   do
@@ -1311,7 +1319,7 @@ def OffsetGuarantee.ofPostcard : M OffsetGuarantee :=
     | n => Postcard.fail s!"unknown variant {n} of `OffsetGuarantee`"
 
 def OffsetExpr.ofPostcard : M OffsetExpr :=
-  do let x0 ← Postcard.option OffsetGuarantee.ofPostcard; let x1 ← Postcard.option Postcard.u64; return OffsetExpr.mk x0 x1
+  do let x0 ← Postcard.option OffsetGuarantee.ofPostcard; let x1 ← Postcard.option Postcard.nat; return OffsetExpr.mk x0 x1
 
 def IntegerRange.ofPostcard : M IntegerRange :=
   do let x0 ← IntegerValue.ofPostcard; let x1 ← IntegerValue.ofPostcard; return IntegerRange.mk x0 x1
@@ -1388,15 +1396,8 @@ def PathElem.ofPostcard : M PathElem :=
     | 5 => do let x0 ← Error.ofPostcard; return PathElem.Error x0
     | n => Postcard.fail s!"unknown variant {n} of `PathElem`"
 
-mutual
-
-partial def Name.ofPostcard : M Name :=
-  Postcard.option NameNode.ofPostcard
-
-partial def NameNode.ofPostcard : M NameNode :=
-  Postcard.dedup (·.nameNode) (fun t v => { t with nameNode := v }) <| do let x0 ← Name.ofPostcard; let x1 ← PathElem.ofPostcard; return NameNode.mk x0 x1
-
-end
+def Name.ofPostcard : M Name :=
+  Postcard.dedupList (·.name) (fun t v => { t with name := v }) PathElem.ofPostcard
 
 def LangItem.ofPostcard : M LangItem :=
   do
@@ -1729,23 +1730,8 @@ partial def InhabitedPredicateKind.ofPostcard : M InhabitedPredicateKind :=
 
 end
 
-def NotTranslatedReason.ofPostcard : M NotTranslatedReason :=
-  do
-    match ← Postcard.variant with
-    | 0 => do return NotTranslatedReason.NotUsed
-    | 1 => do return NotTranslatedReason.Excluded
-    | 2 => do let x0 ← Error.ofPostcard; return NotTranslatedReason.Error x0
-    | 3 => do return NotTranslatedReason.Removed
-    | n => Postcard.fail s!"unknown variant {n} of `NotTranslatedReason`"
-
-def NotTranslated.ofPostcard : M NotTranslated :=
-  do let x0 ← Name.ofPostcard; let x1 ← NotTranslatedReason.ofPostcard; return NotTranslated.mk x0 x1
-
-def ItemMap.ofPostcard {I T : Type} (dec_I : M I) (dec_T : M T) : M (ItemMap I T) :=
-  Postcard.indexVec (Postcard.result dec_T NotTranslated.ofPostcard)
-
 def VariantLayout.ofPostcard : M VariantLayout :=
-  do let x0 ← Postcard.indexVec OffsetExpr.ofPostcard; let x1 ← InhabitedPredicate.ofPostcard; let x2 ← Postcard.array (Postcard.pair Postcard.u64 IntegerValue.ofPostcard); return VariantLayout.mk x0 x1 x2
+  do let x0 ← Postcard.array OffsetExpr.ofPostcard; let x1 ← InhabitedPredicate.ofPostcard; let x2 ← Postcard.array (Postcard.pair Postcard.nat IntegerValue.ofPostcard); return VariantLayout.mk x0 x1 x2
 
 def ReprAlgorithm.ofPostcard : M ReprAlgorithm :=
   do
@@ -1759,7 +1745,19 @@ def ReprOptions.ofPostcard : M ReprOptions :=
   do let x0 ← ReprAlgorithm.ofPostcard; let x1 ← Postcard.option AlignmentModifier.ofPostcard; let x2 ← Postcard.bool; let x3 ← Postcard.option IntegerTy.ofPostcard; return ReprOptions.mk x0 x1 x2 x3
 
 def Layout.ofPostcard : M Layout :=
-  do let x0 ← Size.ofPostcard; let x1 ← Size.ofPostcard; let x2 ← Postcard.option Discriminator.ofPostcard; let x3 ← InhabitedPredicate.ofPostcard; let x4 ← InhabitedPredicate.ofPostcard; let x5 ← Postcard.indexVec (Postcard.option VariantLayout.ofPostcard); let x6 ← Postcard.option (Postcard.array (Postcard.pair Postcard.u64 Postcard.u64)); let x7 ← Postcard.option (Postcard.array (Postcard.pair Postcard.u64 Postcard.u64)); let x8 ← ReprOptions.ofPostcard; return Layout.mk x0 x1 x2 x3 x4 x5 x6 x7 x8
+  do let x0 ← Size.ofPostcard; let x1 ← Size.ofPostcard; let x2 ← Postcard.option Discriminator.ofPostcard; let x3 ← InhabitedPredicate.ofPostcard; let x4 ← InhabitedPredicate.ofPostcard; let x5 ← Postcard.array (Postcard.option VariantLayout.ofPostcard); let x6 ← Postcard.option (Postcard.array ByteChunk.ofPostcard); let x7 ← Postcard.option (Postcard.array ByteChunk.ofPostcard); let x8 ← ReprOptions.ofPostcard; return Layout.mk x0 x1 x2 x3 x4 x5 x6 x7 x8
+
+def NotTranslatedReason.ofPostcard : M NotTranslatedReason :=
+  do
+    match ← Postcard.variant with
+    | 0 => do return NotTranslatedReason.NotUsed
+    | 1 => do return NotTranslatedReason.Excluded
+    | 2 => do let x0 ← Error.ofPostcard; return NotTranslatedReason.Error x0
+    | 3 => do return NotTranslatedReason.Removed
+    | n => Postcard.fail s!"unknown variant {n} of `NotTranslatedReason`"
+
+def NotTranslated.ofPostcard : M NotTranslated :=
+  do let x0 ← Name.ofPostcard; let x1 ← NotTranslatedReason.ofPostcard; return NotTranslated.mk x0 x1
 
 def Os.ofPostcard : M Os :=
   do
@@ -1854,13 +1852,13 @@ def RuntimeChecks.ofPostcard : M RuntimeChecks :=
   do let x0 ← Postcard.bool; let x1 ← Postcard.bool; let x2 ← Postcard.bool; return RuntimeChecks.mk x0 x1 x2
 
 def TargetInfo.ofPostcard : M TargetInfo :=
-  do let x0 ← Arch.ofPostcard; let x1 ← Postcard.string; let x2 ← Os.ofPostcard; let x3 ← Env.ofPostcard; let x4 ← CfgAbi.ofPostcard; let x5 ← Postcard.array Postcard.string; let x6 ← BinaryFormat.ofPostcard; let x7 ← PanicStrategy.ofPostcard; let x8 ← Postcard.u64; let x9 ← Postcard.u64; let x10 ← Postcard.bool; let x11 ← IntTy.ofPostcard; let x12 ← Postcard.array (Postcard.pair ScalarTy.ofPostcard Postcard.u64); let x13 ← Postcard.array (Postcard.pair ExternAbi.ofPostcard CanonAbi.ofPostcard); return TargetInfo.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13
+  do let x0 ← Arch.ofPostcard; let x1 ← Postcard.string; let x2 ← Os.ofPostcard; let x3 ← Env.ofPostcard; let x4 ← CfgAbi.ofPostcard; let x5 ← Postcard.array Postcard.string; let x6 ← BinaryFormat.ofPostcard; let x7 ← PanicStrategy.ofPostcard; let x8 ← Postcard.nat; let x9 ← Postcard.nat; let x10 ← Postcard.bool; let x11 ← IntTy.ofPostcard; let x12 ← Postcard.array (Postcard.pair ScalarTy.ofPostcard Postcard.nat); let x13 ← Postcard.array (Postcard.pair ExternAbi.ofPostcard CanonAbi.ofPostcard); return TargetInfo.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13
 
 def TraitAssocConst.ofPostcard : M TraitAssocConst :=
   do let x0 ← TraitItemName.ofPostcard; let x1 ← AttrInfo.ofPostcard; let x2 ← Ty.ofPostcard; let x3 ← Postcard.option GlobalDeclRef.ofPostcard; return TraitAssocConst.mk x0 x1 x2 x3
 
 def TraitAssocTy.ofPostcard : M TraitAssocTy :=
-  do let x0 ← TraitItemName.ofPostcard; let x1 ← AttrInfo.ofPostcard; let x2 ← Postcard.option TraitAssocTyImpl.ofPostcard; let x3 ← Postcard.indexVec TraitParam.ofPostcard; return TraitAssocTy.mk x0 x1 x2 x3
+  do let x0 ← TraitItemName.ofPostcard; let x1 ← AttrInfo.ofPostcard; let x2 ← Postcard.option TraitAssocTyImpl.ofPostcard; let x3 ← Postcard.array TraitParam.ofPostcard; return TraitAssocTy.mk x0 x1 x2 x3
 
 def TraitMethod.ofPostcard : M TraitMethod :=
   do let x0 ← TraitItemName.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← FunSig.ofPostcard; let x3 ← Postcard.option FunDeclRef.ofPostcard; return TraitMethod.mk x0 x1 x2 x3
@@ -1873,7 +1871,7 @@ def TraitDeclSource.ofPostcard : M TraitDeclSource :=
     | n => Postcard.fail s!"unknown variant {n} of `TraitDeclSource`"
 
 def TraitDecl.ofPostcard : M TraitDecl :=
-  do let x0 ← TraitDeclId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← TraitDeclSource.ofPostcard; let x3 ← Postcard.bool; let x4 ← Postcard.bool; let x5 ← ImplRestriction.ofPostcard; let x6 ← GenericParams.ofPostcard; let x7 ← Postcard.indexVec TraitParam.ofPostcard; let x8 ← Postcard.indexMap TraitAssocConst.ofPostcard; let x9 ← Postcard.indexMap (Binder.ofPostcard TraitAssocTy.ofPostcard); let x10 ← Postcard.indexMap (Binder.ofPostcard TraitMethod.ofPostcard); let x11 ← Postcard.option TypeDeclRef.ofPostcard; return TraitDecl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11
+  do let x0 ← TraitDeclId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← TraitDeclSource.ofPostcard; let x3 ← Postcard.bool; let x4 ← Postcard.bool; let x5 ← ImplRestriction.ofPostcard; let x6 ← GenericParams.ofPostcard; let x7 ← Postcard.array TraitParam.ofPostcard; let x8 ← Postcard.indexMap TraitAssocConst.ofPostcard; let x9 ← Postcard.indexMap (Binder.ofPostcard TraitAssocTy.ofPostcard); let x10 ← Postcard.indexMap (Binder.ofPostcard TraitMethod.ofPostcard); let x11 ← Postcard.option TypeDeclRef.ofPostcard; return TraitDecl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11
 
 def VTableDecl.ofPostcard : M VTableDecl :=
   do
@@ -1893,7 +1891,10 @@ def TraitImplSource.ofPostcard : M TraitImplSource :=
     | n => Postcard.fail s!"unknown variant {n} of `TraitImplSource`"
 
 def TraitImpl.ofPostcard : M TraitImpl :=
-  do let x0 ← TraitImplId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← TraitImplSource.ofPostcard; let x3 ← TraitDeclRef.ofPostcard; let x4 ← Postcard.bool; let x5 ← Postcard.bool; let x6 ← GenericParams.ofPostcard; let x7 ← Postcard.indexVec PolyTraitRef.ofPostcard; let x8 ← Postcard.indexMap GlobalDeclRef.ofPostcard; let x9 ← Postcard.indexMap (Binder.ofPostcard TraitAssocTyImpl.ofPostcard); let x10 ← Postcard.indexMap (Binder.ofPostcard FunDeclRef.ofPostcard); let x11 ← VTableDecl.ofPostcard; return TraitImpl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11
+  do let x0 ← TraitImplId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← TraitImplSource.ofPostcard; let x3 ← TraitDeclRef.ofPostcard; let x4 ← Postcard.bool; let x5 ← Postcard.bool; let x6 ← GenericParams.ofPostcard; let x7 ← Postcard.array PolyTraitRef.ofPostcard; let x8 ← Postcard.indexMap GlobalDeclRef.ofPostcard; let x9 ← Postcard.indexMap (Binder.ofPostcard TraitAssocTyImpl.ofPostcard); let x10 ← Postcard.indexMap (Binder.ofPostcard FunDeclRef.ofPostcard); let x11 ← VTableDecl.ofPostcard; return TraitImpl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11
+
+def TraitTypeConstraintId.ofPostcard : M TraitTypeConstraintId :=
+  return ⟨← Postcard.nat⟩
 
 def TypeSource.ofPostcard : M TypeSource :=
   do
@@ -1901,19 +1902,19 @@ def TypeSource.ofPostcard : M TypeSource :=
     | 0 => do return TypeSource.Normal
     | 1 => do let x0 ← ClosureInfo.ofPostcard; return TypeSource.Closure x0
     | 2 => do let x0 ← CoroutineInfo.ofPostcard; return TypeSource.Coroutine x0
-    | 3 => do let x0 ← DynPredicate.ofPostcard; let x1 ← Postcard.indexVec VTableField.ofPostcard; let x2 ← Postcard.indexVec (Postcard.option FieldId.ofPostcard); return TypeSource.VTable x0 x1 x2
+    | 3 => do let x0 ← DynPredicate.ofPostcard; let x1 ← Postcard.array VTableField.ofPostcard; let x2 ← Postcard.array (Postcard.option FieldId.ofPostcard); return TypeSource.VTable x0 x1 x2
     | 4 => do let x0 ← BuiltinAdt.ofPostcard; return TypeSource.Builtin x0
     | n => Postcard.fail s!"unknown variant {n} of `TypeSource`"
 
 def Variant.ofPostcard : M Variant :=
-  do let x0 ← VariantId.ofPostcard; let x1 ← Span.ofPostcard; let x2 ← AttrInfo.ofPostcard; let x3 ← Postcard.string; let x4 ← Postcard.indexVec Field.ofPostcard; let x5 ← IntegerValue.ofPostcard; return Variant.mk x0 x1 x2 x3 x4 x5
+  do let x0 ← VariantId.ofPostcard; let x1 ← Span.ofPostcard; let x2 ← AttrInfo.ofPostcard; let x3 ← Postcard.string; let x4 ← Postcard.array Field.ofPostcard; let x5 ← IntegerValue.ofPostcard; return Variant.mk x0 x1 x2 x3 x4 x5
 
 def TypeDeclKind.ofPostcard : M TypeDeclKind :=
   do
     match ← Postcard.variant with
-    | 0 => do let x0 ← Postcard.indexVec Field.ofPostcard; return TypeDeclKind.Struct x0
-    | 1 => do let x0 ← Postcard.indexVec Variant.ofPostcard; return TypeDeclKind.Enum x0
-    | 2 => do let x0 ← Postcard.indexVec Field.ofPostcard; return TypeDeclKind.Union x0
+    | 0 => do let x0 ← Postcard.array Field.ofPostcard; return TypeDeclKind.Struct x0
+    | 1 => do let x0 ← Postcard.array Variant.ofPostcard; return TypeDeclKind.Enum x0
+    | 2 => do let x0 ← Postcard.array Field.ofPostcard; return TypeDeclKind.Union x0
     | 3 => do return TypeDeclKind.Opaque
     | 4 => do let x0 ← Ty.ofPostcard; return TypeDeclKind.Alias x0
     | 5 => do let x0 ← Postcard.string; return TypeDeclKind.Error x0
@@ -1923,6 +1924,6 @@ def TypeDecl.ofPostcard : M TypeDecl :=
   do let x0 ← TypeDeclId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← GenericParams.ofPostcard; let x3 ← TypeSource.ofPostcard; let x4 ← TypeDeclKind.ofPostcard; let x5 ← TargetMap.ofPostcard Layout.ofPostcard; let x6 ← Postcard.array (Postcard.pair GenericArgs.ofPostcard (TargetMap.ofPostcard Layout.ofPostcard)); let x7 ← PtrMetadata.ofPostcard; let x8 ← Postcard.option ImplementsMarkerTraits.ofPostcard; return TypeDecl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8
 
 def TranslatedCrate.ofPostcard : M TranslatedCrate :=
-  do let x0 ← Postcard.string; let x1 ← Postcard.option Preset.ofPostcard; let x2 ← TargetMap.ofPostcard TargetInfo.ofPostcard; let x3 ← RuntimeChecks.ofPostcard; let x4 ← Postcard.indexVec File.ofPostcard; let x5 ← Postcard.indexMap AssocItemNames.ofPostcard; let x6 ← Postcard.array (Postcard.pair ItemId.ofPostcard Name.ofPostcard); let x7 ← ItemMap.ofPostcard TypeDeclId.ofPostcard TypeDecl.ofPostcard; let x8 ← ItemMap.ofPostcard FunDeclId.ofPostcard FunDecl.ofPostcard; let x9 ← ItemMap.ofPostcard GlobalDeclId.ofPostcard GlobalDecl.ofPostcard; let x10 ← ItemMap.ofPostcard TraitDeclId.ofPostcard TraitDecl.ofPostcard; let x11 ← ItemMap.ofPostcard TraitImplId.ofPostcard TraitImpl.ofPostcard; let x12 ← Postcard.option FunDeclRef.ofPostcard; let x13 ← TargetMap.ofPostcard (Postcard.array GlobalDeclId.ofPostcard); let x14 ← Postcard.option (Postcard.array DeclarationGroup.ofPostcard); return TranslatedCrate.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14
+  do let x0 ← Postcard.string; let x1 ← Postcard.option Preset.ofPostcard; let x2 ← TargetMap.ofPostcard TargetInfo.ofPostcard; let x3 ← RuntimeChecks.ofPostcard; let x4 ← Postcard.array File.ofPostcard; let x5 ← Postcard.indexMap AssocItemNames.ofPostcard; let x6 ← Postcard.array (Postcard.pair ItemId.ofPostcard Name.ofPostcard); let x7 ← Postcard.array (Postcard.result TypeDecl.ofPostcard NotTranslated.ofPostcard); let x8 ← Postcard.array (Postcard.result FunDecl.ofPostcard NotTranslated.ofPostcard); let x9 ← Postcard.array (Postcard.result GlobalDecl.ofPostcard NotTranslated.ofPostcard); let x10 ← Postcard.array (Postcard.result TraitDecl.ofPostcard NotTranslated.ofPostcard); let x11 ← Postcard.array (Postcard.result TraitImpl.ofPostcard NotTranslated.ofPostcard); let x12 ← Postcard.option FunDeclRef.ofPostcard; let x13 ← TargetMap.ofPostcard (Postcard.array GlobalDeclId.ofPostcard); let x14 ← Postcard.option (Postcard.array DeclarationGroup.ofPostcard); return TranslatedCrate.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14
 
 end Charon

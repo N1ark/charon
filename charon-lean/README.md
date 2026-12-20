@@ -4,15 +4,17 @@ This folder implements a Lean 4 library for Charon, to deserialize and print the
 emitted with `--format postcard`.
 
 - `Charon/Generated/Ast.lean`: the AST, generated from the Rust definitions by `make
-  generate-asts`. It follows the Rust types closely (same names, strongly-typed ids,
-  `IndexVec`/`IndexMap`s, ...). See `charon/src/bin/generate-asts/generate_lean.rs` for how we
-  work around Lean's restrictions on (mutually) recursive types.
+  generate-asts`. It follows the Rust types closely (same names, strongly-typed ids, ...). See
+  `charon/src/bin/generate-asts/generate_lean.rs` for how we work around Lean's restrictions on
+  (mutually) recursive types.
 - `Charon/Generated/{Repr,BEq,Hashable}.lean`: the derived instances, in separate files because
   this is much faster to compile.
 - `Charon/Generated/OfPostcard.lean`: the generated deserializers, on top of the postcard decoder in
   `Charon/Postcard.lean`.
 - `Charon/Deserialize.lean`: the entry point, `CrateData.ofPostcardFile`.
-- `Charon/Print.lean`: a pretty-printer, close to `charon pretty-print`.
+- `Charon/Generated/Print.lean`: the pretty-printer, translated from the Rust one (see
+  `charon/src/bin/generate-asts/generate_lean/printer.rs`), on top of `Charon/PrintUtils.lean`.
+  `Charon/Print.lean` provides its entry point, `TranslatedCrate.toPrettyString`.
 
 The `charon-lean` executable can pretty-print a file, or run charon and pretty-print its output:
 ```

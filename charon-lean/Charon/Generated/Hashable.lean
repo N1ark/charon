@@ -38,7 +38,6 @@ deriving instance Hashable for ScalarTy
 deriving instance Hashable for AssocConstId
 deriving instance Hashable for ExternAbi
 deriving instance Hashable for TypeParam
-deriving instance Hashable for TraitTypeConstraintId
 deriving instance Hashable for Loc
 deriving instance Hashable for FileId
 deriving instance Hashable for SpanData
@@ -87,7 +86,6 @@ deriving instance Hashable for AttributeKind
 deriving instance Hashable for Attribute
 deriving instance Hashable for AttrInfo
 deriving instance Hashable for BinaryFormat
-deriving instance Hashable for Ullbc.BlockId
 deriving instance Hashable for UnwindKind
 deriving instance Hashable for WithRetag
 deriving instance Hashable for VTableField
@@ -99,6 +97,7 @@ deriving instance Hashable for PlaceTypeConstraint
 deriving instance Hashable for BorrowckStatement
 deriving instance Hashable for Ullbc.StatementKind
 deriving instance Hashable for Ullbc.Statement
+deriving instance Hashable for Ullbc.BlockId
 deriving instance Hashable for SwitchScrutinee
 deriving instance Hashable for SwitchData
 deriving instance Hashable for InlineAsm
@@ -118,6 +117,7 @@ deriving instance Hashable for Error
 deriving instance Hashable for Body
 deriving instance Hashable for CoroutineKind
 deriving instance Hashable for BuiltinPathElem
+deriving instance Hashable for ByteChunk
 deriving instance Hashable for X86Call
 deriving instance Hashable for InterruptKind
 deriving instance Hashable for CanonAbi
@@ -145,7 +145,6 @@ deriving instance Hashable for FileName
 deriving instance Hashable for File
 deriving instance Hashable for ImplElem
 deriving instance Hashable for PathElem
-deriving instance Hashable for NameNode
 deriving instance Hashable for LangItem
 deriving instance Hashable for ItemOpacity
 deriving instance Hashable for ItemMeta
@@ -159,12 +158,12 @@ deriving instance Hashable for ImplRestriction
 deriving instance Hashable for ImplementsMarkerTraits
 deriving instance Hashable for InhabitedKind
 deriving instance Hashable for InhabitedPredicateKind
-deriving instance Hashable for NotTranslatedReason
-deriving instance Hashable for NotTranslated
 deriving instance Hashable for VariantLayout
 deriving instance Hashable for ReprAlgorithm
 deriving instance Hashable for ReprOptions
 deriving instance Hashable for Layout
+deriving instance Hashable for NotTranslatedReason
+deriving instance Hashable for NotTranslated
 deriving instance Hashable for Os
 deriving instance Hashable for PanicStrategy
 deriving instance Hashable for Preset
@@ -179,6 +178,7 @@ deriving instance Hashable for TraitDecl
 deriving instance Hashable for VTableDecl
 deriving instance Hashable for TraitImplSource
 deriving instance Hashable for TraitImpl
+deriving instance Hashable for TraitTypeConstraintId
 deriving instance Hashable for TypeSource
 deriving instance Hashable for Variant
 deriving instance Hashable for TypeDeclKind

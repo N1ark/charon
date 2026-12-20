@@ -6,4 +6,6 @@ import Charon.Generated.BEq
 import Charon.Generated.Hashable
 import Charon.Generated.OfPostcard
 import Charon.Deserialize
+import Charon.PrintUtils
+import Charon.Generated.Print
 import Charon.Print

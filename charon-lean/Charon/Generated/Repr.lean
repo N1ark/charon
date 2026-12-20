@@ -38,7 +38,6 @@ deriving instance Repr for ScalarTy
 deriving instance Repr for AssocConstId
 deriving instance Repr for ExternAbi
 deriving instance Repr for TypeParam
-deriving instance Repr for TraitTypeConstraintId
 deriving instance Repr for Loc
 deriving instance Repr for FileId
 deriving instance Repr for SpanData
@@ -87,7 +86,6 @@ deriving instance Repr for AttributeKind
 deriving instance Repr for Attribute
 deriving instance Repr for AttrInfo
 deriving instance Repr for BinaryFormat
-deriving instance Repr for Ullbc.BlockId
 deriving instance Repr for UnwindKind
 deriving instance Repr for WithRetag
 deriving instance Repr for VTableField
@@ -99,6 +97,7 @@ deriving instance Repr for PlaceTypeConstraint
 deriving instance Repr for BorrowckStatement
 deriving instance Repr for Ullbc.StatementKind
 deriving instance Repr for Ullbc.Statement
+deriving instance Repr for Ullbc.BlockId
 deriving instance Repr for SwitchScrutinee
 deriving instance Repr for SwitchData
 deriving instance Repr for InlineAsm
@@ -118,6 +117,7 @@ deriving instance Repr for Error
 deriving instance Repr for Body
 deriving instance Repr for CoroutineKind
 deriving instance Repr for BuiltinPathElem
+deriving instance Repr for ByteChunk
 deriving instance Repr for X86Call
 deriving instance Repr for InterruptKind
 deriving instance Repr for CanonAbi
@@ -145,7 +145,6 @@ deriving instance Repr for FileName
 deriving instance Repr for File
 deriving instance Repr for ImplElem
 deriving instance Repr for PathElem
-deriving instance Repr for NameNode
 deriving instance Repr for LangItem
 deriving instance Repr for ItemOpacity
 deriving instance Repr for ItemMeta
@@ -159,12 +158,12 @@ deriving instance Repr for ImplRestriction
 deriving instance Repr for ImplementsMarkerTraits
 deriving instance Repr for InhabitedKind
 deriving instance Repr for InhabitedPredicateKind
-deriving instance Repr for NotTranslatedReason
-deriving instance Repr for NotTranslated
 deriving instance Repr for VariantLayout
 deriving instance Repr for ReprAlgorithm
 deriving instance Repr for ReprOptions
 deriving instance Repr for Layout
+deriving instance Repr for NotTranslatedReason
+deriving instance Repr for NotTranslated
 deriving instance Repr for Os
 deriving instance Repr for PanicStrategy
 deriving instance Repr for Preset
@@ -179,6 +178,7 @@ deriving instance Repr for TraitDecl
 deriving instance Repr for VTableDecl
 deriving instance Repr for TraitImplSource
 deriving instance Repr for TraitImpl
+deriving instance Repr for TraitTypeConstraintId
 deriving instance Repr for TypeSource
 deriving instance Repr for Variant
 deriving instance Repr for TypeDeclKind

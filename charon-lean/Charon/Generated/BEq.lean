@@ -38,7 +38,6 @@ deriving instance BEq for ScalarTy
 deriving instance BEq for AssocConstId
 deriving instance BEq for ExternAbi
 deriving instance BEq for TypeParam
-deriving instance BEq for TraitTypeConstraintId
 deriving instance BEq for Loc
 deriving instance BEq for FileId
 deriving instance BEq for SpanData
@@ -87,7 +86,6 @@ deriving instance BEq for AttributeKind
 deriving instance BEq for Attribute
 deriving instance BEq for AttrInfo
 deriving instance BEq for BinaryFormat
-deriving instance BEq for Ullbc.BlockId
 deriving instance BEq for UnwindKind
 deriving instance BEq for WithRetag
 deriving instance BEq for VTableField
@@ -99,6 +97,7 @@ deriving instance BEq for PlaceTypeConstraint
 deriving instance BEq for BorrowckStatement
 deriving instance BEq for Ullbc.StatementKind
 deriving instance BEq for Ullbc.Statement
+deriving instance BEq for Ullbc.BlockId
 deriving instance BEq for SwitchScrutinee
 deriving instance BEq for SwitchData
 deriving instance BEq for InlineAsm
@@ -118,6 +117,7 @@ deriving instance BEq for Error
 deriving instance BEq for Body
 deriving instance BEq for CoroutineKind
 deriving instance BEq for BuiltinPathElem
+deriving instance BEq for ByteChunk
 deriving instance BEq for X86Call
 deriving instance BEq for InterruptKind
 deriving instance BEq for CanonAbi
@@ -145,7 +145,6 @@ deriving instance BEq for FileName
 deriving instance BEq for File
 deriving instance BEq for ImplElem
 deriving instance BEq for PathElem
-deriving instance BEq for NameNode
 deriving instance BEq for LangItem
 deriving instance BEq for ItemOpacity
 deriving instance BEq for ItemMeta
@@ -159,12 +158,12 @@ deriving instance BEq for ImplRestriction
 deriving instance BEq for ImplementsMarkerTraits
 deriving instance BEq for InhabitedKind
 deriving instance BEq for InhabitedPredicateKind
-deriving instance BEq for NotTranslatedReason
-deriving instance BEq for NotTranslated
 deriving instance BEq for VariantLayout
 deriving instance BEq for ReprAlgorithm
 deriving instance BEq for ReprOptions
 deriving instance BEq for Layout
+deriving instance BEq for NotTranslatedReason
+deriving instance BEq for NotTranslated
 deriving instance BEq for Os
 deriving instance BEq for PanicStrategy
 deriving instance BEq for Preset
@@ -179,6 +178,7 @@ deriving instance BEq for TraitDecl
 deriving instance BEq for VTableDecl
 deriving instance BEq for TraitImplSource
 deriving instance BEq for TraitImpl
+deriving instance BEq for TraitTypeConstraintId
 deriving instance BEq for TypeSource
 deriving instance BEq for Variant
 deriving instance BEq for TypeDeclKind

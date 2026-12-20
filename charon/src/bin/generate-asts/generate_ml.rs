@@ -22,8 +22,8 @@ mod printer;
 mod to_ocaml_ty;
 mod util;
 
-pub(crate) struct GenerateCtx<'a> {
-    pub(crate) crate_data: &'a TranslatedCrate,
+struct GenerateCtx<'a> {
+    crate_data: &'a TranslatedCrate,
     ir: ir::Decls<'a>,
     name_to_type: HashMap<String, &'a TypeDecl>,
     /// For each type, list the types it contains.
@@ -38,10 +38,7 @@ pub(crate) struct GenerateCtx<'a> {
 }
 
 impl<'a> GenerateCtx<'a> {
-    pub(crate) fn new(
-        crate_data: &'a TranslatedCrate,
-        ambiguous_types: &[(&str, (&str, &str))],
-    ) -> Self {
+    fn new(crate_data: &'a TranslatedCrate, ambiguous_types: &[(&str, (&str, &str))]) -> Self {
         let mut name_to_type: HashMap<String, &TypeDecl> = Default::default();
         let mut type_tree = HashMap::default();
         for ty in &crate_data.type_decls {

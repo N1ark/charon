@@ -118,7 +118,7 @@ structure RegionParam where
   deriving Inhabited
 
 /-- The index of a binder, counting from the innermost. See [`DeBruijnVar`] for details. -/
-abbrev DeBruijnId := UInt16
+abbrev DeBruijnId := Nat
 
 /--
 Type-level variable.
@@ -416,17 +416,11 @@ structure TypeParam where
   variance : Variance
   deriving Inhabited
 
-structure TraitTypeConstraintId where
-  index : Nat
-  deriving Inhabited, Ord
-
-instance : Idx TraitTypeConstraintId := ⟨TraitTypeConstraintId.index, TraitTypeConstraintId.mk⟩
-
 structure Loc where
   /-- The (1-based) line number. -/
-  line : UInt32
+  line : Nat
   /-- The (0-based) column offset, in chars (not bytes nor display width). -/
-  col : UInt32
+  col : Nat
   deriving Inhabited
 
 structure FileId where
@@ -535,7 +529,7 @@ A value of type `T` bound by regions. We should use `binder` instead but this ca
 issues in the derived ocaml visitors.
 -/
 structure RegionBinder.Gen (PolyOutlivesPred : Type) (T : Type) where
-  regions : IndexVec RegionId RegionParam
+  regions : Array RegionParam
   /-- Outlives relations involving the bound regions. -/
   outlives : Array PolyOutlivesPred
   /--
@@ -555,7 +549,7 @@ inductive Byte where
   /-- An uninitialized byte -/
   | Uninit
   /-- A concrete byte value -/
-  | Value (_0 : UInt8)
+  | Value (_0 : Nat)
   /-- A byte that is part of a pointer with provenance. -/
   | Provenance (_0 : PointerFragment)
 
@@ -664,7 +658,7 @@ inductive ConstantExprKind where
 
   This is eliminated inside functions if `--raw-consts` is off.
   -/
-  | Adt (_0 : Option VariantId) (_1 : IndexVec FieldId ConstantExprContents)
+  | Adt (_0 : Option VariantId) (_1 : Array ConstantExprContents)
   /--
   Array value.
 
@@ -686,7 +680,7 @@ inductive ConstantExprKind where
   /-- `str` value. This represents an unsized value of type `str` (and not `&str`). -/
   | Str (_0 : String)
   /-- Byte string value. -/
-  | ByteStr (_0 : Array UInt8)
+  | ByteStr (_0 : Array Nat)
   /-- ZST constant corresponding to the unique value of the type of a function item. -/
   | FnDef (_0 : FnPtr)
   /--
@@ -805,21 +799,21 @@ structure FunSig where
 
 /-- A set of generic arguments. -/
 structure GenericArgs where
-  regions : IndexVec RegionId Region
-  types : IndexVec TypeVarId TyKind
-  const_generics : IndexVec ConstGenericVarId ConstantExprContents
-  trait_refs : IndexVec TraitClauseId (RegionBinder.Gen PolyOutlivesPred TraitRefContents)
+  regions : Array Region
+  types : Array TyKind
+  const_generics : Array ConstantExprContents
+  trait_refs : Array (RegionBinder.Gen PolyOutlivesPred TraitRefContents)
 
 /-- Generic parameters for a declaration, including predicates. -/
 structure GenericParams where
-  regions : IndexVec RegionId RegionParam
-  types : IndexVec TypeVarId TypeParam
-  const_generics : IndexVec ConstGenericVarId ConstGenericParam
-  trait_clauses : IndexVec TraitClauseId TraitParam
+  regions : Array RegionParam
+  types : Array TypeParam
+  const_generics : Array ConstGenericParam
+  trait_clauses : Array TraitParam
   /-- The first region in the pair outlives the second region -/
   outlives : Array PolyOutlivesPred
   /-- Constraints over trait associated types -/
-  trait_type_constraints : IndexVec TraitTypeConstraintId (RegionBinder.Gen PolyOutlivesPred TraitTypeConstraint)
+  trait_type_constraints : Array (RegionBinder.Gen PolyOutlivesPred TraitTypeConstraint)
 
 /-- Reference to a global declaration. -/
 structure GlobalDeclRef where
@@ -882,7 +876,7 @@ structure PointerFragment where
   /-- The offset into the pointee. -/
   offset : IntegerValue
   /-- The index of this byte within the pointer. -/
-  index : UInt8
+  index : Nat
 
 /--
 A value of type `T` bound by regions. We should use `binder` instead but this causes name clash
@@ -891,7 +885,7 @@ issues in the derived ocaml visitors.
 This is a copy of `RegionBinder` specialized to the arguments `OutlivesPred`, because Lean doesn't support polymorphic recursion.
 -/
 structure PolyOutlivesPred where
-  regions : IndexVec RegionId RegionParam
+  regions : Array RegionParam
   /-- Outlives relations involving the bound regions. -/
   outlives : Array PolyOutlivesPred
   /--
@@ -909,7 +903,7 @@ inductive Region where
   The longest lifetime outlived by both arguments. `'a ∩ 'b: 'x` is equivalent to `'a: 'x`
   and `'b: 'x` for all `'x`. `'a ∩ 'b` is also equal to `'llo<&'a &'b ()>`.
   -/
-  | Intersection (_0 : Region × Region)
+  | Intersection (_0 : Region) (_1 : Region)
   /-- Static region -/
   | Static
   /-- Body-local region, considered existentially-bound at the level of a body. -/
@@ -919,7 +913,7 @@ inductive Region where
 
 /-- Region arguments used to instantiate a [`RegionBinder`]. -/
 structure RegionArgs where
-  regions : IndexVec RegionId Region
+  regions : Array Region
 
 /-- The value of a trait associated type. -/
 structure TraitAssocTyImpl where
@@ -928,7 +922,7 @@ structure TraitAssocTyImpl where
   This matches the corresponding vector in `TraitAssocTy`. In the same way, this is empty
   after the `lift_associated_item_clauses` pass.
   -/
-  implied_trait_refs : IndexVec TraitClauseId (RegionBinder.Gen PolyOutlivesPred TraitRefContents)
+  implied_trait_refs : Array (RegionBinder.Gen PolyOutlivesPred TraitRefContents)
 
 /--
 A predicate of the form `Type: Trait<Args>`.
@@ -1071,7 +1065,7 @@ inductive TraitRefKind where
   - `types`: The values of the associated types for this trait.
   - `vtable`: The vtable value for this builtin implementation, if we generated one.
   -/
-  | BuiltinOrAuto (builtin_data : BuiltinImplData) (parent_trait_refs : IndexVec TraitClauseId (RegionBinder.Gen PolyOutlivesPred TraitRefContents)) (types : IndexMap AssocTypeId TraitAssocTyImpl) (vtable : Option GlobalDeclRef)
+  | BuiltinOrAuto (builtin_data : BuiltinImplData) (parent_trait_refs : Array (RegionBinder.Gen PolyOutlivesPred TraitRefContents)) (types : IndexMap AssocTypeId TraitAssocTyImpl) (vtable : Option GlobalDeclRef)
   /-- For error reporting. -/
   | Unknown (_0 : String)
 
@@ -1335,8 +1329,8 @@ Describes modifiers to the alignment and packing of the corresponding type.
 Represents `repr(align(n))` and `repr(packed(n))`.
 -/
 inductive AlignmentModifier where
-  | Align (_0 : UInt64)
-  | Pack (_0 : UInt64)
+  | Align (_0 : Nat)
+  | Pack (_0 : Nat)
   deriving Inhabited
 
 inductive Arch where
@@ -1433,7 +1427,7 @@ inductive PlaceKind where
   /-- A local variable in a function body. -/
   | Local (_0 : LocalId)
   /-- A subplace of a place. -/
-  | Projection (_0 : Place × ProjectionElem)
+  | Projection (_0 : Place) (_1 : ProjectionElem)
   /--
   A global (const or static).
   Not present in MIR; introduced in [simplify_constants.rs].
@@ -1726,9 +1720,9 @@ inductive AssocItemId where
 abbrev TraitItemName := String
 
 structure AssocItemNames where
-  types : IndexVec AssocTypeId TraitItemName
-  methods : IndexVec TraitMethodId TraitItemName
-  consts : IndexVec AssocConstId TraitItemName
+  types : Array TraitItemName
+  methods : Array TraitItemName
+  consts : Array TraitItemName
   deriving Inhabited
 
 /-- `#[inline]` built-in attribute. -/
@@ -1819,9 +1813,9 @@ structure Ident where
   deriving Inhabited
 
 structure RustcVersion where
-  major : UInt16
-  minor : UInt16
-  patch : UInt16
+  major : Nat
+  minor : Nat
+  patch : Nat
   deriving Inhabited
 
 /-- Release in which an API is deprecated. -/
@@ -1962,7 +1956,7 @@ inductive AttributeKind where
 
   FIXME(#82232, #143834): temporarily renamed to mitigate `#[align]` nameres ambiguity
   -/
-  | RustcAlign (align : UInt64) (span : Span)
+  | RustcAlign (align : Nat) (span : Span)
   /-- Represents `#[rustc_allocator]` -/
   | RustcAllocator
   /-- Represents `#[rustc_allocator_zeroed]` -/
@@ -2092,12 +2086,6 @@ inductive BinaryFormat where
   | Wasm
   | Xcoff
   deriving Inhabited
-
-structure Ullbc.BlockId where
-  index : Nat
-  deriving Inhabited, Ord
-
-instance : Idx Ullbc.BlockId := ⟨Ullbc.BlockId.index, Ullbc.BlockId.mk⟩
 
 /-- Where a block runs relative to unwinding. -/
 inductive UnwindKind where
@@ -2320,6 +2308,12 @@ structure Ullbc.Statement where
   comments_before : Array String
   deriving Inhabited
 
+structure Ullbc.BlockId where
+  index : Nat
+  deriving Inhabited, Ord
+
+instance : Idx Ullbc.BlockId := ⟨Ullbc.BlockId.index, Ullbc.BlockId.mk⟩
+
 /-- The value inspected by a switch. Must be of integer, bool or char type. -/
 inductive SwitchScrutinee where
   /-- Inspect the value produced by an operand. -/
@@ -2358,7 +2352,7 @@ structure InlineAsm where
   Input/outputs of the asm block. Not all of them may be referred to by placeholders, e.g.
   explicit register operands may not.
   -/
-  operands : IndexVec AsmOperandId AsmOperand
+  operands : Array AsmOperand
   /-- The flags set in `options(...)`. -/
   options : AsmOptions
   deriving Inhabited
@@ -2406,7 +2400,7 @@ inductive DropKind where
 
 inductive TerminatorKind where
   | Goto (target : Ullbc.BlockId)
-  | Switch (data : SwitchData) (branches : IndexVec BranchId Ullbc.BlockId)
+  | Switch (data : SwitchData) (branches : Array Ullbc.BlockId)
   | Call (call : Call) (dest : Place) (target : Ullbc.BlockId) (on_unwind : Ullbc.BlockId)
   /--
   Drop the value at the given place.
@@ -2439,7 +2433,7 @@ inductive TerminatorKind where
   - `labels`: Targets of [`AsmOperand::Label`] operands.
   - `on_unwind`: Action to be taken if the inline assembly unwinds.
   -/
-  | InlineAsm (asm : InlineAsm) (fallthrough : Option Ullbc.BlockId) (labels : IndexVec BranchId Ullbc.BlockId) (on_unwind : Ullbc.BlockId)
+  | InlineAsm (asm : InlineAsm) (fallthrough : Option Ullbc.BlockId) (labels : Array Ullbc.BlockId) (on_unwind : Ullbc.BlockId)
   /--
   Assert that the given condition holds, and if not, unwind to the given block. This is used for
   bounds checks, overflow checks, etc.
@@ -2571,9 +2565,9 @@ inductive Llbc.StatementKind where
   - `labels`: Targets of [`AsmOperand::Label`] operands.
   - `on_unwind`: Action to be taken if the inline assembly unwinds.
   -/
-  | InlineAsm (asm : InlineAsm) (fallthrough : Option Llbc.Block) (labels : IndexVec BranchId Llbc.Block) (on_unwind : Llbc.Block)
+  | InlineAsm (asm : InlineAsm) (fallthrough : Option Llbc.Block) (labels : Array Llbc.Block) (on_unwind : Llbc.Block)
   | Call (call : Call) (dest : Place) (on_unwind : Llbc.Block)
-  | Switch (data : SwitchData) (branches : IndexVec BranchId Llbc.Block)
+  | Switch (data : SwitchData) (branches : Array Llbc.Block)
   | Loop (_0 : Llbc.Block)
   /--
   Break out of one or more loops.
@@ -2666,7 +2660,7 @@ structure Locals where
   - the `arg_count` input arguments
   - the remaining locals, used for the intermediate computations
   -/
-  locals : IndexVec LocalId Local
+  locals : Array Local
   deriving Inhabited
 
 /--
@@ -2689,7 +2683,7 @@ structure GExprBody (T : Type) where
   For each line inside the body, we record any whole-line `//` comments found before it. They
   are added to statements in the late `recover_body_comments` pass.
   -/
-  comments : Array (UInt32 × (Array String))
+  comments : Array (Nat × (Array String))
   deriving Inhabited
 
 /-- Common error used during the translation. -/
@@ -2715,7 +2709,7 @@ inductive Body where
 
   This is also the same structure as rustc's MIR, and is in fact a direct translation of it.
   -/
-  | Unstructured (_0 : GExprBody (IndexVec Ullbc.BlockId Ullbc.BlockData))
+  | Unstructured (_0 : GExprBody (Array Ullbc.BlockData))
   /--
   Body represented with structured control flow, i.e. with nested `if`/`match`/`loop` blocks.
   This is available when `--ullbc` is not passed to Charon.
@@ -2813,6 +2807,25 @@ inductive BuiltinPathElem where
   /-- The fallback body of an intrinsic. -/
   | IntrinsicFallback
   deriving Inhabited
+
+mutual
+
+/--
+A set of bytes inside a layout. A list of chunks denotes the union of their bytes; chunks may
+overlap, e.g. in the different fields of a union.
+-/
+inductive ByteChunk where
+  /-- The bytes in `offset..offset + size`. -/
+  | Range (offset : Nat) (size : Nat)
+  /--
+  `count` copies of `chunks`, the `i`-th one shifted by `offset + i * stride`. This keeps the
+  bytes of large arrays compact, e.g. the padding of `[(u8, u16); 1 << 40]`.
+  -/
+  | Repeat (offset : Nat) (stride : Nat) (count : Nat) (chunks : Array ByteChunk)
+
+end
+
+deriving instance Inhabited for ByteChunk
 
 /--
 ABIs defined for x86-{32,64}
@@ -2983,13 +2996,13 @@ structure CoroutineInfo where
   kind : CoroutineKind
   movability : Movability
   /-- For each variant of the coroutine enum, what each of its fields stores. -/
-  variant_fields : IndexVec VariantId (IndexVec FieldId CoroutineField)
+  variant_fields : Array (Array CoroutineField)
   /--
   For each saved local, the saved locals whose storage is live at the same time as its own.
   This means they can't share memory and must be disjoint in the layout! Note this is a
   symmetric relation.
   -/
-  storage_conflicts : IndexVec CoroutineSavedLocalId (Array CoroutineSavedLocalId)
+  storage_conflicts : Array (Array CoroutineSavedLocalId)
   /--
   The method that resumes the coroutine, i.e. its `Coroutine::resume`, `Future::poll`,
   `Iterator::next` or `AsyncIterator::poll_next` method depending on `kind`.
@@ -3093,7 +3106,7 @@ structure OffsetExpr where
   /-- The guarantees about this offset that can be relied on according to the Rust Reference. -/
   guarantee : Option OffsetGuarantee
   /-- The offset chosen by this rustc run. `None` for unsized fields. -/
-  chosen : Option UInt64
+  chosen : Option Nat
   deriving Inhabited
 
 /-- An inclusive range of integers. -/
@@ -3242,17 +3255,6 @@ inductive PathElem where
   | Error (_0 : Error)
   deriving Inhabited
 
-mutual
-
-/-- A non-empty name: the name of its parent, followed by one more path element. -/
-structure NameNode where
-  parent : Option NameNode
-  elem : PathElem
-
-end
-
-deriving instance Inhabited for NameNode
-
 /--
 An item name/path
 
@@ -3291,7 +3293,7 @@ name clashes anyway. Still, we might want to be more precise in the future.
 
 Also note that the first path element in the name is always the crate name.
 -/
-abbrev Name := Option NameNode
+abbrev Name := Array PathElem
 
 /-- A representation of all the valid lang items in Rust. -/
 inductive LangItem where
@@ -4087,33 +4089,6 @@ depend on generic parameters and constant values.
 -/
 abbrev InhabitedPredicate := InhabitedPredicateKind
 
-/-- Why an item that we registered wasn't translated. -/
-inductive NotTranslatedReason where
-  /--
-  For items that we only translate when used like methods and vtables, this indicates
-  that the item was not used anywhere and thus not translated.
-  -/
-  | NotUsed
-  /-- The item was excluded in the command-line options (see `--exclude`). -/
-  | Excluded
-  /-- Translating the item failed. -/
-  | Error (_0 : Error)
-  /--
-  A transformation pass removed the item. This can happen for a few reasons, like an anon
-  const or a function being inlined, or for unreachable items.
-  -/
-  | Removed
-  deriving Inhabited
-
-/-- An item that we registered but didn't translate. -/
-structure NotTranslated where
-  name : Name
-  reason : NotTranslatedReason
-  deriving Inhabited
-
-/-- A map from item ids to the items themselves, or an error if the item was not translated. -/
-abbrev ItemMap (I : Type) (T : Type) := IndexVec I (Except NotTranslated T)
-
 /--
 Simplified layout of a single variant.
 
@@ -4121,7 +4096,7 @@ Maps fields to their offset within the layout.
 -/
 structure VariantLayout where
   /-- The offset of each field. -/
-  field_offsets : IndexVec FieldId OffsetExpr
+  field_offsets : Array OffsetExpr
   /--
   Whether the variant is inhabited, in the sense of [`Layout::layout_inhabited`].
   Note that uninhabited types can have arbitrary layouts.
@@ -4131,7 +4106,7 @@ structure VariantLayout where
   How to write the tag when constructing this variant. Each entry means: write `value` at
   byte `offset`. Mirrors MiniRust's `Variant::tagger`.
   -/
-  tagger : Array (UInt64 × IntegerValue)
+  tagger : Array (Nat × IntegerValue)
   deriving Inhabited
 
 /--
@@ -4195,22 +4170,45 @@ structure Layout where
   meaningful layout due to being uninhabited (though an uninhabited variant may have a
   layout). Structs and unions are modeled as having exactly one variant.
   -/
-  variant_layouts : IndexVec VariantId (Option VariantLayout)
+  variant_layouts : Array (Option VariantLayout)
   /--
-  For unions: the `(offset, size)` ranges of bytes that aren't padding, i.e. that are data in
-  at least one field. The other bytes are lost on a typed copy. `None` for non-unions and when
-  the layout isn't known.
+  For unions: the bytes that aren't padding, i.e. that are data in at least one field. The
+  other bytes are lost on a typed copy. `None` for non-unions and when the layout isn't known.
   -/
-  union_chunks : Option (Array (UInt64 × UInt64))
+  union_chunks : Option (Array ByteChunk)
   /--
-  The `(offset, size)` ranges of bytes that are inside an `UnsafeCell`. These affect aliasing
+  The bytes that are inside an `UnsafeCell`. These affect aliasing
   rules like in Tree Borrows. Non-`Freeze` enums and unions count as `UnsafeCell` in their
   entirety, tag and padding included. `None` for unsized types and when the layout isn't
   known.
   -/
-  unsafe_cells : Option (Array (UInt64 × UInt64))
+  unsafe_cells : Option (Array ByteChunk)
   /-- The representation options of this type declaration as annotated by the user. -/
   repr : ReprOptions
+  deriving Inhabited
+
+/-- Why an item that we registered wasn't translated. -/
+inductive NotTranslatedReason where
+  /--
+  For items that we only translate when used like methods and vtables, this indicates
+  that the item was not used anywhere and thus not translated.
+  -/
+  | NotUsed
+  /-- The item was excluded in the command-line options (see `--exclude`). -/
+  | Excluded
+  /-- Translating the item failed. -/
+  | Error (_0 : Error)
+  /--
+  A transformation pass removed the item. This can happen for a few reasons, like an anon
+  const or a function being inlined, or for unreachable items.
+  -/
+  | Removed
+  deriving Inhabited
+
+/-- An item that we registered but didn't translate. -/
+structure NotTranslated where
+  name : Name
+  reason : NotTranslatedReason
   deriving Inhabited
 
 inductive Os where
@@ -4363,15 +4361,15 @@ structure TargetInfo where
   /-- The panic strategy used, which depends on the target but can be overridden with `-C panic`. -/
   panic_strategy : PanicStrategy
   /-- The pointer size of the target in bytes. -/
-  target_pointer_size : UInt64
+  target_pointer_size : Nat
   /-- The exclusive bound on the size of a type or an allocation, in bytes. -/
-  allocation_size_bound : UInt64
+  allocation_size_bound : Nat
   /-- Whether the target platform uses little endian byte order. -/
   is_little_endian : Bool
   /-- The minimum size of a [`repr(C)`] enum. -/
   c_enum_smallest_repr_ty : IntTy
   /-- Alignments for primitive types. -/
-  primitive_alignments : Array (ScalarTy × UInt64)
+  primitive_alignments : Array (ScalarTy × Nat)
   /--
   The calling convention that rustc uses on this target for each ABI. The ABIs that are not
   valid for this target are not in the map.
@@ -4393,7 +4391,7 @@ structure TraitAssocTy where
   attr_info : AttrInfo
   default : Option TraitAssocTyImpl
   /-- List of trait clauses that apply to this type. -/
-  implied_clauses : IndexVec TraitClauseId TraitParam
+  implied_clauses : Array TraitParam
   deriving Inhabited
 
 /-- A trait method. -/
@@ -4474,7 +4472,7 @@ structure TraitDecl where
   TODO: actually, as of today, we consider that all trait clauses of
   trait declarations are parent clauses.
   -/
-  implied_clauses : IndexVec TraitClauseId TraitParam
+  implied_clauses : Array TraitParam
   /-- The associated constants declared in the trait. -/
   consts : IndexMap AssocConstId TraitAssocConst
   /--
@@ -4551,7 +4549,7 @@ structure TraitImpl where
   is_unsafe : Bool
   generics : GenericParams
   /-- The trait references for the parent clauses (see [TraitDecl]). -/
-  implied_trait_refs : IndexVec TraitClauseId PolyTraitRef
+  implied_trait_refs : Array PolyTraitRef
   /-- The implemented associated constants. -/
   consts : IndexMap AssocConstId GlobalDeclRef
   /-- The implemented associated types. -/
@@ -4561,6 +4559,12 @@ structure TraitImpl where
   /-- The virtual table instance for this trait implementation. -/
   vtable : VTableDecl
   deriving Inhabited
+
+structure TraitTypeConstraintId where
+  index : Nat
+  deriving Inhabited, Ord
+
+instance : Idx TraitTypeConstraintId := ⟨TraitTypeConstraintId.index, TraitTypeConstraintId.mk⟩
 
 /-- Where a given type came from. -/
 inductive TypeSource where
@@ -4579,7 +4583,7 @@ inductive TypeSource where
   - `supertrait_map`: For each implied clause that is also a supertrait clause, records which field of the
   vtable corresponds to it.
   -/
-  | VTable (dyn_predicate : DynPredicate) (field_map : IndexVec FieldId VTableField) (supertrait_map : IndexVec TraitClauseId (Option FieldId))
+  | VTable (dyn_predicate : DynPredicate) (field_map : Array VTableField) (supertrait_map : Array (Option FieldId))
   /-- A type declaration synthesised for a builtin ADT. -/
   | Builtin (_0 : BuiltinAdt)
   deriving Inhabited
@@ -4589,7 +4593,7 @@ structure Variant where
   span : Span
   attr_info : AttrInfo
   name : String
-  fields : IndexVec FieldId Field
+  fields : Array Field
   /--
   The discriminant value outputted by `std::mem::discriminant` for this variant. This can be
   different than the value stored in memory (called `tag`); that one is described by
@@ -4599,9 +4603,9 @@ structure Variant where
   deriving Inhabited
 
 inductive TypeDeclKind where
-  | Struct (_0 : IndexVec FieldId Field)
-  | Enum (_0 : IndexVec VariantId Variant)
-  | Union (_0 : IndexVec FieldId Field)
+  | Struct (_0 : Array Field)
+  | Enum (_0 : Array Variant)
+  | Union (_0 : Array Field)
   /--
   An opaque type.
 
@@ -4700,7 +4704,7 @@ structure TranslatedCrate where
   The source files composing the crate and its dependencies. Each [`Span`] refers to a byte
   range within one of these files.
   -/
-  files : IndexVec FileId File
+  files : Array File
   /--
   The names of all the registered associated items. Available so we can know the names even
   of items that failed to translate.
@@ -4711,20 +4715,20 @@ structure TranslatedCrate where
   /-- Short names, for items whose last PathElem is unique. -/
   short_names : Array (ItemId × Name)
   /-- The type definitions (structs, enums, ...). -/
-  type_decls : ItemMap TypeDeclId TypeDecl
+  type_decls : Array (Except NotTranslated TypeDecl)
   /--
   The function definitions.
 
   Each item with a body becomes a function: actual functions, methods, and unevaluated
   consts/statics.
   -/
-  fun_decls : ItemMap FunDeclId FunDecl
+  fun_decls : Array (Except NotTranslated FunDecl)
   /-- The global definitions, which are constants, statics, and thread locals. -/
-  global_decls : ItemMap GlobalDeclId GlobalDecl
+  global_decls : Array (Except NotTranslated GlobalDecl)
   /-- The trait declarations. -/
-  trait_decls : ItemMap TraitDeclId TraitDecl
+  trait_decls : Array (Except NotTranslated TraitDecl)
   /-- The trait implementations. -/
-  trait_impls : ItemMap TraitImplId TraitImpl
+  trait_impls : Array (Except NotTranslated TraitImpl)
   /-- For binary crates only, the function that runs when the program starts. -/
   entry_point : Option FunDeclRef
   /--
