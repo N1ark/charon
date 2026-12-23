@@ -23,7 +23,6 @@ use rustc_hir::def_id::LOCAL_CRATE;
 use rustc_middle::ty::{self, TyCtxt};
 use rustc_span::{def_id::DefId, sym};
 use std::any::Any;
-use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -1154,42 +1153,24 @@ pub fn translate<'tcx>(
     let crate_name = crate_def_id.crate_name(&frontend_state).to_string();
     trace!("# Crate: {}", crate_name);
 
-    let mut ctx = TranslateCtx {
+    let krate = TranslatedCrate {
+        crate_name,
+        preset: cli_options.preset,
+        runtime_checks: RuntimeChecks {
+            ub_checks: tcx.sess.ub_checks(),
+            overflow_checks: tcx.sess.overflow_checks(),
+            contract_checks: tcx.sess.contract_checks(),
+        },
+        ..TranslatedCrate::default()
+    };
+    let mut ctx = TranslateCtx::new(
         tcx,
         sysroot,
         frontend_state,
-        options: translate_options,
-        errors: RefCell::new(error_ctx),
-        translated: TranslatedCrate {
-            crate_name,
-            preset: cli_options.preset,
-            runtime_checks: RuntimeChecks {
-                ub_checks: tcx.sess.ub_checks(),
-                overflow_checks: tcx.sess.overflow_checks(),
-                contract_checks: tcx.sess.contract_checks(),
-            },
-            ..TranslatedCrate::default()
-        },
-        method_status: Default::default(),
-        assoc_item_id_map: Default::default(),
-        id_map: Default::default(),
-        reverse_id_map: Default::default(),
-        file_to_id: Default::default(),
-        items_to_translate: Default::default(),
-        processed: Default::default(),
-        containment_graph: Default::default(),
-        translate_stack: Default::default(),
-        cached_spans: Default::default(),
-        cached_span_datas: Default::default(),
-        cached_file_ids: Default::default(),
-        cached_names: Default::default(),
-        exported_fns: Default::default(),
-        exported_foreign_items: Default::default(),
-        lt_mutability_computer: Default::default(),
-        monomorphic_layouts: Default::default(),
-        intrinsic_def_ids: Default::default(),
-    };
-    ctx.register_target_info();
+        translate_options,
+        krate,
+        error_ctx,
+    );
     ctx.reserve_unit_decl();
     ctx.register_builtin_functions()?;
 

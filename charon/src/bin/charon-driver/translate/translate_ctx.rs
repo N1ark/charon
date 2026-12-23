@@ -303,6 +303,44 @@ where
 }
 
 impl<'tcx> TranslateCtx<'tcx> {
+    pub fn new(
+        tcx: TyCtxt<'tcx>,
+        sysroot: PathBuf,
+        frontend_state: front::StateWithBase<'tcx>,
+        options: TranslateOptions,
+        translated: TranslatedCrate,
+        errors: ErrorCtx,
+    ) -> Self {
+        let mut ctx = TranslateCtx {
+            tcx,
+            sysroot,
+            frontend_state,
+            options,
+            translated,
+            errors: RefCell::new(errors),
+            method_status: Default::default(),
+            assoc_item_id_map: Default::default(),
+            id_map: Default::default(),
+            reverse_id_map: Default::default(),
+            file_to_id: Default::default(),
+            items_to_translate: Default::default(),
+            processed: Default::default(),
+            containment_graph: Default::default(),
+            translate_stack: Default::default(),
+            cached_spans: Default::default(),
+            cached_span_datas: Default::default(),
+            cached_file_ids: Default::default(),
+            cached_names: Default::default(),
+            exported_fns: Default::default(),
+            exported_foreign_items: Default::default(),
+            lt_mutability_computer: Default::default(),
+            monomorphic_layouts: Default::default(),
+            intrinsic_def_ids: Default::default(),
+        };
+        ctx.register_target_info();
+        ctx
+    }
+
     /// Span an error and register the error.
     pub fn span_err(&self, span: Span, msg: &str, level: Level) -> Error {
         self.errors
