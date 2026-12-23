@@ -13,24 +13,6 @@ mod base {
     use rustc_trait_elaboration::{ElaborationCtx, ItemRefKey, intern::Interner};
     use std::{cell::RefCell, sync::Arc};
 
-    pub struct LocalContextS {
-        pub vars: HashMap<rustc_middle::thir::LocalVarId, String>,
-    }
-
-    impl Default for LocalContextS {
-        fn default() -> Self {
-            Self::new()
-        }
-    }
-
-    impl LocalContextS {
-        pub fn new() -> LocalContextS {
-            LocalContextS {
-                vars: HashMap::default(),
-            }
-        }
-    }
-
     /// Global caches
     #[derive(Default)]
     pub struct GlobalCache<'tcx> {
@@ -117,7 +99,6 @@ mod base {
         pub trait_proof_interner: &'tcx Interner<'tcx, TraitProofContents<'tcx>>,
         pub item_ref_interner: &'tcx Interner<'tcx, ItemRefContents<'tcx>>,
         pub options: Rc<crate::frontend::options::Options>,
-        pub local_ctx: Rc<RefCell<LocalContextS>>,
         pub opt_def_id: Option<rustc_hir::def_id::DefId>,
         pub cache: Rc<RefCell<GlobalCache<'tcx>>>,
         pub elab_ctx: crate::frontend::traits::ElaborationCtx<'tcx, DefId>,
@@ -140,7 +121,6 @@ mod base {
                 // Always prefer `s.owner_id()` to `s.base().opt_def_id`.
                 // `opt_def_id` is used in `utils` for error reporting
                 opt_def_id: None,
-                local_ctx: Rc::new(RefCell::new(LocalContextS::new())),
                 elab_ctx: ElaborationCtx::new(tcx, bounds_options),
             }
         }
