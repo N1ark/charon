@@ -206,16 +206,10 @@ impl SyntheticItem {
 
     fn data<'tcx>(&self, s: &impl BaseState<'tcx>) -> SyntheticItemData<'tcx> {
         let cache = s.global_cache();
-        if let Some(data) = cache
-            .synthetic_item_data
-            .lock_shard_by_value(self)
-            .get(self)
-            .copied()
-        {
-            return data;
-        }
-        let borrowed_param_def_ids = GenericParamDefIds::construct(s);
-        cache.synthetic_data(s, *self, borrowed_param_def_ids)
+        cache.synthetic_item_data.get_or_compute(*self, || {
+            let borrowed_param_def_ids = GenericParamDefIds::construct(s);
+            cache.synthetic_data(s, *self, borrowed_param_def_ids)
+        })
     }
 }
 
@@ -226,13 +220,6 @@ impl<'tcx> GlobalCache<'tcx> {
         item: SyntheticItem,
         borrowed_param_def_ids: GenericParamDefIds,
     ) -> SyntheticItemData<'tcx> {
-        if let Some(data) = self
-            .synthetic_item_data
-            .lock_shard_by_value(&item)
-            .get(&item)
-        {
-            return *data;
-        }
         let tcx = s.base().tcx;
         let mut generics = ty::Generics {
             parent: None,
@@ -455,7 +442,7 @@ impl<'tcx> GlobalCache<'tcx> {
         }
 
         let clauses = tcx.arena.alloc_from_iter(clauses);
-        let data = SyntheticItemData {
+        SyntheticItemData {
             generics: Box::leak(Box::new(generics)),
             clauses,
             param_env: ty::ParamEnv::new(
@@ -464,11 +451,7 @@ impl<'tcx> GlobalCache<'tcx> {
             ),
             late_bound_scope: matches!(item, SyntheticItem::FnPtr(_))
                 .then(|| tcx.parent(borrowed_param_def_ids.lt)),
-        };
-        self.synthetic_item_data
-            .lock_shard_by_value(&item)
-            .insert(item, data);
-        data
+        }
     }
 }
 

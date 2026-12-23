@@ -34,7 +34,7 @@ mod base {
     impl<'tcx> GlobalCache<'tcx> {
         pub fn crate_name(&self, tcx: ty::TyCtxt<'tcx>, krate: CrateNum) -> (Symbol, u32) {
             self.disambiguated_crate_names
-                .get_or_init(|| {
+                .get_or_compute(|| {
                     std::iter::once(LOCAL_CRATE)
                         .chain(tcx.crates(()).iter().copied())
                         .into_group_map_by(|&cnum| tcx.crate_name(cnum))

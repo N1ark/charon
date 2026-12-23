@@ -1023,9 +1023,11 @@ impl DefId {
                     own_params: &[],
                 }
             }
-            DefIdBase::ImplAssocItem(id) => s.with_item_cache(self, |cache| {
-                if let Some(generics) = &cache.virtual_generics {
-                    return generics.clone();
+            DefIdBase::ImplAssocItem(id) => {
+                if let Some(generics) =
+                    s.with_item_cache(self, |cache| cache.virtual_generics.clone())
+                {
+                    return generics;
                 }
                 // We build a custom environment here.
                 let decl_generics = id.item_decl_id.generics_of(s);
@@ -1045,9 +1047,11 @@ impl DefId {
                     parent_count,
                     own_params: Box::leak(own_params.into_boxed_slice()),
                 };
-                cache.virtual_generics = Some(generics.clone());
-                generics
-            }),
+                // We don't hold the cache while running the queries above.
+                s.with_item_cache(self, |cache| {
+                    cache.virtual_generics.get_or_insert(generics).clone()
+                })
+            }
         }
     }
 
@@ -1093,28 +1097,24 @@ impl DefId {
             unreachable!()
         };
         let tcx = s.base().tcx;
+        if let Some(clauses) = s.with_item_cache(self, |cache| cache.alias_clauses.clone()) {
+            return clauses;
+        }
+        let alias_ty = tcx
+            .type_of(def_id)
+            .instantiate_identity()
+            .skip_normalization();
+        let mut clauses = type_alias_trait_clauses(tcx, alias_ty);
+        let existing: HashSet<_> = tcx
+            .param_env(def_id)
+            .caller_bounds()
+            .all_clauses_interned(tcx)
+            .iter()
+            .map(|clause| tcx.anonymize_bound_vars(clause.kind()))
+            .collect();
+        clauses.retain(|clause| !existing.contains(&tcx.anonymize_bound_vars(clause.kind())));
         s.with_item_cache(self, |cache| {
-            cache
-                .alias_clauses
-                .get_or_insert_with(|| {
-                    let alias_ty = tcx
-                        .type_of(def_id)
-                        .instantiate_identity()
-                        .skip_normalization();
-                    let mut clauses = type_alias_trait_clauses(tcx, alias_ty);
-                    let existing: HashSet<_> = tcx
-                        .param_env(def_id)
-                        .caller_bounds()
-                        .all_clauses_interned(tcx)
-                        .iter()
-                        .map(|clause| tcx.anonymize_bound_vars(clause.kind()))
-                        .collect();
-                    clauses.retain(|clause| {
-                        !existing.contains(&tcx.anonymize_bound_vars(clause.kind()))
-                    });
-                    clauses
-                })
-                .clone()
+            cache.alias_clauses.get_or_insert(clauses).clone()
         })
     }
 
@@ -1416,15 +1416,9 @@ pub(crate) fn get_def_kind<'tcx>(tcx: ty::TyCtxt<'tcx>, def_id: RDefId) -> hir::
 
 impl<'s, S: BaseState<'s>> SInto<S, DefId> for RDefId {
     fn sinto(&self, s: &S) -> DefId {
-        let def_ids = &s.global_cache().def_ids;
-        if let Some(def_id) = def_ids.lock_shard_by_value(self).get(self).cloned() {
-            return def_id;
-        }
-        let def_id = DefId::make(s, *self);
-        def_ids
-            .lock_shard_by_value(self)
-            .insert(*self, def_id.clone());
-        def_id
+        s.global_cache()
+            .def_ids
+            .get_or_compute(*self, || DefId::make(s, *self))
     }
 }
 

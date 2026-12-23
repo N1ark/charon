@@ -53,7 +53,6 @@ impl<'tcx> ReaderState<'tcx> {
         alloc_id: interpret::AllocId,
         ty: Option<Ty<'tcx>>,
     ) -> AnonAllocId {
-        let allocs = &mut *self.0.lock();
         let view_ty = ty
             .filter(|ty| ConstReader::ty_covers_alloca(tcx, alloc_id, *ty))
             .unwrap_or_else(|| {
@@ -73,13 +72,15 @@ impl<'tcx> ReaderState<'tcx> {
         let id = match tcx.global_alloc(alloc_id) {
             interpret::GlobalAlloc::Static(def_id) => AnonAllocId::NestedStatic(def_id),
             interpret::GlobalAlloc::Memory(_) => {
-                let contents_hash = *allocs.hashes.entry(alloc_id).or_insert_with(|| {
-                    tcx.with_stable_hashing_context(|mut hcx| {
+                let contents_hash = self.0.lock().hashes.get(&alloc_id).copied();
+                let contents_hash = contents_hash.unwrap_or_else(|| {
+                    let hash = tcx.with_stable_hashing_context(|mut hcx| {
                         let mut hasher = StableHasher::new();
                         // this hashes the contents of the allocation
                         alloc_id.stable_hash(&mut hcx, &mut hasher);
                         hasher.finish()
-                    })
+                    });
+                    *self.0.lock().hashes.entry(alloc_id).or_insert(hash)
                 });
                 let ty_hash = tcx.with_stable_hashing_context(|mut hcx| {
                     let mut hasher = StableHasher::new();
@@ -90,7 +91,11 @@ impl<'tcx> ReaderState<'tcx> {
             }
             _ => unreachable!("not an anonymous allocation"),
         };
-        allocs.globals.entry(id).or_insert((alloc_id, view_ty));
+        self.0
+            .lock()
+            .globals
+            .entry(id)
+            .or_insert((alloc_id, view_ty));
         id
     }
 

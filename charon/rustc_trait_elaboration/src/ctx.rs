@@ -1,13 +1,14 @@
-use rustc_data_structures::sharded::ShardedHashMap;
+use std::mem::DropGuard;
+
+use rustc_data_structures::sharded::Sharded;
 use rustc_data_structures::sync::Lock;
 use rustc_hash::FxHashMap;
 use rustc_hir::def_id::DefId;
 use rustc_middle::ty;
-use std::cell::{RefCell, RefMut};
 
 use crate::{
-    AssocItemResolution, BoundsOptions, ItemId, ItemPredicates, ItemRef, PredicateSearcher,
-    TraitProof, TraitProofContents,
+    AssocItemResolution, BoundsOptions, GetOrComputeEntry, ItemId, ItemPredicates, ItemRef,
+    PredicateSearcher, TraitProof, TraitProofContents,
 };
 
 pub mod intern {
@@ -99,7 +100,7 @@ pub type ItemRefKey<'tcx, Id> = (Id, ty::GenericArgs<'tcx>, AssocItemResolution)
 struct ElaborationData<'tcx, Id: ItemId = DefId> {
     bounds_options: BoundsOptions,
     trait_proofs: intern::Interner<'tcx, TraitProofContents<'tcx, Id>>,
-    predicate_searchers: RefCell<FxHashMap<Id, PredicateSearcher<'tcx, Id>>>,
+    predicate_searchers: Sharded<FxHashMap<Id, PredicateSearcher<'tcx, Id>>>,
     concrete_item_refs: Lock<FxHashMap<ItemRefKey<'tcx, Id>, ItemRef<'tcx, Id>>>,
     concrete_trait_proofs: Lock<FxHashMap<ty::PolyTraitRef<'tcx>, TraitProof<'tcx, Id>>>,
     required_predicates: PredicateCache<'tcx, Id>,
@@ -122,32 +123,7 @@ impl<'tcx, Id: ItemId> Default for ElaborationData<'tcx, Id> {
     }
 }
 
-struct PredicateCache<'tcx, Id: ItemId> {
-    values: ShardedHashMap<Id, ItemPredicates<'tcx, Id>>,
-}
-
-impl<'tcx, Id: ItemId> Default for PredicateCache<'tcx, Id> {
-    fn default() -> Self {
-        Self {
-            values: Default::default(),
-        }
-    }
-}
-
-impl<'tcx, Id: ItemId> PredicateCache<'tcx, Id> {
-    fn get_or_insert_with(
-        &'tcx self,
-        def_id: Id,
-        compute: impl FnOnce() -> ItemPredicates<'tcx, Id>,
-    ) -> ItemPredicates<'tcx, Id> {
-        if let Some(predicates) = self.values.get(&def_id) {
-            return predicates;
-        }
-        let predicates = compute();
-        self.values.insert_unique(def_id, predicates.clone());
-        predicates
-    }
-}
+type PredicateCache<'tcx, Id> = Sharded<FxHashMap<Id, ItemPredicates<'tcx, Id>>>;
 
 impl<'tcx, Id: ItemId> ElaborationData<'tcx, Id> {
     fn intern_trait_proof(
@@ -199,23 +175,32 @@ impl<'tcx, Id: ItemId> ElaborationCtx<'tcx, Id> {
         &self,
         state: &Id::State<'tcx>,
         def_id: Id,
-    ) -> RefMut<'_, PredicateSearcher<'tcx, Id>> {
+    ) -> DropGuard<PredicateSearcher<'tcx, Id>, impl FnOnce(PredicateSearcher<'tcx, Id>)> {
         self.predicate_searcher_for_with(def_id.clone(), || {
             PredicateSearcher::new_for_owner(*self, state, def_id)
         })
     }
 
+    /// Returns the predicate searcher of `def_id`, made with `make` if we don't have one yet. The
+    /// returned guard puts the searcher back into the pool when dropped.
     pub fn predicate_searcher_for_with(
         &self,
         def_id: Id,
         make: impl FnOnce() -> PredicateSearcher<'tcx, Id>,
-    ) -> RefMut<'_, PredicateSearcher<'tcx, Id>> {
-        let mut predicate_searchers = self.data.predicate_searchers.borrow_mut();
-        predicate_searchers
-            .entry(def_id.clone())
-            .or_insert_with(make);
-        RefMut::map(predicate_searchers, |predicate_searchers| {
-            predicate_searchers.get_mut(&def_id).unwrap()
+    ) -> DropGuard<PredicateSearcher<'tcx, Id>, impl FnOnce(PredicateSearcher<'tcx, Id>)> {
+        // We take the searcher out of the map instead of keeping the map locked while we use it,
+        // to avoid deadlocks from keeping the lock while another thread may need it.
+        let searchers = &self.data.predicate_searchers;
+        let searcher = searchers
+            .lock_shard_by_value(&def_id)
+            .remove(&def_id)
+            .unwrap_or_else(make);
+        DropGuard::new(searcher, move |searcher| {
+            // If another thread made its own searcher for this item then we can just keep it.
+            searchers
+                .lock_shard_by_value(&def_id)
+                .entry(def_id)
+                .or_insert(searcher);
         })
     }
 
@@ -226,7 +211,7 @@ impl<'tcx, Id: ItemId> ElaborationCtx<'tcx, Id> {
     ) -> ItemPredicates<'tcx, Id> {
         self.data
             .required_predicates
-            .get_or_insert_with(def_id, compute)
+            .get_or_compute(def_id, compute)
     }
 
     pub(crate) fn cached_required_recursively_predicates(
@@ -236,7 +221,7 @@ impl<'tcx, Id: ItemId> ElaborationCtx<'tcx, Id> {
     ) -> ItemPredicates<'tcx, Id> {
         self.data
             .required_recursively_predicates
-            .get_or_insert_with(def_id, compute)
+            .get_or_compute(def_id, compute)
     }
 
     pub(crate) fn cached_implied_predicates(
@@ -244,8 +229,6 @@ impl<'tcx, Id: ItemId> ElaborationCtx<'tcx, Id> {
         def_id: Id,
         compute: impl FnOnce() -> ItemPredicates<'tcx, Id>,
     ) -> ItemPredicates<'tcx, Id> {
-        self.data
-            .implied_predicates
-            .get_or_insert_with(def_id, compute)
+        self.data.implied_predicates.get_or_compute(def_id, compute)
     }
 }

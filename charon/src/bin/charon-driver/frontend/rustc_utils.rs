@@ -10,6 +10,7 @@ use rustc_middle::{mir, ty};
 use rustc_span::kw;
 
 use crate::frontend::prelude::*;
+pub use rustc_trait_elaboration::{GetOrCompute, GetOrComputeEntry};
 
 /// Collects the trait clauses needed to make a type alias well-formed, as Rust itself does not
 /// require type aliases to declare the clauses they use.

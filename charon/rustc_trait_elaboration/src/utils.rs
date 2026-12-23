@@ -26,7 +26,9 @@
 //! The current implementation considers all predicates on traits to be outputs, which has the
 //! benefit of reducing the size of signatures. Moreover, the rules on which bounds are required vs
 //! implied are subtle. We may change this if this proves to be a problem.
+use rustc_data_structures::sharded::Sharded;
 use rustc_middle::ty::*;
+use std::hash::{BuildHasher, Hash};
 
 /// Make a new `ParamEnv` from a list of clauses.
 pub fn param_env_from_clauses<'tcx>(
@@ -197,5 +199,51 @@ pub trait ToPolyTraitRef<'tcx> {
 impl<'tcx> ToPolyTraitRef<'tcx> for PolyTraitClause<'tcx> {
     fn to_poly_trait_ref(&self) -> PolyTraitRef<'tcx> {
         self.map_bound_ref(|trait_pred| trait_pred.trait_ref)
+    }
+}
+
+/// This trait lets us lazily initialise values without holding the lock during the initialisation.
+/// This is different from [std::sync::OnceLock::get_or_init], which holds the lock throughout the
+/// execution of `f`.
+///
+/// This is useful when `f` may call rustc queries, as we want to avoid holding any locks while
+/// rustc runs: rustc assumes threads are only waiting for its own queries, so if one waits for
+/// anything else we could reach a deadlock, as rustc will try using it to compute the result it's
+/// waiting on.
+///
+/// Importantly however, this means the lock is not held while `f` runs and another thread may fill
+/// that slot in. In those case, we drop the result of `f` and return what got put in the map. This
+/// means this method is not appropriate if `f` is not pure!
+pub trait GetOrCompute<T> {
+    fn get_or_compute(&self, f: impl FnOnce() -> T) -> &T;
+}
+
+impl<T> GetOrCompute<T> for std::sync::OnceLock<T> {
+    fn get_or_compute(&self, f: impl FnOnce() -> T) -> &T {
+        if let Some(value) = self.get() {
+            return value;
+        }
+        let _ = self.set(f());
+        self.get().unwrap()
+    }
+}
+
+/// Same as [`GetOrCompute`] but for entries in a map -- see there for when to use this.
+pub trait GetOrComputeEntry<K, V> {
+    fn get_or_compute(&self, key: K, f: impl FnOnce() -> V) -> V;
+}
+
+impl<K: Eq + Hash, V: Clone, S: BuildHasher> GetOrComputeEntry<K, V>
+    for Sharded<std::collections::HashMap<K, V, S>>
+{
+    fn get_or_compute(&self, key: K, f: impl FnOnce() -> V) -> V {
+        if let Some(value) = self.lock_shard_by_value(&key).get(&key) {
+            return value.clone();
+        }
+        let value = f();
+        self.lock_shard_by_value(&key)
+            .entry(key)
+            .or_insert(value)
+            .clone()
     }
 }

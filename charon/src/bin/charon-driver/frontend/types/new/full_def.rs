@@ -1518,7 +1518,7 @@ impl<'tcx> Trait<'tcx> {
             return &[];
         }
         self.items
-            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id)))
+            .get_or_compute(|| assoc_items_of(&s.with_frontend_owner(&self.def_id)))
     }
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for this trait. This is `Some` iff this
     /// trait is dyn-compatible.
@@ -1667,7 +1667,7 @@ impl<'tcx> TraitImpl<'tcx> {
     }
     /// Associated items, in the order of the trait declaration. Includes defaulted items.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[ImplAssocItem<'tcx>] {
-        self.items.get_or_init(|| self.compute_items(s))
+        self.items.get_or_compute(|| self.compute_items(s))
     }
 
     fn compute_items(&self, s: &impl BaseState<'tcx>) -> Vec<ImplAssocItem<'tcx>> {
@@ -1788,7 +1788,7 @@ impl<'tcx> InherentImpl<'tcx> {
     /// Associated items, in definition order.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[DefId] {
         self.items
-            .get_or_init(|| assoc_items_of(&s.with_frontend_owner(&self.def_id)))
+            .get_or_compute(|| assoc_items_of(&s.with_frontend_owner(&self.def_id)))
     }
 }
 
@@ -2173,7 +2173,7 @@ pub struct Mod {
 
 impl Mod {
     pub fn items<'tcx>(&self, s: &impl BaseState<'tcx>) -> &[(Option<Ident>, DefId)] {
-        self.items.get_or_init(|| {
+        self.items.get_or_compute(|| {
             let tcx = s.base().tcx;
             let def_id = self.def_id.real_rust_def_id();
             if matches!(self.def_id.kind, DefKind::Mod { _extern: true }) {
