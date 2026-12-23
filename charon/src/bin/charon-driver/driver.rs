@@ -45,16 +45,14 @@ fn set_mir_options(config: &mut Config) {
 }
 
 /// Enable rustc's parallel front-end.
-fn set_parallel_frontend(config: &mut Config) {
+fn set_parallel_frontend(config: &mut Config, options: &CliOpts) {
     if config.opts.unstable_opts.threads.is_none() {
-        // Match rustc's `--jobs-frontend=0` behavior.
-        const RUSTC_MAX_THREADS_CAP: usize = u8::MAX as usize;
-        let threads = std::thread::available_parallelism()
-            .map_or(1, |n| n.get())
-            .min(RUSTC_MAX_THREADS_CAP);
-        if let Some(threads) = NonZero::new(threads).filter(|n| n.get() > 1) {
-            config.opts.jobs.frontend = JobsMode::Parallel(threads);
-        }
+        let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+        let threads = options.threads.min(cores);
+        config.opts.jobs.frontend = match NonZero::new(threads).filter(|n| n.get() > 1) {
+            Some(threads) => JobsMode::Parallel(threads),
+            None => JobsMode::Sequential,
+        };
     }
 }
 
@@ -106,7 +104,7 @@ fn setup_compiler(
         if !emit_artifacts {
             config.opts.output_types = OutputTypes::new(&[(OutputType::Object, None)]);
         }
-        set_parallel_frontend(config);
+        set_parallel_frontend(config, options);
     }
     if is_target_crate
         && !codegen

@@ -260,6 +260,11 @@ Options:
       --error-on-warnings
           Consider any warnings to be errors
 
+      --threads <THREADS>
+          The number of threads Charon can translate with
+          
+          [default: 4]
+
       --preset <PRESET>
           Named builtin sets of options
 

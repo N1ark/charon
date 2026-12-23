@@ -435,11 +435,21 @@ pub struct CliOpts {
     #[clap(long)]
     #[serde(default)]
     pub error_on_warnings: bool,
+    /// The number of threads Charon can translate with.
+    #[clap(long, default_value_t = default_threads())]
+    #[serde(default = "default_threads")]
+    pub threads: usize,
 
     /// Named builtin sets of options.
     #[clap(long)]
     #[arg(value_enum)]
     pub preset: Option<Preset>,
+}
+
+/// This seems to be the most efficient for now on some real crates: more than that and CPU time 
+/// increases without a meaningful wall-clock time decrease.
+fn default_threads() -> usize {
+    4
 }
 
 /// The MIR stage to use. This is only relevant for the current crate: for dependencies, only mir
