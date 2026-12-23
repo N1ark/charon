@@ -83,8 +83,11 @@ mod base {
     pub struct ItemCache<'tcx> {
         /// The translated definition, optionally instantiated with generic arguments.
         pub full_defs: HashMap<Option<ty::GenericArgs<'tcx>>, Arc<FullDef<'tcx>>>,
-        /// Cache the `Ty` translations. `None` marks a translation in progress, to detect cycles.
-        pub tys: HashMap<ty::Ty<'tcx>, Option<Ty<'tcx>>>,
+        /// Cache the `Ty` translations.
+        pub tys: HashMap<ty::Ty<'tcx>, Ty<'tcx>>,
+        /// The `Ty` translations in progress for each thread, to detect cycles. We only care about
+        /// threads within a given thread (i.e. two threads can translate the same type).
+        pub translating_tys: rustc_hash::FxHashSet<(ty::Ty<'tcx>, std::thread::ThreadId)>,
         /// Cache the `ItemRef` translations. This is fast because `GenericArgs` is interned.
         pub item_refs: HashMap<ItemRefKey<'tcx, DefId>, ItemRef<'tcx>>,
         /// Cache of trait refs to resolved trait proofs.
