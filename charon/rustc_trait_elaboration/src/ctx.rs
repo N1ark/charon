@@ -15,20 +15,21 @@ pub mod intern {
     use rustc_arena::TypedArena;
     use rustc_data_structures::intern::Interned;
     use rustc_data_structures::sharded::{IntoPointer, ShardedHashMap};
+    use rustc_data_structures::sync::WorkerLocal;
     use std::borrow::Borrow;
     use std::hash::{Hash, Hasher};
 
     /// Storage for deduplicated values. The values handed out are compared by address.
     pub struct Interner<'tcx, T: Eq + Hash> {
         values: ShardedHashMap<InternedValue<'tcx, T>, ()>,
-        arena: TypedArena<T>,
+        arena: WorkerLocal<TypedArena<T>>,
     }
 
     impl<'tcx, T: Eq + Hash> Default for Interner<'tcx, T> {
         fn default() -> Self {
             Self {
                 values: Default::default(),
-                arena: Default::default(),
+                arena: WorkerLocal::new(|_| Default::default()),
             }
         }
     }
