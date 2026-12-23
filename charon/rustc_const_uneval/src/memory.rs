@@ -19,17 +19,114 @@ impl<'tcx> ConstReader<'tcx> {
         let tcx = self.tcx;
         match tcx.global_alloc(alloc_id) {
             GlobalAlloc::Function { instance } => AllocTarget::Fn(FnTarget::new(instance, None)),
-            GlobalAlloc::Static(def_id)
-                if let DefKind::Static { nested: false, .. } = tcx.def_kind(def_id) =>
-            {
-                AllocTarget::Global(GlobalRef::Static(def_id))
+            GlobalAlloc::Static(def_id) => {
+                match tcx.def_kind(def_id) {
+                    // easy case: statics are known by their ID
+                    DefKind::Static { nested: false, .. } => {
+                        AllocTarget::Global(GlobalRef::Static(def_id))
+                    }
+                    // we view a nested static at the type its parent static points to it as.
+                    DefKind::Static { nested: true, .. } => {
+                        let parent = tcx.parent(def_id);
+                        let is_under_owner = self.owner == Some(parent);
+                        let key = AnonAllocId::NestedStatic(def_id);
+                        if !is_under_owner && !self.state.0.borrow().globals.contains_key(&key) {
+                            // We are not under the static's owner and it's type isn't known, so
+                            // we need to get the type it's parent knows it as.
+                            // To do this, we force a read of the parent; this will then register
+                            // this nested static at the right type!
+                            let reader = ConstReader {
+                                typing_env: ty::TypingEnv::post_analysis_no_rigid_aliases(
+                                    tcx, parent,
+                                ),
+                                state: self.state.clone(),
+                                owner: Some(parent),
+                                shared_allocs: Default::default(),
+                                ..*self
+                            };
+                            let src = ConstSource::Global(GlobalRef::Static(parent));
+                            // We can ignore this, we just want the side-effect to happen
+                            let _ = reader.read(rustc_span::DUMMY_SP, src, ReadMode::Structured);
+                        }
+                        // By now:
+                        // - either we are in the parent, so we need to register with the given type
+                        // - or we are not in the parent and want to use the type decided by it
+                        let ty = ty.filter(|_| is_under_owner);
+                        let alloc_id = self.state.register(tcx, alloc_id, ty);
+                        AllocTarget::Global(GlobalRef::Alloc(alloc_id))
+                    }
+                    _ => unreachable!("unexpected static kind"),
+                }
             }
-            GlobalAlloc::Static(_) | GlobalAlloc::Memory(_) => {
-                AllocTarget::Global(GlobalRef::Alloc(self.state.register(tcx, alloc_id, ty).0))
+            GlobalAlloc::Memory(_) => {
+                // All the pointers to a shared allocation must agree on its type.
+                let ty = ty.filter(|_| !self.shared_allocs.contains(&alloc_id));
+                AllocTarget::Global(GlobalRef::Alloc(self.state.register(tcx, alloc_id, ty)))
             }
             GlobalAlloc::VTable(ty, preds) => AllocTarget::VTable(ty, preds),
             GlobalAlloc::TypeId { ty } => AllocTarget::TypeId(ty),
         }
+    }
+
+    /// The memory of an anonymous allocation (anon consts and nested statics).
+    pub(crate) fn anon_alloc_memory(
+        tcx: TyCtxt<'tcx>,
+        alloc_id: interpret::AllocId,
+    ) -> Option<interpret::ConstAllocation<'tcx>> {
+        match tcx.global_alloc(alloc_id) {
+            GlobalAlloc::Memory(alloc) => Some(alloc),
+            GlobalAlloc::Static(def_id)
+                if let DefKind::Static { nested: true, .. } = tcx.def_kind(def_id) =>
+            {
+                tcx.eval_static_initializer(def_id).ok()
+            }
+            _ => None,
+        }
+    }
+
+    /// The anonymous allocations reachable from `val` that more than one pointer points to. We
+    /// view these at the default type, whatever the type of the pointers, to make sure no two views
+    /// can disagree. We don't need to do these for allocations pointed by a single pointer as there
+    /// is no possible disagreement, of course.
+    ///
+    /// All the pointers to an allocation within one value must point to the same global, so they
+    /// must agree on the type they view it at. For example, both `FOO.0` and the pointer in
+    /// `*FOO.1` must agree on the to type of allocation containing `13u32` here:
+    /// ```rust
+    /// pub const FOO: (&u32, &&u32) = {
+    ///     let r: &&u32 = &&13;
+    ///     (*r, r)
+    /// };
+    /// ```
+    pub(crate) fn shared_allocs(&self, val: mir::ConstValue) -> FxHashSet<interpret::AllocId> {
+        let tcx = self.tcx;
+        // The view of anon allocations only matters if they become globals.
+        if !self.config.anon_allocs_as_globals {
+            return FxHashSet::default();
+        }
+
+        let root = match val {
+            mir::ConstValue::Scalar(interpret::Scalar::Ptr(ptr, _)) => ptr.provenance.alloc_id(),
+            mir::ConstValue::Slice { alloc_id, .. }
+            | mir::ConstValue::Indirect { alloc_id, .. } => alloc_id,
+            mir::ConstValue::Scalar(interpret::Scalar::Int(_)) | mir::ConstValue::ZeroSized => {
+                return FxHashSet::default();
+            }
+        };
+
+        let mut todo = vec![root];
+        let mut seen = FxHashSet::default();
+        let mut shared = FxHashSet::default();
+        while let Some(alloc_id) = todo.pop() {
+            if !seen.insert(alloc_id) {
+                // This is the second pointer we find to this allocation.
+                shared.insert(alloc_id);
+            } else if let Some(alloc) = Self::anon_alloc_memory(tcx, alloc_id) {
+                let provenances = alloc.inner().provenance().provenances();
+                todo.extend(provenances.map(|prov| prov.alloc_id()));
+            }
+        }
+        shared
     }
 
     /// Read the raw bytes of an evaluated operand, keeping track of uninitialized bytes and pointer

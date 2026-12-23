@@ -14,8 +14,10 @@
 //! are opaque (this can be controlled with `--include`, `--opaque` and `--exclude`). If an item is
 //! opaque, its signature/"outer shell" will be translated (e.g. for functions that's the
 //! signature) but not its contents.
+use indexmap::IndexSet;
 use itertools::Itertools;
 use petgraph::visit::{Dfs, Walker};
+use rustc_data_structures::fingerprint::Fingerprint;
 use rustc_hash::{FxHashMap, FxHashSet as HashSet};
 use rustc_hir::def_id::LOCAL_CRATE;
 use rustc_middle::ty::{self, TyCtxt};
@@ -1422,6 +1424,59 @@ pub fn translate<'tcx>(
                 .or_default()
                 .insert(target.clone(), layout);
         }
+    }
+
+    // Number the anonymous constants in the order in which we first reach them from the other
+    // items, taken in a stable order (roughly source order, see `cmp_stable`), so that their names
+    // (by which we sort the output) don't depend on the order of translation. Their initializers,
+    // if any, share their names.
+    let anon_consts: FxHashMap<ItemId, Fingerprint> = ctx
+        .id_map
+        .iter()
+        .filter_map(|(src, &item_id)| match src.def_id().derived_base().base {
+            front::DefIdBase::Alloc(rustc_const_uneval::AnonAllocId::Memory(hash)) => {
+                Some((item_id, hash))
+            }
+            _ => None,
+        })
+        .collect();
+    // The global of each anon const and its initializer. They are of different kinds, so sorting
+    // them makes the order in which we walk them deterministic.
+    let anon_const_items = anon_consts
+        .iter()
+        .map(|(&item_id, &hash)| (hash, item_id))
+        .sorted()
+        .into_group_map();
+    let mut numbering: IndexSet<Fingerprint> = IndexSet::default();
+    let named_items = ctx
+        .translated
+        .all_items()
+        .filter(|item| !anon_consts.contains_key(&item.id()))
+        .sorted_by(|a, b| a.item_meta().cmp_stable(b.item_meta(), &ctx.translated));
+    for item in named_items {
+        let mut todo = vec![item];
+        while let Some(item) = todo.pop() {
+            item.dyn_visit(|id: &GlobalDeclId| {
+                if let Some(&hash) = anon_consts.get(&(*id).into())
+                    && numbering.insert(hash)
+                {
+                    let items = anon_const_items[&hash].iter();
+                    todo.extend(items.filter_map(|&id| ctx.translated.get_item(id)));
+                }
+            });
+        }
+    }
+    // Anon consts we didn't reach, e.g. because the items that use them failed to translate, come
+    // last.
+    numbering.extend(anon_const_items.keys().sorted());
+    for (item_id, hash) in anon_consts {
+        let i = numbering.get_index_of(&hash).unwrap();
+        ctx.translated.item_name_mut(item_id).with_last_mut(|elem| {
+            let PathElem::Builtin(BuiltinPathElem::PromotedConst, disambiguator) = elem else {
+                panic!("unexpected name for an anonymous constant: {elem:?}")
+            };
+            *disambiguator = Disambiguator::new(i);
+        });
     }
 
     // Remove methods not marked as "used". They are never called and we made sure not to translate

@@ -20,7 +20,7 @@ mod valtree;
 pub use eval::promoted_body;
 
 use rustc_abi::{ExternAbi, FieldIdx, Size, VariantIdx};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use rustc_hir::def_id::DefId;
 use rustc_middle::mir::{self, interpret};
 use rustc_middle::ty::{self, Ty, TyCtxt};
@@ -39,21 +39,21 @@ pub struct ReaderState<'tcx>(std::rc::Rc<std::cell::RefCell<Allocs<'tcx>>>);
 
 #[derive(Default)]
 struct Allocs<'tcx> {
-    /// The global we emit for the anonymous allocations of each key: the allocation it stands
-    /// for, and the type at which we view it.
-    globals: FxHashMap<AllocKey, (interpret::AllocId, Ty<'tcx>)>,
-    /// Cache of the key of each allocation, to avoid rehashing possibly large contents.
-    keys: FxHashMap<interpret::AllocId, AllocKey>,
+    /// The allocation each global stands for, and the type at which we view it.
+    globals: FxHashMap<AnonAllocId, (interpret::AllocId, Ty<'tcx>)>,
+    /// Cache of the hash of the contents of anon consts, to avoid rehashing possibly large contents.
+    hashes: FxHashMap<interpret::AllocId, rustc_data_structures::fingerprint::Fingerprint>,
 }
 
-/// What identifies the global of an anonymous allocation.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum AllocKey {
-    /// A unique allocation whose identity is itself.
-    Unique(interpret::AllocId),
-    /// Immutable anon consts are identified by their content. This lets us deduplicate anon consts
-    /// that have the same contents, which is sound given they have no guarantee of address identity.
-    Deduplicatable(rustc_data_structures::fingerprint::Fingerprint),
+/// Identifies the global we emit for an anonymous allocation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AnonAllocId {
+    /// A nested static.
+    NestedStatic(DefId),
+    /// An anon const, identified by its contents and the type we view it at. This lets us
+    /// deduplicate anon consts that have the same contents, which is sound given they have no
+    /// guarantee of address identity.
+    Memory(rustc_data_structures::fingerprint::Fingerprint),
 }
 
 /// Evaluates and reads constants in a given typing environment.
@@ -62,6 +62,28 @@ pub struct ConstReader<'tcx> {
     pub typing_env: ty::TypingEnv<'tcx>,
     pub config: Config,
     pub state: ReaderState<'tcx>,
+    /// The static whose value we're reading, if any.
+    owner: Option<DefId>,
+    /// The anonymous allocations that several pointers of the value we're reading point to.
+    shared_allocs: FxHashSet<interpret::AllocId>,
+}
+
+impl<'tcx> ConstReader<'tcx> {
+    pub fn new(
+        tcx: TyCtxt<'tcx>,
+        typing_env: ty::TypingEnv<'tcx>,
+        config: Config,
+        state: ReaderState<'tcx>,
+    ) -> Self {
+        ConstReader {
+            tcx,
+            typing_env,
+            config,
+            state,
+            owner: None,
+            shared_allocs: Default::default(),
+        }
+    }
 }
 
 /// A constant that we can ask rustc to evaluate.
@@ -256,7 +278,7 @@ pub enum GlobalRef {
     Static(DefId),
     /// An allocation without a corresponding static item: a referenced constant, a `str` literal,
     /// or a promoted static (e.g. the `[1, 2]` in `static S: &[u8] = &[1, 2]`).
-    Alloc(interpret::AllocId),
+    Alloc(AnonAllocId),
 }
 
 /// The function a function pointer points to.

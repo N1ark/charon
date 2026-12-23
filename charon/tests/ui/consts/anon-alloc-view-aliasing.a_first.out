@@ -1,0 +1,42 @@
+# Final LLBC before serialization:
+
+// Full name: core::mem::maybe_uninit::MaybeUninit
+#[lang_item(MaybeUninit)]
+pub opaque type MaybeUninit<T>
+
+struct () {}
+
+struct (_, _)<A, B> {
+    _0: A,
+    _1: B,
+}
+
+static test_crate::{promoted_const}: u32 = 42u32
+
+static test_crate::{promoted_const#1}: [u8; 4usize] = [42u8, 0u8, 0u8, 0u8]
+
+static test_crate::{promoted_const#2}: [u8; 4usize] = [7u8, 0u8, 0u8, 0u8]
+
+static test_crate::{promoted_const#3}: [u8; 4usize] = [11u8, 0u8, 0u8, 0u8]
+
+static test_crate::{promoted_const#4}: [u8; 4usize] = [13u8, 0u8, 0u8, 0u8]
+
+static test_crate::{promoted_const#5}: MaybeUninit<[u8; 8usize]> = RawMemory(&test_crate::{promoted_const#4}[0], &test_crate::{promoted_const#4}[1], &test_crate::{promoted_const#4}[2], &test_crate::{promoted_const#4}[3], &test_crate::{promoted_const#4}[4], &test_crate::{promoted_const#4}[5], &test_crate::{promoted_const#4}[6], &test_crate::{promoted_const#4}[7])
+
+// Full name: test_crate::A
+pub const A: &'static u32 = &test_crate::{promoted_const}
+
+// Full name: test_crate::B
+pub const B: &'static [u8; 4usize] = &test_crate::{promoted_const#1}
+
+// Full name: test_crate::PAIR
+pub const PAIR: (&'static u32, *const u8) = (cast<&'_ u32>(&raw const test_crate::{promoted_const#2}), &raw const test_crate::{promoted_const#2}[0usize])
+
+// Full name: test_crate::S
+pub static S: (&'static u32, &'static u8) = (cast<&'_ u32>(&raw const test_crate::{promoted_const#3}), &test_crate::{promoted_const#3}[0usize])
+
+// Full name: test_crate::NESTED
+pub const NESTED: (&'static u32, &'static &'static u32) = (cast<&'_ u32>(&raw const test_crate::{promoted_const#4}), cast<&'_ &'_ u32>(&raw const test_crate::{promoted_const#5}))
+
+
+
