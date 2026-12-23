@@ -817,14 +817,14 @@ impl DefId {
             DefIdBase::Real(def_id)
             | DefIdBase::Promoted(def_id, ..)
             | DefIdBase::Alloc(AnonAllocId::NestedStatic(def_id)) => {
-                s.with_global_cache(|cache| cache.crate_name(tcx, def_id.krate))
+                s.global_cache().crate_name(tcx, def_id.krate)
             }
             DefIdBase::ImplAssocItem(id) => id.trait_impl_id.crate_name_and_disambig(s),
             DefIdBase::DerivedItem(def_id, _) => def_id.crate_name_and_disambig(s),
             DefIdBase::Synthetic(..) => (Symbol::intern(SYNTHETIC_CRATE_NAME), 0),
-            DefIdBase::Alloc(..) => {
-                s.with_global_cache(|cache| cache.crate_name(tcx, rustc_hir::def_id::LOCAL_CRATE))
-            }
+            DefIdBase::Alloc(..) => s
+                .global_cache()
+                .crate_name(tcx, rustc_hir::def_id::LOCAL_CRATE),
         }
     }
 
@@ -1220,7 +1220,7 @@ impl DefId {
             DefIdBase::Synthetic(synthetic) => synthetic.type_of(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.type_of(s),
             DefIdBase::Alloc(id) => {
-                let (_, ty) = s.with_global_cache(|cache| cache.const_reader_state.anon_alloc(*id));
+                let (_, ty) = s.global_cache().const_reader_state.anon_alloc(*id);
                 ty::EarlyBinder::bind(tcx, ty)
             }
         }
@@ -1416,13 +1416,14 @@ pub(crate) fn get_def_kind<'tcx>(tcx: ty::TyCtxt<'tcx>, def_id: RDefId) -> hir::
 
 impl<'s, S: BaseState<'s>> SInto<S, DefId> for RDefId {
     fn sinto(&self, s: &S) -> DefId {
-        if let Some(def_id) = s.with_global_cache(|cache| cache.def_ids.get(self).cloned()) {
+        let def_ids = &s.global_cache().def_ids;
+        if let Some(def_id) = def_ids.lock_shard_by_value(self).get(self).cloned() {
             return def_id;
         }
         let def_id = DefId::make(s, *self);
-        s.with_global_cache(|cache| {
-            cache.def_ids.insert(*self, def_id.clone());
-        });
+        def_ids
+            .lock_shard_by_value(self)
+            .insert(*self, def_id.clone());
         def_id
     }
 }

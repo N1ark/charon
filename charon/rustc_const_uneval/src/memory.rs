@@ -30,7 +30,7 @@ impl<'tcx> ConstReader<'tcx> {
                         let parent = tcx.parent(def_id);
                         let is_under_owner = self.owner == Some(parent);
                         let key = AnonAllocId::NestedStatic(def_id);
-                        if !is_under_owner && !self.state.0.borrow().globals.contains_key(&key) {
+                        if !is_under_owner && !self.state.0.lock().globals.contains_key(&key) {
                             // We are not under the static's owner and it's type isn't known, so
                             // we need to get the type it's parent knows it as.
                             // To do this, we force a read of the parent; this will then register

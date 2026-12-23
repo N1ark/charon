@@ -35,7 +35,7 @@ pub struct Config {
 
 /// What we decided about anonymous allocations.
 #[derive(Default, Clone)]
-pub struct ReaderState<'tcx>(std::rc::Rc<std::cell::RefCell<Allocs<'tcx>>>);
+pub struct ReaderState<'tcx>(std::sync::Arc<rustc_data_structures::sync::Lock<Allocs<'tcx>>>);
 
 #[derive(Default)]
 struct Allocs<'tcx> {

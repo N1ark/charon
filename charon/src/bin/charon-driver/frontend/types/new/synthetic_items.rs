@@ -205,22 +205,32 @@ impl SyntheticItem {
     }
 
     fn data<'tcx>(&self, s: &impl BaseState<'tcx>) -> SyntheticItemData<'tcx> {
-        if let Some(data) = s.with_global_cache(|c| c.synthetic_item_data.get(self).copied()) {
+        let cache = s.global_cache();
+        if let Some(data) = cache
+            .synthetic_item_data
+            .lock_shard_by_value(self)
+            .get(self)
+            .copied()
+        {
             return data;
         }
         let borrowed_param_def_ids = GenericParamDefIds::construct(s);
-        s.with_global_cache(|c| c.synthetic_data(s, *self, borrowed_param_def_ids))
+        cache.synthetic_data(s, *self, borrowed_param_def_ids)
     }
 }
 
 impl<'tcx> GlobalCache<'tcx> {
     fn synthetic_data(
-        &mut self,
+        &self,
         s: &impl BaseState<'tcx>,
         item: SyntheticItem,
         borrowed_param_def_ids: GenericParamDefIds,
     ) -> SyntheticItemData<'tcx> {
-        if let Some(data) = self.synthetic_item_data.get(&item) {
+        if let Some(data) = self
+            .synthetic_item_data
+            .lock_shard_by_value(&item)
+            .get(&item)
+        {
             return *data;
         }
         let tcx = s.base().tcx;
@@ -455,7 +465,9 @@ impl<'tcx> GlobalCache<'tcx> {
             late_bound_scope: matches!(item, SyntheticItem::FnPtr(_))
                 .then(|| tcx.parent(borrowed_param_def_ids.lt)),
         };
-        self.synthetic_item_data.insert(item, data);
+        self.synthetic_item_data
+            .lock_shard_by_value(&item)
+            .insert(item, data);
         data
     }
 }

@@ -120,7 +120,7 @@ fn const_reader<'tcx, S: UnderOwnerState<'tcx>>(s: &S) -> ConstReader<'tcx> {
         s.base().tcx,
         s.typing_env(),
         s.base().options.consts,
-        s.with_global_cache(|cache| cache.const_reader_state.clone()),
+        s.global_cache().const_reader_state.clone(),
     )
 }
 

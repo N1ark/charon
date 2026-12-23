@@ -53,7 +53,7 @@ impl<'tcx> ReaderState<'tcx> {
         alloc_id: interpret::AllocId,
         ty: Option<Ty<'tcx>>,
     ) -> AnonAllocId {
-        let allocs = &mut *self.0.borrow_mut();
+        let allocs = &mut *self.0.lock();
         let view_ty = ty
             .filter(|ty| ConstReader::ty_covers_alloca(tcx, alloc_id, *ty))
             .unwrap_or_else(|| {
@@ -96,7 +96,7 @@ impl<'tcx> ReaderState<'tcx> {
 
     /// The allocation the global `id` stands for, and the type at which we view it.
     pub fn anon_alloc(&self, id: AnonAllocId) -> (interpret::AllocId, Ty<'tcx>) {
-        self.0.borrow().globals[&id]
+        self.0.lock().globals[&id]
     }
 }
 

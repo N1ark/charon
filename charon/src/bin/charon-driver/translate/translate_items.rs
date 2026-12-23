@@ -714,11 +714,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let (size, align) = if let front::DefIdBase::Alloc(alloc_id) = def.def_id().base {
             let tcx = self.t_ctx.tcx;
-            let state = self
-                .frontend_state()
-                .with_global_cache(|cache| cache.const_reader_state.clone());
+            let state = &self.frontend_state().global_cache().const_reader_state;
             let alloc = rustc_const_uneval::GlobalRef::Alloc(alloc_id)
-                .memory(tcx, &state)
+                .memory(tcx, state)
                 .unwrap()
                 .inner();
             (

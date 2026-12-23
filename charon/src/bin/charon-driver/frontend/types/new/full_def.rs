@@ -7,8 +7,8 @@ use rustc_hir::def::DefKind as RDefKind;
 use rustc_middle::mir;
 use rustc_middle::ty;
 use rustc_middle::ty::Interner;
-use std::cell::OnceCell;
 use std::sync::Arc;
+use std::sync::OnceLock;
 
 impl ShimTrait {
     /// The lang item of the implemented trait.
@@ -374,7 +374,7 @@ impl<'tcx> FullDef<'tcx> {
                                 base.clone(),
                                 rustc_trait_ref.args,
                             ),
-                            items: OnceCell::new(),
+                            items: OnceLock::new(),
                         })
                     }
                     DerivedItemKind::FnImpl(_)
@@ -462,7 +462,7 @@ impl<'tcx> FullDef<'tcx> {
                             },
                             rustc_trait_ref: trait_ref,
                             implied_trait_proofs,
-                            items: OnceCell::new(),
+                            items: OnceLock::new(),
                         })
                     }
                     DerivedItemKind::DropGlueMethodDef => {
@@ -1038,13 +1038,13 @@ where
             args,
             param_env,
             implied_predicates: get_implied_predicates(s, args),
-            items: OnceCell::new(),
+            items: OnceLock::new(),
         }),
         DefKind::InherentImpl => FullDefKind::InherentImpl(InherentImpl {
             def_id: frontend_def_id.clone(),
             args,
             param_env,
-            items: OnceCell::new(),
+            items: OnceLock::new(),
         }),
         DefKind::TraitImpl => {
             let trait_ref = tcx.impl_trait_ref(def_id);
@@ -1063,7 +1063,7 @@ where
                 trait_pred,
                 rustc_trait_ref: trait_ref,
                 implied_trait_proofs: required_trait_proofs,
-                items: OnceCell::new(),
+                items: OnceLock::new(),
             })
         }
         DefKind::Fn(kind) => {
@@ -1146,7 +1146,7 @@ where
         DefKind::Use => FullDefKind::Use,
         DefKind::Mod { .. } => FullDefKind::Mod(Mod {
             def_id: frontend_def_id.clone(),
-            items: OnceCell::new(),
+            items: OnceLock::new(),
         }),
         DefKind::Param(kind) => FullDefKind::Param(kind),
         DefKind::AdtVariant => {
@@ -1497,7 +1497,7 @@ pub struct Trait<'tcx> {
     param_env: ParamEnv<'tcx>,
     implied_predicates: GenericPredicates<'tcx>,
     /// Computed on demand, see [`Trait::items`].
-    items: OnceCell<Vec<DefId>>,
+    items: OnceLock<Vec<DefId>>,
 }
 
 impl<'tcx> Trait<'tcx> {
@@ -1570,7 +1570,7 @@ pub struct TraitImpl<'tcx> {
     /// ```
     implied_trait_proofs: Vec<TraitProof<'tcx>>,
     /// Computed on demand, see [`TraitImpl::items`].
-    items: OnceCell<Vec<ImplAssocItem<'tcx>>>,
+    items: OnceLock<Vec<ImplAssocItem<'tcx>>>,
 }
 
 /// An associated item in a trait impl. This can be an item provided by the trait impl, or an item
@@ -1767,7 +1767,7 @@ pub struct InherentImpl<'tcx> {
     args: Option<ty::GenericArgs<'tcx>>,
     param_env: ParamEnv<'tcx>,
     /// Computed on demand, see [`InherentImpl::items`].
-    items: OnceCell<Vec<DefId>>,
+    items: OnceLock<Vec<DefId>>,
 }
 
 impl<'tcx> InherentImpl<'tcx> {
@@ -2168,7 +2168,7 @@ impl<'tcx> Static<'tcx> {
 pub struct Mod {
     def_id: DefId,
     /// Computed on demand, see [`Mod::items`].
-    items: OnceCell<Vec<(Option<Ident>, DefId)>>,
+    items: OnceLock<Vec<(Option<Ident>, DefId)>>,
 }
 
 impl Mod {
