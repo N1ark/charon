@@ -33,7 +33,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 self.shared
                     .file_to_id
                     .get_or_insert_with(filename.clone(), || {
-                        self.translated.files.push_with(|id| File {
+                        self.shared.krate.write().files.push_with(|id| File {
                             id,
                             name: filename,
                             crate_name,
@@ -549,7 +549,8 @@ impl<'tcx> TranslateCtx<'tcx> {
     }
 
     pub(crate) fn opacity_for_name(&self, name: &Name) -> ItemOpacity {
-        self.options.opacity_for_name(&self.translated, name)
+        self.options
+            .opacity_for_name(&self.shared.krate.read(), name)
     }
 }
 

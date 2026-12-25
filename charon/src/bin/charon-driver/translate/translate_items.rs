@@ -54,12 +54,12 @@ impl<'tcx> TranslateCtx<'tcx> {
         if let Some(trans_id) = trans_id.as_item()
             && self.errors.borrow().item_has_errors(trans_id)
         {
-            match self.translated.get_item_mut(trans_id) {
+            let mut krate = self.shared.krate.write();
+            match krate.get_item_mut(trans_id) {
                 Some(mut item) => item.item_meta().has_errors = true,
                 None => {
                     if let Some(error) = error {
-                        self.translated
-                            .set_not_translated_reason(trans_id, NotTranslatedReason::Error(error))
+                        krate.set_not_translated_reason(trans_id, NotTranslatedReason::Error(error))
                     }
                 }
             }
@@ -75,7 +75,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     ) -> Result<(), Error> {
         let name = match trans_id.as_item() {
             // Items get their name when they're registered.
-            Some(id) => self.translated.item_name(id).clone(),
+            Some(id) => self.shared.krate.read().item_name(id).clone(),
             None => self.translate_name(item_src),
         };
         let opacity = self.opacity_for_name(&name);
@@ -83,7 +83,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         if opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             // Don't even start translating the item. In particular don't call `frontend_def` on it.
             if let Some(id) = trans_id.as_item() {
-                self.translated
+                self.shared
+                    .krate
+                    .write()
                     .set_not_translated_reason(id, NotTranslatedReason::Excluded);
             }
             return Ok(());
@@ -92,7 +94,9 @@ impl<'tcx> TranslateCtx<'tcx> {
         let item_meta = self.translate_item_meta(&def, item_src, name, opacity);
         if item_meta.opacity.is_invisible() && !item_src.kind().is_trait_impl() {
             if let Some(id) = trans_id.as_item() {
-                self.translated
+                self.shared
+                    .krate
+                    .write()
                     .set_not_translated_reason(id, NotTranslatedReason::Excluded);
             }
             return Ok(());
@@ -145,27 +149,27 @@ impl<'tcx> TranslateCtx<'tcx> {
             ItemOrModuleKind::Item(ItemKind::Type) => {
                 let id = trans_id.expect_item();
                 let ty = bt_ctx.translate_type_decl(id, item_meta, &def)?;
-                self.translated.type_decls.set_slot(id, ty);
+                self.shared.krate.write().type_decls.set_slot(id, ty);
             }
             ItemOrModuleKind::Item(ItemKind::Fun) => {
                 let id = trans_id.expect_item();
                 let fun_decl = bt_ctx.translate_fun_decl(id, item_meta, &def)?;
-                self.translated.fun_decls.set_slot(id, fun_decl);
+                self.shared.krate.write().fun_decls.set_slot(id, fun_decl);
             }
             ItemOrModuleKind::Item(ItemKind::Global) => {
                 let id = trans_id.expect_item();
                 let global_decl = bt_ctx.translate_global(id, item_meta, &def)?;
-                self.translated.global_decls.set_slot(id, global_decl);
+                (self.shared.krate.write().global_decls).set_slot(id, global_decl);
             }
             ItemOrModuleKind::Item(ItemKind::TraitDecl) => {
                 let id = trans_id.expect_item();
                 let trait_decl = bt_ctx.translate_trait_decl(id, item_meta, &def)?;
-                self.translated.trait_decls.set_slot(id, trait_decl);
+                (self.shared.krate.write().trait_decls).set_slot(id, trait_decl);
             }
             ItemOrModuleKind::Item(ItemKind::TraitImpl) => {
                 let id = trans_id.expect_item();
                 let trait_impl = bt_ctx.translate_trait_impl(id, item_meta, &def)?;
-                self.translated.trait_impls.set_slot(id, trait_impl);
+                (self.shared.krate.write().trait_impls).set_slot(id, trait_impl);
             }
         }
         Ok(())
@@ -173,13 +177,20 @@ impl<'tcx> TranslateCtx<'tcx> {
 
     /// While translating an item you may need the contents of another. Use this to retreive the
     /// translated version of this item. Use with care as this could create cycles.
-    pub(crate) fn get_or_translate(&mut self, id: ItemId) -> Result<ItemRef<'_>, Error> {
-        // We have to call `get_item` a few times because we're running into the classic `Polonius`
-        // problem case.
-        if self.translated.get_item(id).is_none() {
+    ///
+    /// `f` runs while we hold the lock on the crate, so it must not run rustc queries!
+    // TODO: this function bypasses the whole queue structure we use in the rest of the driver, and
+    // is only used for vtables. We should get rid of it, eventually. Moving vtable computations to
+    // the frontend might enable this!
+    pub(crate) fn get_or_translate<R>(
+        &mut self,
+        id: ItemId,
+        f: impl FnOnce(ItemRef<'_>) -> R,
+    ) -> Result<R, Error> {
+        if self.shared.krate.read().get_item(id).is_none() {
             let item_source = self.shared.reverse_id_map.get(&id).unwrap();
             self.translate_item(&item_source);
-            if self.translated.get_item(id).is_none() {
+            if self.shared.krate.read().get_item(id).is_none() {
                 let span = self.def_span(item_source.def_id());
                 let name = self.with_fmt(|ctx| id.to_string_with_ctx(ctx));
                 // Not a real error, its message won't be displayed.
@@ -196,8 +207,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                 .processed
                 .insert(item_source.clone());
         }
-        let item = self.translated.get_item(id);
-        Ok(item.unwrap())
+        let krate = self.shared.krate.read();
+        Ok(f(krate.get_item(id).unwrap()))
     }
 
     /// Record that `method_id` is an implementation of the given method of the trait. If the
@@ -241,21 +252,21 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Cleanup the trait impls:
     /// - keep only the methods we marked as "used"
     /// - mark as lazy the impl vtables we didn't translate
-    pub fn cleanup_impls(&mut self) {
+    pub fn cleanup_impls(&mut self, krate: &mut TranslatedCrate) {
         let method_status = self.shared.method_status.lock();
         let method_is_used = |trait_id: TraitDeclId, method_id: TraitMethodId| {
             matches!(method_status[trait_id][method_id], MethodStatus::Used)
         };
-        for tdecl in self.translated.trait_decls.iter_mut() {
+        for tdecl in krate.trait_decls.iter_mut() {
             tdecl
                 .methods
                 .retain(|i, _m| method_is_used(tdecl.def_id, i));
         }
-        for timpl in self.translated.trait_impls.iter_mut() {
+        for timpl in krate.trait_impls.iter_mut() {
             let trait_id = timpl.impl_trait.id;
             timpl.methods.retain(|i, _m| method_is_used(trait_id, i));
             if let VTableDecl::VTable(vtable) = &timpl.vtable
-                && self.translated.global_decls.get(vtable.id).is_none()
+                && krate.global_decls.get(vtable.id).is_none()
             {
                 timpl.vtable = VTableDecl::Lazy;
             }
@@ -934,7 +945,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             let item_span = self.def_span(item_def_id);
             let assoc_item_id = self.translate_assoc_item_id(trait_decl_id, item_def_id)?;
             let item_name = self
-                .translated
+                .shared
+                .krate
+                .read()
                 .assoc_item_name(trait_decl_id, assoc_item_id);
 
             // In --mono mode, we keep only non-polymorphic items; in not-mono mode, we use the

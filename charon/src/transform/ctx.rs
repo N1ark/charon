@@ -8,6 +8,7 @@ use crate::register_error;
 use crate::transform::CowBox;
 use crate::ullbc_ast;
 use std::cell::RefCell;
+use std::ops::Deref;
 use std::{fmt, mem};
 
 /// Simpler context used for rustc-independent code transformation. This only depends on rustc for
@@ -233,7 +234,7 @@ impl fmt::Display for TransformCtx {
 
 /// A helper trait that captures common operations in body transformation.
 pub trait BodyTransformCtx: Sized {
-    fn get_crate(&self) -> &TranslatedCrate;
+    fn get_crate(&self) -> impl Deref<Target = TranslatedCrate>;
     fn get_options(&self) -> &TranslateOptions;
     fn get_params(&self) -> &GenericParams;
     fn get_locals_mut(&mut self) -> &mut Locals;
@@ -241,10 +242,6 @@ pub trait BodyTransformCtx: Sized {
     fn insert_storage_live_stmt(&mut self, local: LocalId);
     fn insert_storage_dead_stmt(&mut self, local: LocalId);
     fn insert_assn_stmt(&mut self, place: Place, rvalue: Rvalue);
-
-    fn to_fmt(&self) -> FmtCtx<'_> {
-        self.get_crate().into_fmt()
-    }
 
     /// Create a local & return the place pointing to it
     fn fresh_var(&mut self, name: Option<String>, ty: Ty) -> Place {
@@ -350,7 +347,8 @@ pub trait BodyTransformCtx: Sized {
             let (subplace, proj) = match &place.kind {
                 PlaceKind::Local(_) => return None,
                 PlaceKind::Global(gref) => {
-                    let global = ctx.get_crate().global_decls.get(gref.id)?;
+                    let krate = ctx.get_crate();
+                    let global = krate.global_decls.get(gref.id)?;
                     return Some(Operand::Const(global.ptr_metadata.clone()));
                 }
                 PlaceKind::Projection(proj) => (&proj.0, &proj.1),
@@ -390,9 +388,9 @@ pub trait BodyTransformCtx: Sized {
         }
         trace!(
             "getting ptr metadata for place: {}",
-            place.with_ctx(&self.to_fmt())
+            place.with_ctx(&self.get_crate().into_fmt())
         );
-        let metadata_ty = place.ty().get_ptr_metadata(self.get_crate()).into_type();
+        let metadata_ty = place.ty().get_ptr_metadata(&self.get_crate()).into_type();
         if metadata_ty.is_unit()
             || matches!(metadata_ty.kind(), TyKind::PtrMetadata(ty) if self.is_sized_type_var(ty))
         {
@@ -401,7 +399,7 @@ pub trait BodyTransformCtx: Sized {
         }
         trace!(
             "computed metadata type: {}",
-            metadata_ty.with_ctx(&self.to_fmt())
+            metadata_ty.with_ctx(&self.get_crate().into_fmt())
         );
         compute_place_metadata_inner(self, place, &metadata_ty)
             .unwrap_or_else(Operand::mk_const_unit)
@@ -495,7 +493,7 @@ pub struct UllbcStatementTransformCtx<'a> {
 }
 
 impl BodyTransformCtx for UllbcStatementTransformCtx<'_> {
-    fn get_crate(&self) -> &TranslatedCrate {
+    fn get_crate(&self) -> impl Deref<Target = TranslatedCrate> {
         &self.ctx.translated
     }
     fn get_options(&self) -> &TranslateOptions {
@@ -541,7 +539,7 @@ pub struct LlbcStatementTransformCtx<'a> {
 }
 
 impl BodyTransformCtx for LlbcStatementTransformCtx<'_> {
-    fn get_crate(&self) -> &TranslatedCrate {
+    fn get_crate(&self) -> impl Deref<Target = TranslatedCrate> {
         &self.ctx.translated
     }
     fn get_options(&self) -> &TranslateOptions {

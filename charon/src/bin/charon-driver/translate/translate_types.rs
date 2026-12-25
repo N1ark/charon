@@ -853,7 +853,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // Change the typing mode, to ensure coroutines get layouts. This shouldn't affect other types.
         let ty_env = ty::TypingEnv::new(ty_env.param_env, ty::TypingMode::Codegen);
         let pseudo_input = ty_env.as_query_input(ty);
-        let ptr_size = self.translated.the_target_information().target_pointer_size;
+        let ptr_size = self
+            .shared
+            .krate
+            .read()
+            .the_target_information()
+            .target_pointer_size;
 
         let repr = match self.poly_frontend_def(&item.def_id).ok()?.kind() {
             front::FullDefKind::Adt(adt) => self.translate_repr_options(adt.repr()),
@@ -861,7 +866,7 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         };
         let ty_layout = match tcx.layout_of(pseudo_input) {
             Ok(layout) => layout,
-            Err(_) => return Layout::for_type(&self.translated, fallback?, repr),
+            Err(_) => return Layout::for_type(&self.shared.krate.read(), fallback?, repr),
         };
         let rustc_variant_inhabited = |id| match ty.kind() {
             ty::Adt(adt, args) if adt.is_enum() => adt
@@ -875,8 +880,8 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             .ok()?;
         let layout_cx = ty::layout::LayoutCx::new(tcx, ty_env);
         let (size, align) = chosen_size_and_align(&layout_cx, ty_layout)?;
-        let size = Size::from_expr(size.normalize(Some(&self.translated), None, false));
-        let align = Size::from_expr(align.normalize(Some(&self.translated), None, false));
+        let size = Size::from_expr(size.normalize(Some(&self.shared.krate.read()), None, false));
+        let align = Size::from_expr(align.normalize(Some(&self.shared.krate.read()), None, false));
         let layout = ty_layout.layout;
 
         // Record the layout of all fields, if using `--collect-instantiated-layouts`
@@ -1148,7 +1153,12 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
             TypeDeclKind::Struct(fields) => {
                 let mut size = 0;
                 let mut align = 0;
-                let ptr_size = self.translated.the_target_information().target_pointer_size;
+                let ptr_size = self
+                    .shared
+                    .krate
+                    .read()
+                    .the_target_information()
+                    .target_pointer_size;
                 let field_offsets = fields.map_ref(|field| {
                     let offset = size;
                     let size_of_ty = match field.ty.kind() {

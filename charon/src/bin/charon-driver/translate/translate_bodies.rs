@@ -349,15 +349,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
                 let mut field_path = thin_vec::ThinVec::new();
                 for &(trait_id, clause_id) in clause_path.iter().rev() {
-                    if let Ok(ItemRef::TraitDecl(tdecl)) = self.get_or_translate(trait_id.into())
-                        && let vtable_decl_id = tdecl.vtable.as_ref().unwrap().id
-                        && let Ok(ItemRef::Type(vtable_decl)) =
-                            self.get_or_translate(vtable_decl_id.into())
+                    // FIXME: get rid of the `get_or_translate`s!
+                    if let Ok(Some(vtable_decl_id)) = self
+                        .get_or_translate(trait_id.into(), |item| -> Option<_> {
+                            Some(item.as_trait_decl()?.vtable.as_ref()?.id)
+                        })
+                        && let Ok(Some(field)) =
+                            self.get_or_translate(vtable_decl_id.into(), |item| {
+                                let vtable_decl = item.as_type()?;
+                                let (_, _, supertrait_map) = &vtable_decl.src.as_v_table()?;
+                                supertrait_map[clause_id]
+                            })
                     {
-                        let TypeSource::VTable { supertrait_map, .. } = &vtable_decl.src else {
-                            unreachable!()
-                        };
-                        field_path.push(supertrait_map[clause_id].unwrap());
+                        field_path.push(field);
                     } else {
                         break;
                     }
@@ -771,8 +775,8 @@ impl<'tcx> BodyTransCtx<'tcx, '_, '_> {
 }
 
 impl BodyTransformCtx for BlockTransCtx<'_, '_, '_, '_> {
-    fn get_crate(&self) -> &TranslatedCrate {
-        &self.translated
+    fn get_crate(&self) -> impl Deref<Target = TranslatedCrate> {
+        self.shared.krate.read()
     }
 
     fn get_options(&self) -> &TranslateOptions {

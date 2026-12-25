@@ -82,7 +82,7 @@ fn transform_constant_expr(
         cexpr @ (ConstantExprKind::Ref(gplace, metadata)
         | ConstantExprKind::Ptr(_, gplace, metadata)) => {
             let rk = cexpr.as_ptr().map(|(rk, _, _)| *rk);
-            let bval_is_sized = gplace.ty.get_ptr_metadata(ctx.get_crate()).is_none();
+            let bval_is_sized = gplace.ty.get_ptr_metadata(&ctx.get_crate()).is_none();
 
             // Peel off the projections, from the outermost one.
             let mut projs = vec![];

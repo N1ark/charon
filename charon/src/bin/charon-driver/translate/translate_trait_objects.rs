@@ -368,7 +368,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 }
                 TrVTableField::Method(item_id, sig, _) => {
                     let item_name = self
-                        .translated
+                        .shared
+                        .krate
+                        .read()
                         .assoc_item_name(self_trait_ref.trait_id(), *item_id);
                     let field_name = format!("method_{}", item_name.0);
                     // In Mono mode, method shims are opaque function pointers.
@@ -667,8 +669,8 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             return Ok(VTableDecl::NotDynCompatible);
         };
         // The vtable initializer needs the fields of the vtable struct.
-        let struct_name = self.translated.item_name(vtable_struct.id);
-        if self.opacity_for_name(struct_name).is_invisible() {
+        let struct_name = self.shared.krate.read().item_name(vtable_struct.id).clone();
+        if self.opacity_for_name(&struct_name).is_invisible() {
             return Ok(VTableDecl::Unknown(
                 "the vtable struct of the trait is excluded".into(),
             ));
@@ -853,28 +855,24 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             self.prepare_vtable_fields(&poly_trait_def, trait_id, implied_predicates)?;
         // Retrieve the expected field types from the struct definition. This avoids complicated
         // substitutions.
-        let field_tys = {
-            let ItemRef::Type(vtable_def) =
-                self.t_ctx.get_or_translate(vtable_struct_ref.id.into())?
-            else {
-                unreachable!()
-            };
-            let fields = match &vtable_def.kind {
-                TypeDeclKind::Struct(fields) => fields,
-                TypeDeclKind::Opaque => {
-                    return Ok(ConstantExprKind::Opaque(
-                        "VTable was chosen to be opaque".to_string(),
-                    ));
-                }
-                TypeDeclKind::Error(error) => return Err(Error::new(span, error.clone())),
-                _ => unreachable!(),
-            };
-            fields
-                .iter()
-                .map(|f| &f.ty)
-                .cloned()
-                .map(|ty| ty.substitute(&vtable_struct_ref.generics))
-                .collect_vec()
+        // FIXME: get rid of the `get_or_translate`!
+        let kind = self
+            .t_ctx
+            .get_or_translate(vtable_struct_ref.id.into(), |item| {
+                item.as_type().unwrap().kind.clone()
+            })?;
+        let field_tys = match kind {
+            TypeDeclKind::Struct(fields) => fields
+                .into_iter()
+                .map(|f| f.ty.substitute(&vtable_struct_ref.generics))
+                .collect_vec(),
+            TypeDeclKind::Opaque => {
+                return Ok(ConstantExprKind::Opaque(
+                    "VTable was chosen to be opaque".to_string(),
+                ));
+            }
+            TypeDeclKind::Error(error) => return Err(Error::new(span, error)),
+            _ => unreachable!(),
         };
 
         // Construct a list with one operand per vtable field.

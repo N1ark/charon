@@ -10,7 +10,7 @@ use charon_lib::ids::IndexVec;
 use charon_lib::options::TranslateOptions;
 use petgraph::graphmap::DiGraphMap;
 use rustc_data_structures::sharded::ShardedHashMap;
-use rustc_data_structures::sync::Lock;
+use rustc_data_structures::sync::{Lock, RwLock};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use rustc_middle::ty::TyCtxt;
 use rustc_span::def_id::DefId as RDefId;
@@ -141,8 +141,6 @@ pub struct TranslateCtx<'tcx> {
 
     /// The options that control translation.
     pub options: TranslateOptions,
-    /// The translated data.
-    pub translated: TranslatedCrate,
     /// The state about the crate as a whole.
     pub shared: Arc<SharedCtx<'tcx>>,
 
@@ -177,6 +175,12 @@ pub struct TranslateCtx<'tcx> {
 /// translated: which items we know of and under which ids, which ones remain to translate, etc. We
 /// keep it apart from the rest of `TranslateCtx` so that several translation contexts can share it.
 pub struct SharedCtx<'tcx> {
+    /// The crate we translate into. Note that to avoid deadlocks, rustc queries must not be run
+    /// while holding the lock!
+    // TODO: using `TranslatedCrate` to organise information while translating is quite unpractical.
+    // We should use dedicated data structures for the driver, to avoid having all info behind one
+    // giant lock! e.g. a registry of `Id -> Item`, and another for `Id -> Name`.
+    pub krate: RwLock<TranslatedCrate>,
     /// Record data for each method whether it is ever used (called or implemented) and the
     /// `FunDeclId`s of the implementations. We use this to lazily translate methods, so that we
     /// skip unused default methods of large traits like `Iterator`.
@@ -299,16 +303,14 @@ impl<'tcx> TranslateCtx<'tcx> {
         sysroot: PathBuf,
         frontend_state: front::StateWithBase<'tcx>,
         options: TranslateOptions,
-        translated: TranslatedCrate,
         shared: Arc<SharedCtx<'tcx>>,
         errors: ErrorCtx,
     ) -> Self {
-        let mut ctx = TranslateCtx {
+        TranslateCtx {
             tcx,
             sysroot,
             frontend_state,
             options,
-            translated,
             shared,
             errors: RefCell::new(errors),
             containment_graph: Default::default(),
@@ -321,20 +323,17 @@ impl<'tcx> TranslateCtx<'tcx> {
             lt_mutability_computer: Default::default(),
             monomorphic_layouts: Default::default(),
             intrinsic_def_ids: Default::default(),
-        };
-        ctx.register_target_info();
-        ctx
+        }
     }
 
     /// Span an error and register the error.
     pub fn span_err(&self, span: Span, msg: &str, level: Level) -> Error {
-        self.errors
-            .borrow_mut()
-            .span_err(&self.translated, span, msg, level)
+        let krate = self.shared.krate.read();
+        self.errors.borrow_mut().span_err(&krate, span, msg, level)
     }
 
     pub fn with_fmt<R>(&self, f: impl FnOnce(&FmtCtx<'_>) -> R) -> R {
-        f(&self.translated.into_fmt())
+        f(&self.shared.krate.read().into_fmt())
     }
 
     pub fn get_target_triple(&self) -> TargetTriple {
@@ -506,6 +505,6 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
 impl<'tcx> fmt::Display for TranslateCtx<'tcx> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        self.translated.fmt(f)
+        self.shared.krate.read().fmt(f)
     }
 }

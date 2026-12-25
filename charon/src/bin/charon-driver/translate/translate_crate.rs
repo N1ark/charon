@@ -18,6 +18,7 @@ use indexmap::IndexSet;
 use itertools::Itertools;
 use petgraph::visit::{Dfs, Walker};
 use rustc_data_structures::fingerprint::Fingerprint;
+use rustc_data_structures::sync::RwLock;
 use rustc_hash::{FxHashMap, FxHashSet as HashSet};
 use rustc_hir::def_id::LOCAL_CRATE;
 use rustc_middle::ty::{self, TyCtxt};
@@ -468,19 +469,19 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Use the computed `containment_graph` to deduce which items should be considered as being
     /// targeted by `--start-from`, which then affects which items are used to compute used
     /// declarations.
-    fn compute_started_from(&mut self) {
+    fn compute_started_from(&mut self, krate: &mut TranslatedCrate) {
         let reachable: HashSet<_> = Dfs::new(&self.containment_graph, ContainmentNode::Start)
             .iter(&self.containment_graph)
             .collect();
         for node in &reachable {
             if let ContainmentNode::Item(ItemOrModuleId::Item(id)) = node
-                && let Some(mut item) = self.translated.get_item_mut(*id)
+                && let Some(mut item) = krate.get_item_mut(*id)
             {
                 item.item_meta().started_from = true;
             }
         }
         // Trait declarations also store method metadata.
-        for tdecl in self.translated.trait_decls.iter_mut() {
+        for tdecl in krate.trait_decls.iter_mut() {
             for (method_id, method) in tdecl.methods.iter_mut_indexed() {
                 let node = ContainmentNode::TraitMethod(tdecl.def_id, method_id);
                 method.skip_binder.item_meta.started_from = reachable.contains(&node);
@@ -506,7 +507,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             use ItemKind::*;
             is_new = true;
             let (name, reason) = (Name::default(), NotTranslatedReason::NotUsed);
-            let krate = &mut self.translated;
+            let mut krate = self.shared.krate.write();
             let trans_id: ItemId = match kind {
                 Type => krate.type_decls.push_not_translated(name, reason).into(),
                 TraitDecl => krate.trait_decls.push_not_translated(name, reason).into(),
@@ -523,7 +524,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         // `get_or_insert_with` because computing the name may register items.
         if is_new {
             let name = self.translate_name(src);
-            *self.translated.item_name_mut(item_id) = name;
+            *self.shared.krate.write().item_name_mut(item_id) = name;
         }
         self.errors
             .borrow_mut()
@@ -560,7 +561,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// Enqueue an item from its id.
     pub(crate) fn enqueue_id(&mut self, id: impl Into<ItemId>) {
         let id = id.into();
-        if self.translated.get_item(id).is_none() {
+        if self.shared.krate.read().get_item(id).is_none() {
             let item_src = self.shared.reverse_id_map.get(&id).unwrap();
             self.shared
                 .queue
@@ -586,8 +587,8 @@ impl<'tcx> TranslateCtx<'tcx> {
             .iter()
             .map(|item_id| self.poly_frontend_def(item_id))
             .try_collect()?;
-        let names = self
-            .translated
+        let mut krate = self.shared.krate.write();
+        let names = krate
             .assoc_item_names
             .get_or_insert_with(trait_id, Default::default);
         for item_def in items {
@@ -811,7 +812,11 @@ impl<'tcx> TranslateCtx<'tcx> {
             c_enum_smallest_repr_ty,
             primitive_alignments,
         };
-        self.translated.target_information.insert(triple, info);
+        self.shared
+            .krate
+            .write()
+            .target_information
+            .insert(triple, info);
     }
 }
 
@@ -1193,6 +1198,7 @@ pub fn translate<'tcx>(
         ..TranslatedCrate::default()
     };
     let shared = SharedCtx {
+        krate: RwLock::new(krate),
         method_status: Default::default(),
         id_map: Default::default(),
         reverse_id_map: Default::default(),
@@ -1206,10 +1212,10 @@ pub fn translate<'tcx>(
         sysroot,
         frontend_state,
         translate_options,
-        krate,
         Arc::new(shared),
         error_ctx,
     );
+    ctx.register_target_info();
     ctx.reserve_unit_decl();
     ctx.register_builtin_functions()?;
 
@@ -1423,20 +1429,21 @@ pub fn translate<'tcx>(
         let item = front::ItemRef::identity(&s, def_id.clone());
         let item_src = TransItemSource::from_item(&item, ctx.options.monomorphize_with_frontend);
         let id = ctx.register_no_enqueue(&None, &item_src).expect_item();
-        ctx.translated.entry_point = Some(FunDeclRef {
+        ctx.shared.krate.write().entry_point = Some(FunDeclRef {
             id,
             generics: Box::new(GenericArgs::empty()),
         });
     }
+    let mut krate = std::mem::take(&mut *ctx.shared.krate.write());
 
     // Save all the monomorphic layouts we encountered during translation.
     let target = ctx.get_target_triple();
     let layouts = std::mem::take(&mut ctx.monomorphic_layouts)
         .into_iter()
-        .sorted_by(|(a, _), (b, _)| a.cmp_stable(b, &ctx.translated))
+        .sorted_by(|(a, _), (b, _)| a.cmp_stable(b, &krate))
         .collect_vec();
     for (tref, layout) in layouts {
-        if let Some(decl) = ctx.translated.type_decls.get_mut(tref.id) {
+        if let Some(decl) = krate.type_decls.get_mut(tref.id) {
             decl.monomorphic_layouts
                 .entry(*tref.generics)
                 .or_default()
@@ -1470,11 +1477,10 @@ pub fn translate<'tcx>(
         .sorted()
         .into_group_map();
     let mut numbering: IndexSet<Fingerprint> = IndexSet::default();
-    let named_items = ctx
-        .translated
+    let named_items = krate
         .all_items()
         .filter(|item| !anon_consts.contains_key(&item.id()))
-        .sorted_by(|a, b| a.item_meta().cmp_stable(b.item_meta(), &ctx.translated));
+        .sorted_by(|a, b| a.item_meta().cmp_stable(b.item_meta(), &krate));
     for item in named_items {
         let mut todo = vec![item];
         while let Some(item) = todo.pop() {
@@ -1483,7 +1489,7 @@ pub fn translate<'tcx>(
                     && numbering.insert(hash)
                 {
                     let items = anon_const_items[&hash].iter();
-                    todo.extend(items.filter_map(|&id| ctx.translated.get_item(id)));
+                    todo.extend(items.filter_map(|&id| krate.get_item(id)));
                 }
             });
         }
@@ -1493,7 +1499,7 @@ pub fn translate<'tcx>(
     numbering.extend(anon_const_items.keys().sorted());
     for (item_id, hash) in anon_consts {
         let i = numbering.get_index_of(&hash).unwrap();
-        ctx.translated.item_name_mut(item_id).with_last_mut(|elem| {
+        krate.item_name_mut(item_id).with_last_mut(|elem| {
             let PathElem::Builtin(BuiltinPathElem::PromotedConst, disambiguator) = elem else {
                 panic!("unexpected name for an anonymous constant: {elem:?}")
             };
@@ -1504,13 +1510,13 @@ pub fn translate<'tcx>(
     // Remove methods not marked as "used". They are never called and we made sure not to translate
     // them. This removes them from the traits and impls.
     // This also marks as lazy the vtables of impls that weren't translated.
-    ctx.cleanup_impls();
-    ctx.compute_started_from();
+    ctx.cleanup_impls(&mut krate);
+    ctx.compute_started_from(&mut krate);
 
     // Return the context, dropping the frontend state and rustc `tcx`.
     Ok(TransformCtx {
         options: ctx.options,
-        translated: ctx.translated,
+        translated: krate,
         errors: ctx.errors,
     })
 }
