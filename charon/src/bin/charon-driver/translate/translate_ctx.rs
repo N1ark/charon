@@ -293,29 +293,6 @@ pub(crate) struct ItemTransCtx<'tcx, 'ctx> {
     pub recording_mono_layouts: bool,
 }
 
-/// Translates `T` into `U` using `frontend`'s `SInto` trait, catching any frontend panics.
-pub fn catch_sinto<S, T, U>(
-    s: &S,
-    err: &mut ErrorCtx,
-    krate: &TranslatedCrate,
-    span: Span,
-    x: &T,
-) -> Result<U, Error>
-where
-    T: Debug + SInto<S, U>,
-{
-    let unwind_safe_s = std::panic::AssertUnwindSafe(s);
-    let unwind_safe_x = std::panic::AssertUnwindSafe(x);
-    std::panic::catch_unwind(move || unwind_safe_x.sinto(*unwind_safe_s)).or_else(|_| {
-        raise_error!(
-            err,
-            crate(krate),
-            span,
-            "The frontend panicked when translating `{x:?}`."
-        )
-    })
-}
-
 impl<'tcx> TranslateCtx<'tcx> {
     pub fn new(
         tcx: TyCtxt<'tcx>,
@@ -365,7 +342,15 @@ impl<'tcx> TranslateCtx<'tcx> {
     where
         T: Debug + SInto<S, U>,
     {
-        catch_sinto(s, &mut self.errors.borrow_mut(), &self.translated, span, x)
+        let unwind_safe_s = std::panic::AssertUnwindSafe(s);
+        let unwind_safe_x = std::panic::AssertUnwindSafe(x);
+        std::panic::catch_unwind(move || unwind_safe_x.sinto(*unwind_safe_s)).or_else(|_| {
+            raise_error!(
+                self,
+                span,
+                "The frontend panicked when translating `{x:?}`."
+            )
+        })
     }
 
     /// Return the polymorphic definition for this item. Use with care, prefer `frontend_def` whenever
