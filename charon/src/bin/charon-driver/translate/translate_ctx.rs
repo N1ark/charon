@@ -141,32 +141,11 @@ pub struct TranslateCtx<'tcx> {
     pub options: TranslateOptions,
     /// The translated data.
     pub translated: TranslatedCrate,
-
-    /// Record data for each method whether it is ever used (called or implemented) and the
-    /// `FunDeclId`s of the implementations. We use this to lazily translate methods, so that we
-    /// skip unused default methods of large traits like `Iterator`.
-    ///
-    /// The complete scheme works as follows: by default we enqueue no methods for translation.
-    /// When we find a use of a method, we mark it "used" using `mark_method_as_used`. This
-    /// enqueues all known and future impls of this method. We also mark a method as used if we
-    /// find an implementation of it in a non-opaque impl, and if the method is a required method.
-    pub method_status: IndexMap<TraitDeclId, IndexVec<TraitMethodId, MethodStatus>>,
-
-    /// The map from rustc id to translated id.
-    pub id_map: HashMap<TransItemSource<'tcx>, ItemId>,
-    /// The reverse map of ids.
-    pub reverse_id_map: HashMap<ItemId, TransItemSource<'tcx>>,
-    /// Map from rustc id to associated item id
-    pub assoc_item_id_map: HashMap<front::DefId, AssocItemId>,
-    /// The reverse filename map.
-    pub file_to_id: HashMap<FileName, FileId>,
+    /// The state about the crate as a whole.
+    pub shared: SharedCtx<'tcx>,
 
     /// Context for tracking and reporting errors.
     pub errors: RefCell<ErrorCtx>,
-    /// The declarations we came accross and which we haven't translated yet.
-    pub items_to_translate: VecDeque<TransItemSource<'tcx>>,
-    /// The declaration we've already processed (successfully or not).
-    pub processed: HashSet<TransItemSource<'tcx>>,
     /// While translating, record which item is "contained" by another, in the sense that
     /// `--start-from` the parent should make the child be considered started from too. We use this
     /// to compute `ItemMeta.started_from` at the end of translation.
@@ -181,9 +160,6 @@ pub struct TranslateCtx<'tcx> {
     pub cached_file_ids: HashMap<rustc_span::StableSourceFileId, FileId>,
     /// Cache the names to compute them only once each.
     pub cached_names: HashMap<TransItemSource<'tcx>, Name>,
-    /// The functions that extern functions can link to, by symbol.
-    /// Computed lazily by `exported_fns`.
-    pub exported_fns: Option<HashMap<String, ExportedFns<'tcx>>>,
     /// For each foreign crate we've looked at, the set of its items that are nameable from outside
     /// it. Computed lazily by `is_exported`.
     pub exported_foreign_items: HashMap<rustc_span::def_id::CrateNum, HashSet<RDefId>>,
@@ -193,6 +169,36 @@ pub struct TranslateCtx<'tcx> {
     pub monomorphic_layouts: SeqHashMap<TypeDeclRef, Layout>,
     /// The `DefId`s of the intrinsics we resolved by name.
     pub intrinsic_def_ids: HashMap<rustc_span::Symbol, RDefId>,
+}
+
+/// The translation state that is about the crate as a whole rather than about the item being
+/// translated: which items we know of and under which ids, which ones remain to translate, etc. We
+/// keep it apart from the rest of `TranslateCtx` so that several translation contexts can share it.
+pub struct SharedCtx<'tcx> {
+    /// Record data for each method whether it is ever used (called or implemented) and the
+    /// `FunDeclId`s of the implementations. We use this to lazily translate methods, so that we
+    /// skip unused default methods of large traits like `Iterator`.
+    ///
+    /// The complete scheme works as follows: by default we enqueue no methods for translation.
+    /// When we find a use of a method, we mark it "used" using `mark_method_as_used`. This
+    /// enqueues all known and future impls of this method. We also mark a method as used if we
+    /// find an implementation of it in a non-opaque impl, and if the method is a required method.
+    pub method_status: IndexMap<TraitDeclId, IndexVec<TraitMethodId, MethodStatus>>,
+    /// The map from rustc id to translated id.
+    pub id_map: HashMap<TransItemSource<'tcx>, ItemId>,
+    /// The reverse map of ids.
+    pub reverse_id_map: HashMap<ItemId, TransItemSource<'tcx>>,
+    /// Map from rustc id to associated item id
+    pub assoc_item_id_map: HashMap<front::DefId, AssocItemId>,
+    /// The reverse filename map.
+    pub file_to_id: HashMap<FileName, FileId>,
+    /// The declarations we came accross and which we haven't translated yet.
+    pub items_to_translate: VecDeque<TransItemSource<'tcx>>,
+    /// The declaration we've already processed (successfully or not).
+    pub processed: HashSet<TransItemSource<'tcx>>,
+    /// The functions that extern functions can link to, by symbol.
+    /// Computed lazily by `exported_fns`.
+    pub exported_fns: Option<HashMap<String, ExportedFns<'tcx>>>,
 }
 
 /// The functions exported under a given symbol.
@@ -309,6 +315,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         frontend_state: front::StateWithBase<'tcx>,
         options: TranslateOptions,
         translated: TranslatedCrate,
+        shared: SharedCtx<'tcx>,
         errors: ErrorCtx,
     ) -> Self {
         let mut ctx = TranslateCtx {
@@ -317,21 +324,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             frontend_state,
             options,
             translated,
+            shared,
             errors: RefCell::new(errors),
-            method_status: Default::default(),
-            assoc_item_id_map: Default::default(),
-            id_map: Default::default(),
-            reverse_id_map: Default::default(),
-            file_to_id: Default::default(),
-            items_to_translate: Default::default(),
-            processed: Default::default(),
             containment_graph: Default::default(),
             translate_stack: Default::default(),
             cached_spans: Default::default(),
             cached_span_datas: Default::default(),
             cached_file_ids: Default::default(),
             cached_names: Default::default(),
-            exported_fns: Default::default(),
             exported_foreign_items: Default::default(),
             lt_mutability_computer: Default::default(),
             monomorphic_layouts: Default::default(),

@@ -23,7 +23,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// `span` must be a span from which we obtained that filename.
     fn register_file(&mut self, filename: FileName, span: rustc_span::Span) -> FileId {
         // Lookup the file if it was already registered
-        match self.file_to_id.get(&filename) {
+        match self.shared.file_to_id.get(&filename) {
             Some(id) => *id,
             None => {
                 let source_file = self.tcx.sess.source_map().lookup_source_file(span.lo());
@@ -34,7 +34,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     crate_name,
                     contents: source_file.src.as_deref().cloned(),
                 });
-                self.file_to_id.insert(filename, id);
+                self.shared.file_to_id.insert(filename, id);
                 id
             }
         }
