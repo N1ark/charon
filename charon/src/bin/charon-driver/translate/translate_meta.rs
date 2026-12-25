@@ -24,18 +24,22 @@ impl<'tcx> TranslateCtx<'tcx> {
     fn register_file(&mut self, filename: FileName, span: rustc_span::Span) -> FileId {
         // Lookup the file if it was already registered
         match self.shared.file_to_id.get(&filename) {
-            Some(id) => *id,
+            Some(id) => id,
             None => {
                 let source_file = self.tcx.sess.source_map().lookup_source_file(span.lo());
                 let crate_name = self.tcx.crate_name(source_file.cnum).to_string();
-                let id = self.translated.files.push_with(|id| File {
-                    id,
-                    name: filename.clone(),
-                    crate_name,
-                    contents: source_file.src.as_deref().cloned(),
-                });
-                self.shared.file_to_id.insert(filename, id);
-                id
+                // We ran the above without holding the lock so we should make sure the file didn't
+                // get added by another thread.
+                self.shared
+                    .file_to_id
+                    .get_or_insert_with(filename.clone(), || {
+                        self.translated.files.push_with(|id| File {
+                            id,
+                            name: filename,
+                            crate_name,
+                            contents: source_file.src.as_deref().cloned(),
+                        })
+                    })
             }
         }
     }

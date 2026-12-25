@@ -28,7 +28,7 @@ use std::sync::Arc;
 
 use super::translate_ctx::*;
 use crate::frontend as front;
-use crate::frontend::{BaseState, SInto};
+use crate::frontend::{BaseState, GetOrCompute, SInto};
 use charon_lib::ast::*;
 use charon_lib::name_matcher::NamePattern;
 use charon_lib::options::{CliOpts, ConstHandling, StartFrom, TranslateOptions};
@@ -351,7 +351,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         use rustc_middle::middle::exported_symbols::ExportedSymbol;
         use rustc_symbol_mangling::mangle_internal_symbol;
         let tcx = self.tcx;
-        let exported_fns = self.shared.exported_fns.get_or_insert_with(|| {
+        let exported_fns = self.shared.exported_fns.get_or_compute(|| {
             let local = tcx
                 .hir_crate_items(())
                 .definitions()
@@ -498,34 +498,48 @@ impl<'tcx> TranslateCtx<'tcx> {
         dep_src: &Option<DepSource>,
         src: &TransItemSource<'tcx>,
     ) -> ItemOrModuleId {
-        let item_id = match self.shared.id_map.get(src) {
-            Some(tid) => *tid,
-            None => {
-                use ItemKind::*;
-                use ItemOrModuleKind::*;
-                let (name, reason) = (Name::default(), NotTranslatedReason::NotUsed);
-                let krate = &mut self.translated;
-                let trans_id: ItemId = match src.kind() {
-                    Item(Type) => krate.type_decls.push_not_translated(name, reason).into(),
-                    Item(TraitDecl) => krate.trait_decls.push_not_translated(name, reason).into(),
-                    Item(TraitImpl) => krate.trait_impls.push_not_translated(name, reason).into(),
-                    Item(Global) => krate.global_decls.push_not_translated(name, reason).into(),
-                    Item(Fun) => krate.fun_decls.push_not_translated(name, reason).into(),
-                    Module => return ItemOrModuleId::Module(src.def_id().real_rust_def_id()),
-                };
-                // Add the id to the queue of declarations to translate
-                self.shared.id_map.insert(src.clone(), trans_id);
-                self.shared.reverse_id_map.insert(trans_id, src.clone());
-                // Store the name early so the name matcher can identify paths.
-                let name = self.translate_name(src);
-                *self.translated.item_name_mut(trans_id) = name;
-                trans_id
-            }
+        let ItemOrModuleKind::Item(kind) = src.kind() else {
+            return ItemOrModuleId::Module(src.def_id().real_rust_def_id());
         };
+        let mut is_new = false;
+        let item_id = self.shared.id_map.get_or_insert_with(src.clone(), || {
+            use ItemKind::*;
+            is_new = true;
+            let (name, reason) = (Name::default(), NotTranslatedReason::NotUsed);
+            let krate = &mut self.translated;
+            let trans_id: ItemId = match kind {
+                Type => krate.type_decls.push_not_translated(name, reason).into(),
+                TraitDecl => krate.trait_decls.push_not_translated(name, reason).into(),
+                TraitImpl => krate.trait_impls.push_not_translated(name, reason).into(),
+                Global => krate.global_decls.push_not_translated(name, reason).into(),
+                Fun => krate.fun_decls.push_not_translated(name, reason).into(),
+            };
+            self.shared
+                .reverse_id_map
+                .insert_unique(trans_id, src.clone());
+            trans_id
+        });
+        // Store the name early so the name matcher can identify paths. We do it outside of
+        // `get_or_insert_with` because computing the name may register items.
+        if is_new {
+            let name = self.translate_name(src);
+            *self.translated.item_name_mut(item_id) = name;
+        }
         self.errors
             .borrow_mut()
             .register_dep_source(dep_src, item_id, src.def_id().is_local());
         ItemOrModuleId::Item(item_id)
+    }
+
+    /// Pop the next item to translate, if any.
+    pub(crate) fn pop_item(&self) -> Option<TransItemSource<'tcx>> {
+        let queue = &mut *self.shared.queue.lock();
+        while let Some(item_src) = queue.items_to_translate.pop_front() {
+            if queue.processed.insert(item_src.clone()) {
+                return Some(item_src);
+            }
+        }
+        None
     }
 
     /// Register this item source and enqueue it for translation.
@@ -535,7 +549,11 @@ impl<'tcx> TranslateCtx<'tcx> {
         item_src: TransItemSource<'tcx>,
     ) -> ItemOrModuleId {
         let id = self.register_no_enqueue(dep_src, &item_src);
-        self.shared.items_to_translate.push_back(item_src);
+        self.shared
+            .queue
+            .lock()
+            .items_to_translate
+            .push_back(item_src);
         id
     }
 
@@ -543,8 +561,12 @@ impl<'tcx> TranslateCtx<'tcx> {
     pub(crate) fn enqueue_id(&mut self, id: impl Into<ItemId>) {
         let id = id.into();
         if self.translated.get_item(id).is_none() {
-            let item_src = self.shared.reverse_id_map[&id].clone();
-            self.shared.items_to_translate.push_back(item_src);
+            let item_src = self.shared.reverse_id_map.get(&id).unwrap();
+            self.shared
+                .queue
+                .lock()
+                .items_to_translate
+                .push_back(item_src);
         }
     }
 
@@ -554,7 +576,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         trait_def_id: &front::DefId,
         trait_id: TraitDeclId,
     ) -> Result<(), Error> {
-        if self.shared.method_status.get(trait_id).is_some() {
+        if self.shared.method_status.lock().get(trait_id).is_some() {
             return Ok(());
         }
         let trait_def = self.poly_frontend_def(trait_def_id)?;
@@ -583,11 +605,14 @@ impl<'tcx> TranslateCtx<'tcx> {
             };
             self.shared
                 .assoc_item_id_map
-                .insert(item_def.def_id().clone(), id);
+                .get_or_insert_with(item_def.def_id().clone(), || id);
         }
-        self.shared.method_status.get_or_insert_with(trait_id, || {
-            names.methods.map_ref(|_| MethodStatus::default())
-        });
+        self.shared
+            .method_status
+            .lock()
+            .get_or_insert_with(trait_id, || {
+                names.methods.map_ref(|_| MethodStatus::default())
+            });
         Ok(())
     }
 
@@ -601,8 +626,8 @@ impl<'tcx> TranslateCtx<'tcx> {
         // The same assoc item `DefId` could belong to several `TraitDeclId`s because of
         // monomorphization, so we only return the item id if we know this trait's data is
         // initialized.
-        if let Some(&item_id) = self.shared.assoc_item_id_map.get(item_def_id)
-            && self.shared.method_status.get(trait_id).is_some()
+        if let Some(item_id) = self.shared.assoc_item_id_map.get(item_def_id)
+            && self.shared.method_status.lock().get(trait_id).is_some()
         {
             return Ok(item_id);
         }
@@ -616,18 +641,18 @@ impl<'tcx> TranslateCtx<'tcx> {
             .expect("expected a trait associated item");
 
         if decl_def_id != item_def_id
-            && let Some(&item_id) = self.shared.assoc_item_id_map.get(decl_def_id)
-            && self.shared.method_status.get(trait_id).is_some()
+            && let Some(item_id) = self.shared.assoc_item_id_map.get(decl_def_id)
+            && self.shared.method_status.lock().get(trait_id).is_some()
         {
             self.shared
                 .assoc_item_id_map
-                .insert(item_def_id.clone(), item_id);
+                .get_or_insert_with(item_def_id.clone(), || item_id);
             return Ok(item_id);
         }
 
         let trait_ref = assoc.trait_ref(&self.frontend_state).unwrap();
         self.register_assoc_items(&trait_ref.def_id, trait_id)?;
-        let item_id = *self.shared.assoc_item_id_map.get(decl_def_id).unwrap();
+        let item_id = self.shared.assoc_item_id_map.get(decl_def_id).unwrap();
         Ok(item_id)
     }
 
@@ -1173,8 +1198,7 @@ pub fn translate<'tcx>(
         reverse_id_map: Default::default(),
         assoc_item_id_map: Default::default(),
         file_to_id: Default::default(),
-        items_to_translate: Default::default(),
-        processed: Default::default(),
+        queue: Default::default(),
         exported_fns: Default::default(),
     };
     let mut ctx = TranslateCtx::new(
@@ -1183,7 +1207,7 @@ pub fn translate<'tcx>(
         frontend_state,
         translate_options,
         krate,
-        shared,
+        Arc::new(shared),
         error_ctx,
     );
     ctx.reserve_unit_decl();
@@ -1375,7 +1399,7 @@ pub fn translate<'tcx>(
 
     trace!(
         "Queue after we explored the crate:\n{:?}",
-        &ctx.shared.items_to_translate
+        &ctx.shared.queue.lock().items_to_translate
     );
 
     // Translate.
@@ -1387,10 +1411,8 @@ pub fn translate<'tcx>(
     // Note that the order in which we translate the definitions doesn't matter:
     // we never need to lookup a translated definition, and only use the map
     // from Rust ids to translated ids.
-    while let Some(item_src) = ctx.shared.items_to_translate.pop_front() {
-        if ctx.shared.processed.insert(item_src.clone()) {
-            ctx.translate_item(&item_src);
-        }
+    while let Some(item_src) = ctx.pop_item() {
+        ctx.translate_item(&item_src);
     }
 
     // Store the entry point in the crate, if it was reached.
@@ -1426,17 +1448,20 @@ pub fn translate<'tcx>(
     // items, taken in a stable order (roughly source order, see `cmp_stable`), so that their names
     // (by which we sort the output) don't depend on the order of translation. Their initializers,
     // if any, share their names.
-    let anon_consts: FxHashMap<ItemId, Fingerprint> = ctx
-        .shared
-        .id_map
-        .iter()
-        .filter_map(|(src, &item_id)| match src.def_id().derived_base().base {
-            front::DefIdBase::Alloc(rustc_const_uneval::AnonAllocId::Memory(hash)) => {
-                Some((item_id, hash))
-            }
-            _ => None,
-        })
-        .collect();
+    let anon_consts: FxHashMap<ItemId, Fingerprint> = {
+        let id_map = ctx.shared.id_map.lock_shards().collect_vec();
+        id_map
+            .iter()
+            .flat_map(|shard| shard.iter())
+            .filter_map(|(src, item_id)| match src.def_id().derived_base().base {
+                front::DefIdBase::Alloc(rustc_const_uneval::AnonAllocId::Memory(hash)) => {
+                    Some((*item_id, hash))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+
     // The global of each anon const and its initializer. They are of different kinds, so sorting
     // them makes the order in which we walk them deterministic.
     let anon_const_items = anon_consts

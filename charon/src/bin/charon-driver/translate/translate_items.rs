@@ -178,7 +178,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         // We have to call `get_item` a few times because we're running into the classic `Polonius`
         // problem case.
         if self.translated.get_item(id).is_none() {
-            let item_source = self.shared.reverse_id_map.get(&id).unwrap().clone();
+            let item_source = self.shared.reverse_id_map.get(&id).unwrap();
             self.translate_item(&item_source);
             if self.translated.get_item(id).is_none() {
                 let span = self.def_span(item_source.def_id());
@@ -191,7 +191,11 @@ impl<'tcx> TranslateCtx<'tcx> {
                 // raise_error!(self, span, "Failed to translate item {name}.")
             }
             // Add to avoid the double translation of the same item
-            self.shared.processed.insert(item_source.clone());
+            self.shared
+                .queue
+                .lock()
+                .processed
+                .insert(item_source.clone());
         }
         let item = self.translated.get_item(id);
         Ok(item.unwrap())
@@ -206,11 +210,13 @@ impl<'tcx> TranslateCtx<'tcx> {
         method_id: TraitMethodId,
         fun_id: FunDeclId,
     ) {
-        match &mut self.shared.method_status[trait_id][method_id] {
+        let mut method_status = self.shared.method_status.lock();
+        match &mut method_status[trait_id][method_id] {
             MethodStatus::Unused { implementors } => {
                 implementors.insert(fun_id);
             }
             MethodStatus::Used => {
+                drop(method_status); // release the lock!
                 self.enqueue_id(fun_id);
             }
         }
@@ -220,7 +226,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// that method.
     pub fn mark_method_as_used(&mut self, trait_id: TraitDeclId, method_id: TraitMethodId) {
         let old_status = mem::replace(
-            &mut self.shared.method_status[trait_id][method_id],
+            &mut self.shared.method_status.lock()[trait_id][method_id],
             MethodStatus::Used,
         );
         match old_status {
@@ -237,11 +243,9 @@ impl<'tcx> TranslateCtx<'tcx> {
     /// - keep only the methods we marked as "used"
     /// - mark as lazy the impl vtables we didn't translate
     pub fn cleanup_impls(&mut self) {
+        let method_status = self.shared.method_status.lock();
         let method_is_used = |trait_id: TraitDeclId, method_id: TraitMethodId| {
-            matches!(
-                self.shared.method_status[trait_id][method_id],
-                MethodStatus::Used
-            )
+            matches!(method_status[trait_id][method_id], MethodStatus::Used)
         };
         for tdecl in self.translated.trait_decls.iter_mut() {
             tdecl

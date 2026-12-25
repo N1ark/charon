@@ -9,6 +9,8 @@ use charon_lib::formatter::{FmtCtx, IntoFormatter};
 use charon_lib::ids::IndexVec;
 use charon_lib::options::TranslateOptions;
 use petgraph::graphmap::DiGraphMap;
+use rustc_data_structures::sharded::ShardedHashMap;
+use rustc_data_structures::sync::Lock;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use rustc_middle::ty::TyCtxt;
 use rustc_span::def_id::DefId as RDefId;
@@ -18,7 +20,7 @@ use std::collections::VecDeque;
 use std::fmt::Debug;
 use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::{fmt, mem};
 
 // Re-export to avoid having to fix imports.
@@ -142,7 +144,7 @@ pub struct TranslateCtx<'tcx> {
     /// The translated data.
     pub translated: TranslatedCrate,
     /// The state about the crate as a whole.
-    pub shared: SharedCtx<'tcx>,
+    pub shared: Arc<SharedCtx<'tcx>>,
 
     /// Context for tracking and reporting errors.
     pub errors: RefCell<ErrorCtx>,
@@ -183,22 +185,28 @@ pub struct SharedCtx<'tcx> {
     /// When we find a use of a method, we mark it "used" using `mark_method_as_used`. This
     /// enqueues all known and future impls of this method. We also mark a method as used if we
     /// find an implementation of it in a non-opaque impl, and if the method is a required method.
-    pub method_status: IndexMap<TraitDeclId, IndexVec<TraitMethodId, MethodStatus>>,
+    pub method_status: Lock<IndexMap<TraitDeclId, IndexVec<TraitMethodId, MethodStatus>>>,
     /// The map from rustc id to translated id.
-    pub id_map: HashMap<TransItemSource<'tcx>, ItemId>,
+    pub id_map: ShardedHashMap<TransItemSource<'tcx>, ItemId>,
     /// The reverse map of ids.
-    pub reverse_id_map: HashMap<ItemId, TransItemSource<'tcx>>,
+    pub reverse_id_map: ShardedHashMap<ItemId, TransItemSource<'tcx>>,
     /// Map from rustc id to associated item id
-    pub assoc_item_id_map: HashMap<front::DefId, AssocItemId>,
+    pub assoc_item_id_map: ShardedHashMap<front::DefId, AssocItemId>,
     /// The reverse filename map.
-    pub file_to_id: HashMap<FileName, FileId>,
+    pub file_to_id: ShardedHashMap<FileName, FileId>,
+    /// The items to translate.
+    pub queue: Lock<ItemQueue<'tcx>>,
+    /// The functions that extern functions can link to, by symbol.
+    /// Computed lazily by `exported_fns`.
+    pub exported_fns: OnceLock<HashMap<String, ExportedFns<'tcx>>>,
+}
+
+#[derive(Default)]
+pub struct ItemQueue<'tcx> {
     /// The declarations we came accross and which we haven't translated yet.
     pub items_to_translate: VecDeque<TransItemSource<'tcx>>,
     /// The declaration we've already processed (successfully or not).
     pub processed: HashSet<TransItemSource<'tcx>>,
-    /// The functions that extern functions can link to, by symbol.
-    /// Computed lazily by `exported_fns`.
-    pub exported_fns: Option<HashMap<String, ExportedFns<'tcx>>>,
 }
 
 /// The functions exported under a given symbol.
@@ -315,7 +323,7 @@ impl<'tcx> TranslateCtx<'tcx> {
         frontend_state: front::StateWithBase<'tcx>,
         options: TranslateOptions,
         translated: TranslatedCrate,
-        shared: SharedCtx<'tcx>,
+        shared: Arc<SharedCtx<'tcx>>,
         errors: ErrorCtx,
     ) -> Self {
         let mut ctx = TranslateCtx {
