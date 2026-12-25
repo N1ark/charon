@@ -20,7 +20,7 @@ use rustc_span::{Symbol, kw, sym};
 
 use super::translate_ctx::*;
 use super::user_type_annotations::UserTypeAnnotations;
-use charon_lib::formatter::{FmtCtx, IntoFormatter, compute_local_names};
+use charon_lib::formatter::{FmtCtx, compute_local_names};
 use charon_lib::name_matcher::NamePattern;
 use charon_lib::options::TranslateOptions;
 use charon_lib::pretty::Pretty;
@@ -927,7 +927,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                             self,
                             span,
                             "found unexpected type in field projection: {}",
-                            next_place_ty.with_ctx(&self.into_fmt())
+                            self.with_fmt(|ctx| next_place_ty.to_string_with_ctx(ctx))
                         )
                     };
                     let field_id = self.translate_field_id(*index);
@@ -2100,7 +2100,7 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
                 self,
                 span,
                 "cannot call a value of type {}",
-                op.ty().with_ctx(&self.into_fmt())
+                self.with_fmt(|ctx| op.ty().to_string_with_ctx(ctx))
             ),
         };
         let args = self.translate_arguments(span, args)?;
@@ -2312,12 +2312,13 @@ impl<'tcx> BlockTransCtx<'tcx, '_, '_, '_> {
     }
 }
 
-impl<'a> IntoFormatter for &'a BodyTransCtx<'_, '_, '_> {
-    type C = FmtCtx<'a>;
-    fn into_fmt(self) -> Self::C {
-        FmtCtx {
-            local_names: Some(Cow::Owned(compute_local_names(&self.locals))),
-            ..self.i_ctx.into_fmt()
-        }
+impl BodyTransCtx<'_, '_, '_> {
+    pub fn with_fmt<R>(&self, f: impl FnOnce(&FmtCtx<'_>) -> R) -> R {
+        self.i_ctx.with_fmt(|ctx| {
+            f(&FmtCtx {
+                local_names: Some(Cow::Owned(compute_local_names(&self.locals))),
+                ..ctx.reborrow()
+            })
+        })
     }
 }

@@ -3,7 +3,6 @@ use super::translate_ctx::*;
 use crate::frontend as front;
 use crate::frontend::{BaseState, SInto, UnderOwnerState};
 use charon_lib::ast::*;
-use charon_lib::formatter::IntoFormatter;
 use charon_lib::options::ConstHandling;
 use charon_lib::pretty::Pretty;
 use itertools::Itertools;
@@ -182,7 +181,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             self.translate_item(&item_source);
             if self.translated.get_item(id).is_none() {
                 let span = self.def_span(item_source.def_id());
-                let name = id.to_string_with_ctx(&self.into_fmt());
+                let name = self.with_fmt(|ctx| id.to_string_with_ctx(ctx));
                 // Not a real error, its message won't be displayed.
                 return Err(Error {
                     span,
@@ -1227,19 +1226,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         let vtable = self.translate_trait_impl_vtable(span, &trait_pred.trait_ref, def.this())?;
 
-        {
-            // Debugging
-            let ctx = self.into_fmt();
-            let refs = implied_trait_refs
+        // Debugging
+        trace!(
+            "Trait impl: {:?}\n- implied_trait_refs:\n{}",
+            def.def_id(),
+            self.with_fmt(|ctx| implied_trait_refs
                 .iter()
-                .map(|c| c.with_ctx(&ctx))
-                .format("\n");
-            trace!(
-                "Trait impl: {:?}\n- implied_trait_refs:\n{}",
-                def.def_id(),
-                refs
-            );
-        }
+                .map(|c| c.with_ctx(ctx))
+                .join("\n"))
+        );
 
         let implemented_trait_def = self.poly_frontend_def(&trait_pred.trait_ref.def_id)?;
 

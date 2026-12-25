@@ -234,7 +234,7 @@ impl<'c> FmtCtx<'c> {
         }
     }
 
-    fn reborrow<'b>(&'b self) -> FmtCtx<'b> {
+    pub fn reborrow<'b>(&'b self) -> FmtCtx<'b> {
         FmtCtx {
             translated: self.translated,
             include_layouts: self.include_layouts,

@@ -8,7 +8,6 @@ use super::{
     translate_generics::BindingLevel,
 };
 use crate::frontend as front;
-use charon_lib::formatter::IntoFormatter;
 use charon_lib::pretty::Pretty;
 use charon_lib::ullbc_ast::*;
 
@@ -985,7 +984,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
 
         trace!(
             "[VtableShim] Obtained dyn signature with receiver type: {}",
-            signature.inputs[0].with_ctx(&self.into_fmt())
+            self.with_fmt(|ctx| signature.inputs[0].to_string_with_ctx(ctx))
         );
 
         let fun_id = self.register_item(span, &method_ref);

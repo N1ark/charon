@@ -333,6 +333,10 @@ impl<'tcx> TranslateCtx<'tcx> {
             .span_err(&self.translated, span, msg, level)
     }
 
+    pub fn with_fmt<R>(&self, f: impl FnOnce(&FmtCtx<'_>) -> R) -> R {
+        f(&self.translated.into_fmt())
+    }
+
     pub fn get_target_triple(&self) -> TargetTriple {
         self.tcx.sess.opts.target_triple.tuple().to_owned()
     }
@@ -489,20 +493,14 @@ impl<'tcx> DerefMut for ItemTransCtx<'tcx, '_> {
     }
 }
 
-impl<'a> IntoFormatter for &'a TranslateCtx<'_> {
-    type C = FmtCtx<'a>;
-    fn into_fmt(self) -> Self::C {
-        self.translated.into_fmt()
-    }
-}
-
-impl<'a> IntoFormatter for &'a ItemTransCtx<'_, '_> {
-    type C = FmtCtx<'a>;
-    fn into_fmt(self) -> Self::C {
-        FmtCtx {
-            generics: self.binding_levels.map_ref(|bl| Cow::Borrowed(&bl.params)),
-            ..self.t_ctx.into_fmt()
-        }
+impl<'tcx> ItemTransCtx<'tcx, '_> {
+    pub fn with_fmt<R>(&self, f: impl FnOnce(&FmtCtx<'_>) -> R) -> R {
+        self.t_ctx.with_fmt(|ctx| {
+            f(&FmtCtx {
+                generics: self.binding_levels.map_ref(|bl| Cow::Borrowed(&bl.params)),
+                ..ctx.reborrow()
+            })
+        })
     }
 }
 
