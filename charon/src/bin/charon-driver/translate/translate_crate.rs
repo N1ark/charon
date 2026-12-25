@@ -502,10 +502,8 @@ impl<'tcx> TranslateCtx<'tcx> {
         let ItemOrModuleKind::Item(kind) = src.kind() else {
             return ItemOrModuleId::Module(src.def_id().real_rust_def_id());
         };
-        let mut is_new = false;
         let item_id = self.shared.id_map.get_or_insert_with(src.clone(), || {
             use ItemKind::*;
-            is_new = true;
             let (name, reason) = (Name::default(), NotTranslatedReason::NotUsed);
             let mut krate = self.shared.krate.write();
             let trans_id: ItemId = match kind {
@@ -521,10 +519,19 @@ impl<'tcx> TranslateCtx<'tcx> {
             trans_id
         });
         // Store the name early so the name matcher can identify paths. We do it outside of
-        // `get_or_insert_with` because computing the name may register items.
-        if is_new {
+        // `get_or_insert_with` because computing the name may register items, including this one!
+        // We must ensure the name is computed by the end of the function, even if another thread
+        // also registered this item, as callers expect the name to be set.
+        let unnamed = self.shared.krate.read().item_name(item_id).is_empty();
+        if unnamed && !self.naming.contains(&item_id) {
+            self.naming.push(item_id);
             let name = self.translate_name(src);
-            *self.shared.krate.write().item_name_mut(item_id) = name;
+            self.naming.pop(); // `naming` lets us avoid cycles
+            let mut krate = self.shared.krate.write();
+            let slot_name = krate.item_name_mut(item_id);
+            if slot_name.is_empty() {
+                *slot_name = name;
+            }
         }
         self.errors
             .borrow_mut()
@@ -587,10 +594,12 @@ impl<'tcx> TranslateCtx<'tcx> {
             .iter()
             .map(|item_id| self.poly_frontend_def(item_id))
             .try_collect()?;
+        // Another thread may have registered them since we checked; we keep the first ones.
         let mut krate = self.shared.krate.write();
-        let names = krate
-            .assoc_item_names
-            .get_or_insert_with(trait_id, Default::default);
+        if krate.assoc_item_names.get(trait_id).is_some() {
+            return Ok(());
+        }
+        let names = krate.assoc_item_names.get_or_insert_with_default(trait_id);
         for item_def in items {
             let item = item_def.as_associated_item().unwrap();
             let name = TraitItemName(

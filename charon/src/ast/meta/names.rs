@@ -217,9 +217,12 @@ impl Name {
         std::iter::successors(self.0.as_ref(), |node| node.parent.0.as_ref()).map(|node| &node.elem)
     }
 
-    #[allow(clippy::len_without_is_empty)]
     pub fn len(&self) -> usize {
         self.elems_rev().count()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_none()
     }
 
     /// If this item comes from monomorphization, return the arguments used.

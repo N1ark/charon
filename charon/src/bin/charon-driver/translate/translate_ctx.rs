@@ -152,6 +152,8 @@ pub struct TranslateCtx<'tcx> {
     pub containment_graph: DiGraphMap<ContainmentNode, (), rustc_hash::FxBuildHasher>,
     /// Stack of the translations currently happening. Used to avoid accidental cycles.
     pub translate_stack: Vec<ItemOrModuleId>,
+    /// The items whose names we are computing.
+    pub naming: Vec<ItemId>,
     /// Cache of the translated spans, as translating one is costly.
     pub cached_spans: HashMap<rustc_span::Span, Span>,
     /// Cache of the translated span datas.
@@ -315,6 +317,7 @@ impl<'tcx> TranslateCtx<'tcx> {
             errors: RefCell::new(errors),
             containment_graph: Default::default(),
             translate_stack: Default::default(),
+            naming: Default::default(),
             cached_spans: Default::default(),
             cached_span_datas: Default::default(),
             cached_file_ids: Default::default(),
