@@ -52,4 +52,5 @@
   - [Charon translation](internals/charon-translation.md)
     - [Translating generics](internals/translating-generics.md)
   - [Charon transformations](internals/charon-transformations.md)
+  - [Parallelism in Charon](internals/parallelism.md)
 - [FAQ](faq.md)
