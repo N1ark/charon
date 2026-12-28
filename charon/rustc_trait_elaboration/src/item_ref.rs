@@ -137,7 +137,6 @@ impl ItemId for DefId {
         trait_impl: &Self,
         impl_generics: GenericArgs<'tcx>,
     ) -> Option<(Self, GenericArgs<'tcx>, bool)> {
-        use rustc_infer::infer::TyCtxtInferExt;
         use rustc_middle::traits::specialization_graph::{self, Node};
         let trait_id = tcx.impl_trait_ref(*trait_impl).skip_binder().def_id;
 
@@ -153,27 +152,7 @@ impl ItemId for DefId {
             // the item is defined in this impl, so the generics are correct
             impl_generics
         } else {
-            // we need to unify the ancestor impl's trait ref with the specialised one
-            let (infcx, param_env) = tcx.infer_ctxt().build_with_typing_env(typing_env);
-            let generics = rustc_trait_selection::traits::translate_args(
-                &infcx,
-                param_env,
-                *trait_impl,
-                impl_generics,
-                leaf_def.defining_node,
-            );
-            // ...however the generics' regions may still contain inference variables,
-            // so we have to erase them here.
-            use rustc_type_ir::InferCtxtLike;
-            ty::fold_regions(*tcx, generics, |r, _| {
-                let ty::ReVar(vid) = r.kind() else { return r };
-                let r = infcx.shallow_resolve_region_var(vid);
-                if r.is_var() {
-                    tcx.lifetimes.re_erased
-                } else {
-                    r
-                }
-            })
+            ancestor_impl_args(*tcx, typing_env, *trait_impl, impl_generics, defining_impl)
         };
         Some((leaf_def.item.def_id, impl_generics, leaf_def.is_final()))
     }
@@ -181,6 +160,40 @@ impl ItemId for DefId {
     fn has_default_value<'tcx>(&self, tcx: &Self::State<'tcx>) -> bool {
         tcx.def_kind(*self).is_assoc() && tcx.associated_item(*self).defaultness(*tcx).has_value()
     }
+}
+
+/// Given an impl and one of the impls that it specializes, returns the generics that make
+/// `ancestor` apply to the same types as `trait_impl<impl_args>`.
+pub fn ancestor_impl_args<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    typing_env: ty::TypingEnv<'tcx>,
+    trait_impl: DefId,
+    impl_args: GenericArgs<'tcx>,
+    ancestor: DefId,
+) -> GenericArgs<'tcx> {
+    use rustc_infer::infer::TyCtxtInferExt;
+    use rustc_middle::traits::specialization_graph::Node;
+    use rustc_type_ir::InferCtxtLike;
+    // we need to unify the ancestor impl's trait ref with the specialised one
+    let (infcx, param_env) = tcx.infer_ctxt().build_with_typing_env(typing_env);
+    let generics = rustc_trait_selection::traits::translate_args(
+        &infcx,
+        param_env,
+        trait_impl,
+        impl_args,
+        Node::Impl(ancestor),
+    );
+    // ...however the generics' regions may still contain inference variables,
+    // so we have to erase them here.
+    ty::fold_regions(tcx, generics, |r, _| {
+        let ty::ReVar(vid) = r.kind() else { return r };
+        let r = infcx.shallow_resolve_region_var(vid);
+        if r.is_var() {
+            tcx.lifetimes.re_erased
+        } else {
+            r
+        }
+    })
 }
 
 /// Reference to an item, with generics as well as trait proofs for the required predicates.
