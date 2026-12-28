@@ -1,10 +1,4 @@
-error: Type error after translation:
-       Incoherent trait reference:
-            got: impl_DefaultType_for_T<missing(@TypeBound(2, 0))>[missing(TraitClauseBound(3, 0))]::A<missing(@TypeBound(2, 0))>[missing(TraitClauseBound(3, 0))]::ImpliedClause0: Sized<impl_DefaultType_for_T<missing(@TypeBound(2, 0))>[missing(TraitClauseBound(3, 0))]::A>
-       Visitor stack:
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0)>
+error: `default` associated types are not supported
  --> tests/ui/specialization-unsupported.rs:7:1
   |
 7 | / impl<T> DefaultType for T {
@@ -12,44 +6,22 @@ error: Type error after translation:
 9 | | }
   | |_^
 
-error: Type error after translation:
-       Mismatched type generics:
-       target: DefaultType::A
-       expected: []
-            got: [T]
-       Visitor stack:
-         charon_lib::ast::type_level::trait_proofs::TraitRef
-         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
-         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
-         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
-         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
-         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
-         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 3):
-         0: 
-         1: 
-         2: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0)>
+error: Item `test_crate::{impl#0}` caused errors; ignoring.
  --> tests/ui/specialization-unsupported.rs:7:1
   |
-7 | / impl<T> DefaultType for T {
-8 | |     default type A = u32;
-9 | | }
-  | |_^
+7 | impl<T> DefaultType for T {
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-error: Type error after transformations:
-       The methods supplied by the trait impl don't match the trait decl.
-       Trait methods:
-       - f
-       Impl methods:
-       
-       Visitor stack:
-         charon_lib::ast::items::trait_impl::TraitImpl
-       Binding stack (depth 1):
-         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl7), TraitClause1: (missing(@TypeBound(1, 0)): @TraitDecl0)>
+error: `default impl` blocks are not supported
   --> tests/ui/specialization-unsupported.rs:14:1
    |
 14 | default impl<T> DefaultImpl for T {}
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-ERROR Charon failed to translate this code (3 errors)
+error: Item `test_crate::{impl#1}` caused errors; ignoring.
+  --> tests/ui/specialization-unsupported.rs:14:1
+   |
+14 | default impl<T> DefaultImpl for T {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (4 errors)

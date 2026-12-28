@@ -1208,6 +1208,24 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
+        if let Some(impl_def_id) = def.def_id().as_real_def_id() {
+            // A `default impl` need not provide every item, so it isn't an implementation of the
+            // trait.
+            if self.tcx.defaultness(impl_def_id).is_default() {
+                raise_error!(self, span, "`default impl` blocks are not supported");
+            }
+            // We normalize associated types using the impls we know of, which is incorrect if a
+            // more specialized impl can choose a different type.
+            if self
+                .tcx
+                .associated_items(impl_def_id)
+                .in_definition_order()
+                .any(|item| item.is_type() && item.defaultness(self.tcx).is_default())
+            {
+                raise_error!(self, span, "`default` associated types are not supported");
+            }
+        }
+
         // A `TraitRef` that points to this impl with the correct generics.
         let self_predicate = TraitRef::new(
             TraitRefKind::TraitImpl(TraitImplRef {
