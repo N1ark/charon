@@ -1,0 +1,70 @@
+warning: the feature `specialization` is incomplete and may not be safe to use and/or cause compiler crashes
+ --> tests/ui/specialization-unsupported.rs:6:12
+  |
+6 | #![feature(specialization)]
+  |            ^^^^^^^^^^^^^^
+  |
+  = note: see issue #31844 <https://github.com/rust-lang/rust/issues/31844> for more information
+  = help: consider using `min_specialization` instead, which is more stable and complete
+  = note: `#[warn(incomplete_features)]` on by default
+
+error: `test_crate::{impl#0}::method` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-unsupported.rs:29:5
+   |
+29 |     x.method()
+   |     ^^^^^^^^^^
+
+error: `test_crate::{impl#0}::method` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-unsupported.rs:29:5
+   |
+29 |     x.method()
+   |     ^^^^^^^^^^
+
+warning: 1 warning emitted
+
+error: Type error after translation:
+       Incoherent trait reference:
+            got: {impl Tr for T}<missing(@TypeBound(2, 0))>[missing(TraitClauseBound(3, 0))]::Ty<missing(@TypeBound(2, 0))>[missing(TraitClauseBound(3, 0))]::ImpliedClause0: Sized<{impl Tr for T}<missing(@TypeBound(2, 0))>[missing(TraitClauseBound(3, 0))]::Ty>
+       Visitor stack:
+         charon_lib::ast::items::trait_impl::TraitImpl
+       Binding stack (depth 1):
+         0: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0)>
+  --> tests/ui/specialization-unsupported.rs:12:1
+   |
+12 | / impl<T> Tr for T {
+13 | |     default type Ty = u16;
+14 | |     default fn method(&self) -> u8 {
+15 | |         0
+16 | |     }
+17 | | }
+   | |_^
+
+error: Type error after translation:
+       Mismatched type generics:
+       target: Tr::Ty
+       expected: []
+            got: [T]
+       Visitor stack:
+         charon_lib::ast::type_level::trait_proofs::TraitRef
+         charon_lib::ast::type_level::RegionBinder<charon_lib::ast::type_level::trait_proofs::TraitRef>
+         charon_lib::ast::type_level::trait_proofs::PolyTraitRef
+         charon_lib::ids::index_vec::IndexVec<charon_lib::ast::type_level::vars::TraitClauseId, charon_lib::ast::type_level::trait_proofs::PolyTraitRef>
+         charon_lib::ast::items::trait_impl::TraitAssocTyImpl
+         charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>
+         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocTypeId, charon_lib::ast::type_level::Binder<charon_lib::ast::items::trait_impl::TraitAssocTyImpl>>
+         charon_lib::ast::items::trait_impl::TraitImpl
+       Binding stack (depth 3):
+         0: 
+         1: 
+         2: <T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0)>
+  --> tests/ui/specialization-unsupported.rs:12:1
+   |
+12 | / impl<T> Tr for T {
+13 | |     default type Ty = u16;
+14 | |     default fn method(&self) -> u8 {
+15 | |         0
+16 | |     }
+17 | | }
+   | |_^
+
+ERROR Charon failed to translate this code (4 errors)

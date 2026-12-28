@@ -1,0 +1,617 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::mem::size_of
+#[diagnostic_item("mem_size_of")]
+pub fn size_of<T>() -> usize
+where
+    TraitClause0: (T: Sized),
+= <opaque>
+
+// Full name: core::mem::size_of_val
+#[diagnostic_item("mem_size_of_val")]
+pub fn size_of_val<'_0, T>(_1: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+struct () {}
+
+struct test_crate::Generic::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Generic<A> + 'dyn0)),
+    method_generic: fn<'_0_1>(&'_0_1 (dyn Generic<A> + 'dyn0)) -> usize,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Generic
+trait Generic<Self, A>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (A: Sized)
+    fn generic<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Generic::{vtable}<'_, A>[Self::ImpliedClause1]
+}
+
+struct test_crate::Tr::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr + 'dyn0)),
+    method_required: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> usize,
+    method_provided: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> usize,
+    method_final_: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> usize,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Tr
+trait Tr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn required<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn provided<'_0_1, Outlives0: (Self: '_0_1)> = test_crate::Tr::provided<'_0_1, Self>[Self]
+    fn final_<'_0_1, Outlives0: (Self: '_0_1)> = test_crate::Tr::final_<'_0_1, Self>[Self]
+    vtable: test_crate::Tr::{vtable}<'_>
+}
+
+// Full name: {impl Tr for (dyn Tr + 'dyn0)}::required
+fn {impl Tr for (dyn Tr + 'dyn0)}::required<'dyn0, '_1>(_1: &'_1 (dyn Tr + 'dyn0)) -> usize
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: usize; // return
+    let mut _1: &'_1 (dyn Tr + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Tr + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn Tr + '2)) -> usize; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Tr + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_required>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::is_dyn
+fn is_dyn<T>() -> usize
+where
+    TraitClause0: (T: MetaSized),
+{
+    let mut _0: usize; // return
+    let mut _1: bool; // anonymous local
+    let mut _2: usize; // anonymous local
+    let mut _3: usize; // anonymous local
+
+    storage_live(_0)
+    set T: '0
+    storage_live(_1)
+    storage_live(_2)
+    _2 = size_of<&'0 T>[{built_in impl Sized for &'0 T}]()
+    ↳⚡ unwind_continue
+    storage_live(_3)
+    _3 = size_of<&'1 u8>[{built_in impl Sized for &'1 u8}]()
+    ↳⚡ unwind_continue
+    _1 = move _2 > move _3
+    storage_dead(_3)
+    storage_dead(_2)
+    _0 = cast<usize>(move _1)
+    storage_dead(_1)
+    return
+}
+
+fn test_crate::Tr::provided<'_0, Self>(self: &'_0 Self) -> usize
+where
+    TraitClause0: (Self: Tr),
+    Outlives0: (Self: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 Self; // arg #1
+    let mut _2: usize; // anonymous local
+    let mut _3: &'2 Self; // anonymous local
+    let mut _4: usize; // anonymous local
+    let mut _5: usize; // anonymous local
+
+    storage_live(_0)
+    storage_live(_5)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*self) with_metadata(read self.metadata)
+    _2 = size_of_val<'6, Self>[TraitClause0::ImpliedClause0](move _3)
+    ↳⚡ storage_dead(_5)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(_3)
+    storage_live(_4)
+    _4 = is_dyn<Self>[TraitClause0::ImpliedClause0]()
+    ↳⚡ storage_dead(_5)
+        storage_dead(self)
+        unwind_continue
+    _5 = copy _2 panic.+ copy _4
+    _0 = move _5
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(_5)
+    storage_dead(self)
+    return
+}
+
+fn test_crate::Tr::final_<'_0, Self>(self: &'_0 Self) -> usize
+where
+    TraitClause0: (Self: Tr),
+    Outlives0: (Self: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 Self; // arg #1
+
+    storage_live(_0)
+    _0 = is_dyn<Self>[TraitClause0::ImpliedClause0]()
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::required
+fn impl_Tr_for_T::required<'_0, T>(self: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = is_dyn<T>[TraitClause0]()
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::provided
+fn impl_Tr_for_T::provided<'_0, T>(self: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 T; // arg #1
+    let mut _2: usize; // anonymous local
+    let mut _3: &'2 T; // anonymous local
+    let mut _4: usize; // anonymous local
+    let mut _5: usize; // anonymous local
+
+    storage_live(_0)
+    storage_live(_5)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*self) with_metadata(read self.metadata)
+    _2 = size_of_val<'6, T>[TraitClause0](move _3)
+    ↳⚡ storage_dead(_5)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(_3)
+    storage_live(_4)
+    _4 = is_dyn<T>[TraitClause0]()
+    ↳⚡ storage_dead(_5)
+        storage_dead(self)
+        unwind_continue
+    _5 = copy _2 panic.+ copy _4
+    _0 = move _5
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(_5)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::final_
+fn impl_Tr_for_T::final_<'_0, T>(self: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = is_dyn<T>[TraitClause0]()
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}
+impl<T> "impl_Tr_for_T" Tr for T
+where
+    TraitClause0: (T: MetaSized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0
+    fn required<'_0_1> = impl_Tr_for_T::required<'_0_1, T>[TraitClause0]
+    fn provided<'_0_1> = impl_Tr_for_T::provided<'_0_1, T>[TraitClause0]
+    fn final_<'_0_1> = impl_Tr_for_T::final_<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Tr)
+    vtable: test_crate::Sub::{vtable}<'_>
+}
+
+// Full name: test_crate::{impl Sub for T}
+impl<T> "impl_Sub_for_T" Sub for T
+where
+    TraitClause0: (T: MetaSized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0
+    proof ImpliedClause1: (T: Tr) = impl_Tr_for_T<T>[TraitClause0]
+    vtable: lazy
+}
+
+fn test_crate::required<'_0, T>(x: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = impl_Tr_for_T::required<'6, T>[TraitClause0](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+fn test_crate::provided<'_0, T>(x: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = impl_Tr_for_T::provided<'6, T>[TraitClause0](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::final_method
+fn final_method<'_0, T>(x: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = impl_Tr_for_T::final_<'6, T>[TraitClause0](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::bounded
+fn bounded<'_0, U>(x: &'_0 U) -> usize
+where
+    TraitClause0: (U: MetaSized),
+    TraitClause1: (U: Tr),
+    Outlives0: (U: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 U; // arg #1
+    let mut _2: &'2 U; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = TraitClause1::required<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::trait_proof
+fn trait_proof<'_0, T>(x: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = bounded<'6, T>[TraitClause0, impl_Tr_for_T<T>[TraitClause0]](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::{impl Generic<A> for T}::generic
+fn generic<'_0, A, T>(self: &'_0 T) -> usize
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = is_dyn<T>[TraitClause1]()
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Generic<A> for T}
+impl<A, T> "impl_Generic_for_T" Generic<A> for T
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (T: MetaSized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause1
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    fn generic<'_0_1> = generic<'_0_1, A, T>[TraitClause0, TraitClause1]
+    vtable: lazy
+}
+
+// Full name: test_crate::dyn_with_params
+fn dyn_with_params<'_0, A>(x: &'_0 (dyn Generic<A> + '_0)) -> usize
+where
+    TraitClause0: (A: Sized),
+    Outlives0: (A: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'21 (dyn Generic<A> + '22); // arg #1
+    let mut _2: &'24 (dyn Generic<A> + '25); // anonymous local
+    let mut _3: &'27 (dyn Generic<A> + '28); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    _2 = unsize_cast<&'32 (dyn Generic<A> + '33),  at []>(move _3)
+    storage_dead(_3)
+    _0 = generic<'57, u8, (dyn Generic<A> + '9)>[{built_in impl Sized for u8}, {built_in impl MetaSized for (dyn Generic<A> + '13)}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::sized
+fn sized<'_0, T>(x: &'_0 T) -> usize
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = impl_Tr_for_T::required<'6, T>[TraitClause0::ImpliedClause0](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::NotDynCompatible
+trait NotDynCompatible<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn not_dyn<'_0_1, A, TraitClause0_1: (A: Sized), Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl NotDynCompatible for T}::not_dyn
+fn not_dyn<'_0, T, A>(self: &'_0 T)
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (A: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl NotDynCompatible for T}
+impl<T> "impl_NotDynCompatible_for_T" NotDynCompatible for T
+where
+    TraitClause0: (T: MetaSized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0
+    fn not_dyn<'_0_1, A, TraitClause0_1: (A: Sized)> = not_dyn<'_0_1, T, A>[TraitClause0, TraitClause0_1]
+    non-dyn-compatible
+}
+
+// Full name: test_crate::not_dyn_compatible
+fn not_dyn_compatible<'_0, T>(x: &'_0 T)
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let x: &'2 T; // arg #1
+    let mut _2: &'3 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = not_dyn<'7, T, u8>[TraitClause0, {built_in impl Sized for u8}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::slice
+fn slice<'_0, T>(x: &'_0 [T]) -> usize
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: usize; // return
+    let x: &'1 [T]; // arg #1
+    let mut _2: &'2 [T]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = impl_Tr_for_T::required<'6, [T]>[{built_in impl MetaSized for [T]}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::known_types
+fn known_types<'_0>(x: &'_0 (dyn Tr + '_0))
+{
+    let mut _0: (); // return
+    let x: &'16 (dyn Tr + '17); // arg #1
+    let _2: usize; // anonymous local
+    let mut _3: &'19 (dyn Tr + '20); // anonymous local
+    let _4: usize; // anonymous local
+    let mut _5: &'23 u8; // anonymous local
+    let _6: usize; // anonymous local
+    let mut _7: &'24 (dyn Tr + '25); // anonymous local
+    let mut _8: &'27 (dyn Tr + '28); // anonymous local
+    let mut _9: &'30 u8; // anonymous local
+    let mut _10: &'41 u8; // anonymous local
+    let mut _11: &'74 u8; // anonymous local
+    let mut _12: u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_9)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    _2 = {impl Tr for (dyn Tr + 'dyn0)}::required<'35, '39>(move _3)
+    ↳⚡ storage_dead(_9)
+        storage_dead(x)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        unwind_continue
+    storage_live(_10)
+    storage_live(_11)
+    storage_live(_12)
+    _12 = const 3u8
+    _11 = &_12
+    _10 = move _11
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_live(_4)
+    storage_live(_5)
+    _9 = move _10
+    _5 = &(*_9)
+    _4 = impl_Tr_for_T::required<'45, u8>[{built_in impl MetaSized for u8}](move _5)
+    ↳⚡ storage_dead(_9)
+        storage_dead(x)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    storage_live(_8)
+    _8 = &(*x) with_metadata(read x.metadata)
+    _7 = unsize_cast<&'48 (dyn Tr + '49),  at []>(move _8)
+    storage_dead(_8)
+    _6 = test_crate::required<'73, (dyn Tr + '10)>[{built_in impl MetaSized for (dyn Tr + '10)}](move _7)
+    ↳⚡ storage_dead(_9)
+        storage_dead(x)
+        storage_dead(_12)
+        storage_dead(_11)
+        storage_dead(_10)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(_6)
+    _0 = ()
+    storage_dead(_9)
+    storage_dead(x)
+    storage_dead(_12)
+    storage_dead(_11)
+    storage_dead(_10)
+    return
+}
+
+
+

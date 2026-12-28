@@ -1,0 +1,13 @@
+error: `test_crate::{impl#2}::call` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable-vtable.rs:39:5
+   |
+39 |     x.call()
+   |     ^^^^^^^^
+
+error: `test_crate::{impl#2}::call` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable-vtable.rs:39:5
+   |
+39 |     x.call()
+   |     ^^^^^^^^
+
+ERROR Charon failed to translate this code (2 errors)

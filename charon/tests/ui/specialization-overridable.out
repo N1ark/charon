@@ -1,0 +1,115 @@
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:30:5
+   |
+30 |     x.overridden()
+   |     ^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:30:5
+   |
+30 |     x.overridden()
+   |     ^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:49:5
+   |
+49 |     <T as Tr>::overridden
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:49:5
+   |
+49 |     <T as Tr>::overridden
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:49:5
+   |
+49 |     <T as Tr>::overridden
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#4}::is_empty_` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:90:5
+   |
+90 |     x.is_empty_()
+   |     ^^^^^^^^^^^^^
+
+error: `test_crate::{impl#4}::is_empty_` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:90:5
+   |
+90 |     x.is_empty_()
+   |     ^^^^^^^^^^^^^
+
+error: `test_crate::{impl#6}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+   --> tests/ui/specialization-overridable.rs:123:5
+    |
+123 |     <T as Chain<u32>>::chained(x)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#6}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+   --> tests/ui/specialization-overridable.rs:123:5
+    |
+123 |     <T as Chain<u32>>::chained(x)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#6}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+   --> tests/ui/specialization-overridable.rs:123:5
+    |
+123 |     <T as Chain<u32>>::chained(x)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#7}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+   --> tests/ui/specialization-overridable.rs:127:5
+    |
+127 |     Chain::<u32>::chained(x)
+    |     ^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#7}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+   --> tests/ui/specialization-overridable.rs:127:5
+    |
+127 |     Chain::<u32>::chained(x)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#7}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+   --> tests/ui/specialization-overridable.rs:127:5
+    |
+127 |     Chain::<u32>::chained(x)
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:19:9
+   |
+19 |         self.overridden()
+   |         ^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:19:9
+   |
+19 |         self.overridden()
+   |         ^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:53:9
+   |
+53 |     (|| x.overridden())()
+   |         ^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:53:9
+   |
+53 |     (|| x.overridden())()
+   |         ^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:60:9
+   |
+60 |         self.0.overridden();
+   |         ^^^^^^^^^^^^^^^^^^^
+
+error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-overridable.rs:60:9
+   |
+60 |         self.0.overridden();
+   |         ^^^^^^^^^^^^^^^^^^^
+
+ERROR Charon failed to translate this code (19 errors)

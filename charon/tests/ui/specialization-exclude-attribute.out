@@ -1,0 +1,13 @@
+error: `test_crate::{impl#0}::method` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-exclude-attribute.rs:21:5
+   |
+21 |     x.method()
+   |     ^^^^^^^^^^
+
+error: `test_crate::{impl#0}::method` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-exclude-attribute.rs:21:5
+   |
+21 |     x.method()
+   |     ^^^^^^^^^^
+
+ERROR Charon failed to translate this code (2 errors)

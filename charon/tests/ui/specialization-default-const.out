@@ -1,0 +1,19 @@
+warning: the feature `specialization` is incomplete and may not be safe to use and/or cause compiler crashes
+ --> tests/ui/specialization-default-const.rs:2:12
+  |
+2 | #![feature(specialization)]
+  |            ^^^^^^^^^^^^^^
+  |
+  = note: see issue #31844 <https://github.com/rust-lang/rust/issues/31844> for more information
+  = help: consider using `min_specialization` instead, which is more stable and complete
+  = note: `#[warn(incomplete_features)]` on by default
+
+error: `test_crate::{impl#0}::C` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
+  --> tests/ui/specialization-default-const.rs:15:5
+   |
+15 |     <T as Tr>::C
+   |     ^^^^^^^^^^^^
+
+warning: 1 warning emitted
+
+ERROR Charon failed to translate this code (1 errors)
