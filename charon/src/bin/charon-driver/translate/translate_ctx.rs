@@ -191,6 +191,8 @@ pub struct TranslateCtx<'tcx> {
     pub lt_mutability_computer: LifetimeMutabilityComputer,
     /// The layouts of the monomorphic instances of the type declarations, for `--collect-instantiated-layouts`.
     pub monomorphic_layouts: SeqHashMap<TypeDeclRef, Layout>,
+    /// The traits for which we've enqueued all the impls, see `enqueue_all_impls`.
+    pub traits_with_all_impls: HashSet<RDefId>,
     /// The `DefId`s of the intrinsics we resolved by name.
     pub intrinsic_def_ids: HashMap<rustc_span::Symbol, RDefId>,
 }

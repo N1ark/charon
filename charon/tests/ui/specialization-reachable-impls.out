@@ -16,11 +16,34 @@ pub trait Sized<Self>
 
 struct () {}
 
+// Full name: test_crate::Inner
+trait Inner<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Inner::{vtable}
+}
+
+// Full name: test_crate::{impl Inner for u8}
+impl "impl_Inner_for_u8" Inner for u8 {
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    vtable: lazy
+}
+
 // Full name: test_crate::Marker
 trait Marker<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     vtable: test_crate::Marker::{vtable}
+}
+
+// Full name: test_crate::{impl Marker for [T]}
+impl<T> "impl_Marker_for_slice" Marker for [T]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Inner),
+{
+    proof ImpliedClause0: ([T]: MetaSized) = {built_in impl MetaSized for [T]}
+    vtable: lazy
 }
 
 // Full name: test_crate::Tr

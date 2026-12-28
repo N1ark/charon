@@ -815,6 +815,30 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         self.t_ctx.register_no_enqueue(&dep_src, src).expect_item()
     }
 
+    /// Enqueue what is needed to know which types implement the given trait: all of its impls, and
+    /// recursively the same for the traits mentioned in the where clauses of these impls.
+    pub(crate) fn enqueue_all_impls(&mut self, span: Span, trait_id: DefId) {
+        let tcx = self.tcx;
+        let mut to_explore = vec![trait_id];
+        while let Some(trait_id) = to_explore.pop() {
+            if !self.traits_with_all_impls.insert(trait_id) {
+                continue;
+            }
+            for impl_id in tcx.all_impls(trait_id) {
+                if tcx.impl_polarity(impl_id) == ty::ImplPolarity::Negative {
+                    continue;
+                }
+                let item_src = TransItemSource::polymorphic(&impl_id.sinto(self.frontend_state()));
+                let _: TraitImplId = self.register_and_enqueue(span, item_src);
+                for (clause, _) in tcx.explicit_clauses_of(impl_id).clauses {
+                    if let Some(clause) = clause.as_trait_clause() {
+                        to_explore.push(clause.def_id());
+                    }
+                }
+            }
+        }
+    }
+
     /// Register this item and maybe enqueue it for translation.
     pub(crate) fn register_item_maybe_enqueue<T: TryFrom<ItemId>>(
         &mut self,
@@ -1175,6 +1199,7 @@ pub fn translate<'tcx>(
         exported_foreign_items: Default::default(),
         lt_mutability_computer: Default::default(),
         monomorphic_layouts: Default::default(),
+        traits_with_all_impls: Default::default(),
         intrinsic_def_ids: Default::default(),
     };
     ctx.register_target_info();

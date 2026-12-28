@@ -144,6 +144,10 @@ pub struct Deps {
     graph: DiGraphMap<ItemId, (), rustc_hash::FxBuildHasher>,
     unprocessed: Vec<ItemId>,
     visited: HashSet<ItemId>,
+    /// The impls used in a `TraitRefKind::Specializable`, including indirectly.
+    specializable_impls: HashSet<TraitImplId>,
+    /// The traits for which we've counted all the impls as reachable, see `insert_all_impls`.
+    traits_with_all_impls: HashSet<TraitDeclId>,
 }
 
 /// We use this when computing the graph
@@ -264,6 +268,23 @@ impl DepsForItem<'_> {
             self.deps.unprocessed.push(tgt);
         }
     }
+    /// Count as reachable the impls needed to know whether the given clauses hold: all the impls
+    /// of these traits, and recursively the same for the where clauses of these impls. These impls
+    /// were enqueued by `enqueue_all_impls`.
+    fn insert_all_impls<'b>(&mut self, clauses: impl Iterator<Item = &'b TraitParam>) {
+        let mut to_explore: Vec<_> = clauses.map(|c| c.trait_.skip_binder.id).collect();
+        while let Some(trait_id) = to_explore.pop() {
+            if self.deps.traits_with_all_impls.insert(trait_id) {
+                for timpl in &self.ctx.translated.trait_impls {
+                    if timpl.impl_trait.id == trait_id && !timpl.is_negative {
+                        self.insert_node(timpl.def_id);
+                        let clauses = &timpl.generics.trait_clauses;
+                        to_explore.extend(clauses.iter().map(|c| c.trait_.skip_binder.id));
+                    }
+                }
+            }
+        }
+    }
     fn insert_edge(&mut self, tgt: impl Into<ItemId>) {
         let tgt = tgt.into();
         if tgt == self.current_id && !self.seen_current_id {
@@ -300,16 +321,23 @@ impl VisitAst for DepsForItem<'_> {
     }
 
     fn enter_trait_ref_kind(&mut self, kind: &TraitRefKind) {
-        // Any of the impls that specialize this one may be used, so they are reachable.
+        // Any of the impls that specialize this one may be used, so they are reachable. So are the
+        // impls needed to know which one is used.
         if let TraitRefKind::Specializable(impl_ref) = kind {
+            let trait_impls = &self.ctx.translated.trait_impls;
             let mut to_explore = vec![impl_ref.id];
             while let Some(impl_id) = to_explore.pop() {
-                if let Some(timpl) = self.ctx.translated.trait_impls.get(impl_id) {
+                if self.deps.specializable_impls.insert(impl_id)
+                    && let Some(timpl) = trait_impls.get(impl_id)
+                {
                     for specialization in &timpl.specializations {
                         let id = specialization.skip_binder.specialized_impl.id;
                         self.insert_node(id);
                         to_explore.push(id);
                     }
+                    let extra_clauses =
+                        timpl.specializations.iter().flat_map(Binder::extra_clauses);
+                    self.insert_all_impls(extra_clauses);
                 }
             }
         }

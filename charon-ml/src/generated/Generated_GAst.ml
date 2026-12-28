@@ -733,9 +733,13 @@ and trait_impl = {
           specialization doesn't depend on lifetimes, and a predicate can have
           several equivalent proofs.
 
-          We don't translate impls just because they could satisfy one of the
-          bound clauses, so not finding a proof of a clause in the crate doesn't
-          mean that it doesn't hold. *)
+          To make it possible to tell which entry matches, for each entry that a
+          reachable [[TraitRefKind::Specializable]] may use, we translate all
+          the (non-negative) impls of the traits in [[Binder::extra_clauses]],
+          and recursively the same for the where clauses of these impls. Hence
+          if a clause can't be proven using the impls in the crate and the
+          built-in impls, then it doesn't hold, unless some of these impls were
+          excluded or failed to translate. *)
 }
 
 (** Where the impl comes from. *)

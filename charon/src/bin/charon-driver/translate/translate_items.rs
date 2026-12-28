@@ -1281,7 +1281,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             });
         }
 
-        let specializations = timpl
+        let specializations: Vec<Binder<TraitImplSpecialization>> = timpl
             .specializing_impls(self.frontend_state())
             .iter()
             .map(|impl_id| {
@@ -1300,6 +1300,15 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 })
             })
             .try_collect()?;
+        // The impls we need to figure out whether the more specialized impls apply. We filter out
+        // the unreachable ones in `reorder_decls`.
+        for clause in specializations.iter().flat_map(Binder::extra_clauses) {
+            let trait_id = ItemId::TraitDecl(clause.trait_.skip_binder.id);
+            let trait_def_id = self.reverse_id_map[&trait_id].def_id().clone();
+            if let Some(trait_def_id) = trait_def_id.as_real_def_id() {
+                self.enqueue_all_impls(span, trait_def_id);
+            }
+        }
 
         for impl_item in timpl.items(self.frontend_state()) {
             let item_def_id = impl_item.def_id().unwrap_or(impl_item.decl_def_id());

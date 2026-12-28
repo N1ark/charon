@@ -66,8 +66,12 @@ pub struct TraitImpl {
     /// Lifetimes and trait proofs must be ignored when comparing generics: specialization doesn't
     /// depend on lifetimes, and a predicate can have several equivalent proofs.
     ///
-    /// We don't translate impls just because they could satisfy one of the bound clauses, so not
-    /// finding a proof of a clause in the crate doesn't mean that it doesn't hold.
+    /// To make it possible to tell which entry matches, for each entry that a reachable
+    /// [`TraitRefKind::Specializable`] may use, we translate all the (non-negative) impls of the
+    /// traits in [`Binder::extra_clauses`], and recursively the same for the where clauses of these
+    /// impls. Hence if a clause can't be proven using the impls in the crate and the built-in
+    /// impls, then it doesn't hold, unless some of these impls were excluded or failed to
+    /// translate.
     pub specializations: Vec<Binder<TraitImplSpecialization>>,
 }
 
@@ -119,6 +123,20 @@ pub enum VTableDecl {
     /// We don't support computing a vtable for this impl; the string explains why.
     #[cfg_attr(feature = "charon_on_charon", charon::rename("UnknownVTable"))]
     Unknown(String),
+}
+
+impl Binder<TraitImplSpecialization> {
+    /// The clauses to prove in order to use the more specialized impl, apart from those that are
+    /// directly given by the clauses of the less specialized impl.
+    pub fn extra_clauses(&self) -> impl Iterator<Item = &TraitParam> {
+        let base_proofs = &self.skip_binder.base_impl.generics.trait_refs;
+        self.params.trait_clauses.iter().filter(|clause| {
+            let var = DeBruijnVar::new_at_zero(clause.clause_id);
+            !base_proofs.iter().any(|proof| {
+                matches!(&proof.clone().erase().kind, TraitRefKind::Clause(v, _) if *v == var)
+            })
+        })
+    }
 }
 
 impl TraitImpl {
