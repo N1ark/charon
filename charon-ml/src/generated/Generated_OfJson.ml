@@ -427,6 +427,7 @@ and builtin_impl_data_of_json (ctx : of_json_ctx) (js : json) :
     | `String "PointeeSized" -> Ok BuiltinPointeeSized
     | `String "Copy" -> Ok BuiltinCopy
     | `String "Clone" -> Ok BuiltinClone
+    | `String "TrivialClone" -> Ok BuiltinTrivialClone
     | `String "Tuple" -> Ok BuiltinTuple
     | `String "Transmute" -> Ok BuiltinTransmute
     | `String "Unsize" -> Ok BuiltinUnsize

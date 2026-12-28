@@ -214,6 +214,7 @@ and builtin_impl_data =
   | BuiltinPointeeSized
   | BuiltinCopy
   | BuiltinClone
+  | BuiltinTrivialClone
   | BuiltinTuple
   | BuiltinTransmute
   | BuiltinUnsize

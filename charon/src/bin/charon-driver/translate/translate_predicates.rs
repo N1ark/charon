@@ -55,7 +55,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                     SolverTraitLangItem::Sized => BuiltinImplData::Sized,
                     SolverTraitLangItem::Sync => BuiltinImplData::Auto,
                     SolverTraitLangItem::TransmuteTrait => BuiltinImplData::Transmute,
-                    SolverTraitLangItem::TrivialClone => BuiltinImplData::Auto,
+                    SolverTraitLangItem::TrivialClone => BuiltinImplData::TrivialClone,
                     SolverTraitLangItem::TryAsDyn => BuiltinImplData::TryAsDynCompatible,
                     SolverTraitLangItem::Tuple => BuiltinImplData::Tuple,
                     SolverTraitLangItem::Unpin => BuiltinImplData::Auto,

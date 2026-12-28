@@ -154,6 +154,7 @@ pub enum BuiltinImplData {
 
     Copy,
     Clone,
+    TrivialClone,
 
     Tuple,
     Transmute,

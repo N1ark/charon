@@ -384,25 +384,26 @@ and builtin_impl_data_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 3 -> Ok BuiltinPointeeSized
      | 4 -> Ok BuiltinCopy
      | 5 -> Ok BuiltinClone
-     | 6 -> Ok BuiltinTuple
-     | 7 -> Ok BuiltinTransmute
-     | 8 -> Ok BuiltinUnsize
-     | 9 -> Ok BuiltinPointee
-     | 10 -> Ok BuiltinDiscriminantKind
-     | 11 -> Ok BuiltinFn
-     | 12 -> Ok BuiltinFnMut
-     | 13 -> Ok BuiltinFnOnce
-     | 14 -> Ok BuiltinFnAddr
-     | 15 -> Ok BuiltinFnPtr
-     | 16 -> Ok BuiltinAsyncFn
-     | 17 -> Ok BuiltinAsyncFnMut
-     | 18 -> Ok BuiltinAsyncFnOnce
-     | 19 -> Ok BuiltinCoroutine
-     | 20 -> Ok BuiltinFuture
-     | 21 -> Ok BuiltinTryAsDynCompatible
-     | 22 -> Ok BuiltinNoopDestruct
-     | 23 -> Ok BuiltinUntrackedDestruct
-     | 24 -> Ok BuiltinRemovedAdtClause
+     | 6 -> Ok BuiltinTrivialClone
+     | 7 -> Ok BuiltinTuple
+     | 8 -> Ok BuiltinTransmute
+     | 9 -> Ok BuiltinUnsize
+     | 10 -> Ok BuiltinPointee
+     | 11 -> Ok BuiltinDiscriminantKind
+     | 12 -> Ok BuiltinFn
+     | 13 -> Ok BuiltinFnMut
+     | 14 -> Ok BuiltinFnOnce
+     | 15 -> Ok BuiltinFnAddr
+     | 16 -> Ok BuiltinFnPtr
+     | 17 -> Ok BuiltinAsyncFn
+     | 18 -> Ok BuiltinAsyncFnMut
+     | 19 -> Ok BuiltinAsyncFnOnce
+     | 20 -> Ok BuiltinCoroutine
+     | 21 -> Ok BuiltinFuture
+     | 22 -> Ok BuiltinTryAsDynCompatible
+     | 23 -> Ok BuiltinNoopDestruct
+     | 24 -> Ok BuiltinUntrackedDestruct
+     | 25 -> Ok BuiltinRemovedAdtClause
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
 
 and byte_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :

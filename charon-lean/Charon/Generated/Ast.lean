@@ -186,6 +186,7 @@ inductive BuiltinImplData where
   | PointeeSized
   | Copy
   | Clone
+  | TrivialClone
   | Tuple
   | Transmute
   | Unsize
