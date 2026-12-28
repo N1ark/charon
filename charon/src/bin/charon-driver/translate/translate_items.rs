@@ -1349,27 +1349,28 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 }
                 front::DefKind::Const(front::ConstKind::Assoc) => {
                     let assoc_const_id = *assoc_item_id.as_const().unwrap();
-                    let id = self.register_and_enqueue(item_span, item_src);
-                    if item_meta.opacity.is_transparent() && impl_item.value.is_some() {
-                        self.record_containment(ItemId::TraitImpl(def_id), ItemId::Global(id));
-                    }
-                    // The parameters of the constant are the same as those of the item that
-                    // declares them.
-                    let generics = match &impl_item.value {
-                        Some(_) => self.the_only_binder().params.identity_args(),
+                    let gref = match &impl_item.value {
+                        // Trait consts can't have their own generics so there's nothing to bind.
+                        // Note that the const may be inherited from an impl that this one
+                        // specializes, in which case it doesn't have the same generics as we do.
+                        Some(value) => {
+                            self.translate_global_decl_ref(item_span, &value.skip_binder.item)?
+                        }
                         None => {
-                            let mut generics = implemented_trait.generics.as_ref().clone();
+                            let mut generics = implemented_trait.generics.clone();
                             // For default consts, we add an extra `Self` predicate.
                             generics
                                 .trait_refs
                                 .push(PolyTraitRef::empty(self_predicate.clone()));
-                            generics
+                            GlobalDeclRef {
+                                id: self.register_and_enqueue(item_span, item_src),
+                                generics,
+                            }
                         }
                     };
-                    let gref = GlobalDeclRef {
-                        id,
-                        generics: Box::new(generics),
-                    };
+                    if item_meta.opacity.is_transparent() && impl_item.value.is_some() {
+                        self.record_containment(ItemId::TraitImpl(def_id), ItemId::Global(gref.id));
+                    }
                     consts.set_slot_extend(assoc_const_id, gref);
                 }
                 front::DefKind::Ty(front::TyDefKind::Assoc) => {

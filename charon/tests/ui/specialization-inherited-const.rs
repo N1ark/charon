@@ -1,4 +1,3 @@
-//@ known-failure
 #![feature(min_specialization)]
 trait Tr {
     const SIZE: usize;
