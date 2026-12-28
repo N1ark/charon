@@ -1,0 +1,383 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::array::repeat
+pub fn repeat<T, const N : usize>(_1: T) -> [T; N]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Clone),
+= <opaque>
+
+// Full name: core::clone::impls::{impl Clone for u8}::clone
+pub fn clone<'_0>(_1: &'_0 u8) -> u8
+= <opaque>
+
+// Full name: core::clone::impls::{impl Clone for u8}
+impl "impl_Clone_for_u8" Clone for u8 {
+    proof ImpliedClause0: (u8: Sized) = {built_in impl Sized for u8}
+    fn clone<'_0_1> = clone<'_0_1>
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::Marker
+trait Marker<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::Marker::{vtable}<'_>
+}
+
+// Full name: test_crate::InArrayLength
+struct InArrayLength {}
+
+// Full name: test_crate::Alias
+type Alias = [u8; 1usize]
+
+// Full name: test_crate::Alias::{const}::{impl Marker for InArrayLength}
+impl "impl_Marker_for_InArrayLength" Marker for InArrayLength {
+    proof ImpliedClause0: (InArrayLength: MetaSized) = {built_in impl MetaSized for InArrayLength}
+    vtable: lazy
+}
+
+// Full name: test_crate::InField
+struct InField {}
+
+// Full name: test_crate::Struct
+struct Struct {
+    _0: [u8; 1usize],
+}
+
+// Full name: test_crate::Struct::0::{const}::{impl Marker for InField}
+impl "impl_Marker_for_InField" Marker for InField {
+    proof ImpliedClause0: (InField: MetaSized) = {built_in impl MetaSized for InField}
+    vtable: lazy
+}
+
+// Full name: test_crate::InDiscriminant
+struct InDiscriminant {}
+
+// Full name: test_crate::Enum
+enum Enum {
+    A,
+}
+
+// Full name: test_crate::Enum::A::{const}::{impl Marker for InDiscriminant}
+impl "impl_Marker_for_InDiscriminant" Marker for InDiscriminant {
+    proof ImpliedClause0: (InDiscriminant: MetaSized) = {built_in impl MetaSized for InDiscriminant}
+    vtable: lazy
+}
+
+// Full name: test_crate::Generic
+struct Generic<const N : usize> {}
+
+// Full name: test_crate::InSignature
+struct InSignature {}
+
+// Full name: test_crate::signature
+fn signature() -> Generic<1usize>
+{
+    let mut _0: Generic<1usize>; // return
+
+    storage_live(_0)
+    _0 = Generic {  }
+    return
+}
+
+// Full name: test_crate::signature::{const}::{impl Marker for InSignature}
+impl "impl_Marker_for_InSignature" Marker for InSignature {
+    proof ImpliedClause0: (InSignature: MetaSized) = {built_in impl MetaSized for InSignature}
+    vtable: lazy
+}
+
+// Full name: test_crate::InMethodSignature
+struct InMethodSignature {}
+
+// Full name: test_crate::InMethodBody
+struct InMethodBody {}
+
+fn test_crate::{Struct}::method(x: [u8; 1usize])
+{
+    let mut _0: (); // return
+    let x: [u8; 1usize]; // arg #1
+    let mut _2: [u8; 1usize]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = repeat<u8, 1usize>[{built_in impl Sized for u8}, impl_Clone_for_u8](const 0u8)
+    ↳⚡ undefined_behavior
+    storage_dead(_2)
+    _0 = ()
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::{Struct}::method::{const}::{impl Marker for InMethodSignature}
+impl "impl_Marker_for_InMethodSignature" Marker for InMethodSignature {
+    proof ImpliedClause0: (InMethodSignature: MetaSized) = {built_in impl MetaSized for InMethodSignature}
+    vtable: lazy
+}
+
+// Full name: test_crate::{Struct}::method::{const#1}::{impl Marker for InMethodBody}
+impl "impl_Marker_for_InMethodBody" Marker for InMethodBody {
+    proof ImpliedClause0: (InMethodBody: MetaSized) = {built_in impl MetaSized for InMethodBody}
+    vtable: lazy
+}
+
+// Full name: test_crate::InImplHeader
+struct InImplHeader {}
+
+// Full name: test_crate::{impl Marker for Generic<1usize>}
+impl "impl_Marker_for_Generic" Marker for Generic<1usize> {
+    proof ImpliedClause0: (Generic<1usize>: MetaSized) = {built_in impl MetaSized for Generic<1usize>}
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Marker for Generic<1usize>}::{const}::{impl Marker for InImplHeader}
+impl "impl_Marker_for_InImplHeader" Marker for InImplHeader {
+    proof ImpliedClause0: (InImplHeader: MetaSized) = {built_in impl MetaSized for InImplHeader}
+    vtable: lazy
+}
+
+// Full name: test_crate::InInlineConst
+struct InInlineConst {}
+
+// Full name: test_crate::InClosure
+struct InClosure {}
+
+// Full name: test_crate::body::{closure}
+struct {closure} {}
+
+// Full name: test_crate::body
+fn body()
+{
+    let mut _0: (); // return
+    let mut _1: {closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_1)
+    _1 = {closure} {  }
+    storage_dead(_1)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::body::{const}::{impl Marker for InInlineConst}
+impl "impl_Marker_for_InInlineConst" Marker for InInlineConst {
+    proof ImpliedClause0: (InInlineConst: MetaSized) = {built_in impl MetaSized for InInlineConst}
+    vtable: lazy
+}
+
+// Full name: test_crate::body::{impl Fn<()> for {closure}}::call
+extern "rust-call" fn call<'_0>(_1: &'_0 {closure}, tupled_args: ())
+{
+    let mut _0: (); // return
+    let mut _1: &'1 {closure}; // arg #1
+    let mut tupled_args: (); // arg #2
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::body::{closure}::{impl Marker for InClosure}
+impl "impl_Marker_for_InClosure" Marker for InClosure {
+    proof ImpliedClause0: (InClosure: MetaSized) = {built_in impl MetaSized for InClosure}
+    vtable: lazy
+}
+
+// Full name: test_crate::InTraitMethod
+struct InTraitMethod {}
+
+// Full name: test_crate::InTraitConst
+struct InTraitConst {}
+
+// Full name: test_crate::InTraitTypeBound
+struct InTraitTypeBound {}
+
+// Full name: test_crate::InDefaultMethod
+struct InDefaultMethod {}
+
+// Full name: test_crate::HasLength
+trait HasLength<Self, const N : usize>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    vtable: test_crate::HasLength::{vtable}<'_, N>
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Type: Sized)
+    proof ImpliedClause2: (Self::Type: HasLength<1usize>)
+    const CONST : [u8; 1usize]
+    type Type
+    fn method;
+    fn default = test_crate::Trait::default<Self>[Self]
+    non-dyn-compatible
+}
+
+// Full name: test_crate::Trait::method::{const}::{impl Marker for InTraitMethod}
+impl "impl_Marker_for_InTraitMethod" Marker for InTraitMethod {
+    proof ImpliedClause0: (InTraitMethod: MetaSized) = {built_in impl MetaSized for InTraitMethod}
+    vtable: lazy
+}
+
+// Full name: test_crate::Trait::CONST::{const}::{impl Marker for InTraitConst}
+impl "impl_Marker_for_InTraitConst" Marker for InTraitConst {
+    proof ImpliedClause0: (InTraitConst: MetaSized) = {built_in impl MetaSized for InTraitConst}
+    vtable: lazy
+}
+
+// Full name: test_crate::Trait::Type::{const}::{impl Marker for InTraitTypeBound}
+impl "impl_Marker_for_InTraitTypeBound" Marker for InTraitTypeBound {
+    proof ImpliedClause0: (InTraitTypeBound: MetaSized) = {built_in impl MetaSized for InTraitTypeBound}
+    vtable: lazy
+}
+
+fn test_crate::Trait::default<Self>()
+where
+    TraitClause0: (Self: Trait),
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::Trait::default::{impl Marker for InDefaultMethod}
+impl "impl_Marker_for_InDefaultMethod" Marker for InDefaultMethod {
+    proof ImpliedClause0: (InDefaultMethod: MetaSized) = {built_in impl MetaSized for InDefaultMethod}
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl HasLength<1usize> for u8}
+impl "impl_HasLength_for_u8" HasLength<1usize> for u8 {
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    vtable: lazy
+}
+
+// Full name: test_crate::InImplType
+struct InImplType {}
+
+// Full name: test_crate::InImplMethod
+struct InImplMethod {}
+
+// Full name: test_crate::Id
+struct Id<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+
+// Full name: test_crate::{impl HasLength<1usize> for Id<T>[TraitClause0]}
+impl<T> "impl_HasLength_for_Id" HasLength<1usize> for Id<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (Id<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Id<T>[TraitClause0]}
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Trait for Struct}::CONST
+fn CONST() -> [u8; 1usize]
+{
+    let mut _0: [u8; 1usize]; // return
+
+    storage_live(_0)
+    _0 = [const 0u8]
+    return
+}
+
+// Full name: test_crate::{impl Trait for Struct}::CONST
+const CONST: [u8; 1usize] = CONST()
+
+// Full name: test_crate::{impl Trait for Struct}::method
+fn impl_Trait_for_Struct::method(x: [u8; 1usize])
+{
+    let mut _0: (); // return
+    let x: [u8; 1usize]; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::{impl Trait for Struct}::default
+fn impl_Trait_for_Struct::default()
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::{impl Trait for Struct}
+impl "impl_Trait_for_Struct" Trait for Struct {
+    proof ImpliedClause0: (Struct: MetaSized) = {built_in impl MetaSized for Struct}
+    proof ImpliedClause1: (Id<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}]: Sized) = {built_in impl Sized for Id<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}]}
+    proof ImpliedClause2: (Id<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}]: HasLength<1usize>) = impl_HasLength_for_Id<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}]
+    const CONST = CONST
+    type Type = Id<[u8; 1usize]>[{built_in impl Sized for [u8; 1usize]}]
+    fn method = impl_Trait_for_Struct::method
+    fn default = impl_Trait_for_Struct::default
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl Trait for Struct}::method::{impl Marker for InImplMethod}
+impl "impl_Marker_for_InImplMethod" Marker for InImplMethod {
+    proof ImpliedClause0: (InImplMethod: MetaSized) = {built_in impl MetaSized for InImplMethod}
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Trait for Struct}::Type::{const}::{impl Marker for InImplType}
+impl "impl_Marker_for_InImplType" Marker for InImplType {
+    proof ImpliedClause0: (InImplType: MetaSized) = {built_in impl MetaSized for InImplType}
+    vtable: lazy
+}
+
+// Full name: test_crate::InForeignFn
+struct InForeignFn {}
+
+// Full name: test_crate::foreign
+extern unsafe extern "C" fn foreign(_1: *const [u8; 1usize])
+= <extern:foreign>
+
+// Full name: test_crate::foreign::{const}::{impl Marker for InForeignFn}
+impl "impl_Marker_for_InForeignFn" Marker for InForeignFn {
+    proof ImpliedClause0: (InForeignFn: MetaSized) = {built_in impl MetaSized for InForeignFn}
+    vtable: lazy
+}
+
+
+

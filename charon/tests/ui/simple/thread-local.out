@@ -25,13 +25,13 @@ pub trait Clone<Self>
 }
 
 // Full name: core::clone::impls::{impl Clone for !}::clone
-pub fn clone<'_0>(_1: &'_0 !) -> !
+pub fn {impl Clone for !}::clone<'_0>(_1: &'_0 !) -> !
 = <opaque>
 
 // Full name: core::clone::impls::{impl Clone for !}
 impl Clone for ! {
     proof ImpliedClause0: (!: Sized) = {built_in impl Sized for !}
-    fn clone<'_0_1> = clone<'_0_1>
+    fn clone<'_0_1> = {impl Clone for !}::clone<'_0_1>
     non-dyn-compatible
 }
 
@@ -108,7 +108,7 @@ pub unsafe trait DestroyedState<Self>
 }
 
 // Full name: std::sys::thread_local::native::lazy::{impl DestroyedState for !}::register_dtor
-pub fn register_dtor<'_0, T>(_1: &'_0 Storage<T, !>[TraitClause0, {built_in impl Sized for !}])
+pub fn {impl DestroyedState for !}::register_dtor<'_0, T>(_1: &'_0 Storage<T, !>[TraitClause0, {built_in impl Sized for !}])
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -118,7 +118,33 @@ where
 unsafe impl DestroyedState for ! {
     proof ImpliedClause0: (!: Sized) = {built_in impl Sized for !}
     proof ImpliedClause1: (!: Copy) = {impl Copy for !}
-    fn register_dtor<'_0_1, T, TraitClause0_1: (T: Sized)> = register_dtor<'_0_1, T>[TraitClause0_1]
+    fn register_dtor<'_0_1, T, TraitClause0_1: (T: Sized)> = {impl DestroyedState for !}::register_dtor<'_0_1, T>[TraitClause0_1]
+    non-dyn-compatible
+}
+
+// Full name: core::clone::{impl Clone for ()}::clone
+fn impl_Clone_for_unit::clone<'_0>(_1: &'_0 ())
+= <opaque>
+
+// Full name: core::clone::{impl Clone for ()}
+impl "impl_Clone_for_unit" Clone for () {
+    proof ImpliedClause0: ((): Sized) = {built_in impl Sized for ()}
+    fn clone<'_0_1> = impl_Clone_for_unit::clone<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: std::sys::thread_local::native::lazy::{impl DestroyedState for ()}::register_dtor
+pub fn impl_DestroyedState_for_unit::register_dtor<'_0, T>(_1: &'_0 Storage<T, ()>[TraitClause0, {built_in impl Sized for ()}])
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: std::sys::thread_local::native::lazy::{impl DestroyedState for ()}
+unsafe impl "impl_DestroyedState_for_unit" DestroyedState for () {
+    proof ImpliedClause0: ((): Sized) = {built_in impl Sized for ()}
+    proof ImpliedClause1: ((): Copy) = {built_in impl Copy for ()}
+    fn register_dtor<'_0_1, T, TraitClause0_1: (T: Sized)> = impl_DestroyedState_for_unit::register_dtor<'_0_1, T>[TraitClause0_1]
     non-dyn-compatible
 }
 
@@ -173,6 +199,18 @@ fn __rust_std_internal_init_fn(_lifetime_elision: PhantomData<&'static ()>) -> u
     return
 }
 
+fn test_crate::FOO::{const}::{closure}::__RUST_STD_INTERNAL_VAL() -> Storage<u32, ()>[{built_in impl Sized for u32}, {built_in impl Sized for ()}]
+{
+    let mut _0: Storage<u32, ()>[{built_in impl Sized for u32}, {built_in impl Sized for ()}]; // return
+
+    storage_live(_0)
+    _0 = std::sys::thread_local::native::lazy::{Storage<T, D>[TraitClause0, TraitClause1]}::new<u32, ()>[{built_in impl Sized for u32}, {built_in impl Sized for ()}, impl_DestroyedState_for_unit]()
+    ↳⚡ unwind_continue
+    return
+}
+
+thread_local test_crate::FOO::{const}::{closure}::__RUST_STD_INTERNAL_VAL: Storage<u32, ()>[{built_in impl Sized for u32}, {built_in impl Sized for ()}] = test_crate::FOO::{const}::{closure}::__RUST_STD_INTERNAL_VAL()
+
 struct test_crate::FOO::{const}::{closure#1}::{closure}<'_0> {}
 
 // Full name: test_crate::FOO::{const}::{closure#1}::{impl FnOnce<()> for test_crate::FOO::{const}::{closure#1}::{closure}<'_0>}::call_once
@@ -207,8 +245,7 @@ impl<'_0> "impl_FnOnce_unit_for_closure" FnOnce<()> for test_crate::FOO::{const}
     vtable: lazy
 }
 
-// Full name: test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL
-fn __RUST_STD_INTERNAL_VAL() -> Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]
+fn test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL() -> Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]
 {
     let mut _0: Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}]; // return
 
@@ -218,8 +255,7 @@ fn __RUST_STD_INTERNAL_VAL() -> Storage<u32, !>[{built_in impl Sized for u32}, {
     return
 }
 
-// Full name: test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL
-thread_local __RUST_STD_INTERNAL_VAL: Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}] = __RUST_STD_INTERNAL_VAL()
+thread_local test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL: Storage<u32, !>[{built_in impl Sized for u32}, {built_in impl Sized for !}] = test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL()
 
 struct test_crate::FOO::{const}::{closure#1} {}
 
@@ -240,7 +276,7 @@ extern "rust-call" fn call<'_0, '_1>(_1: &'_1 test_crate::FOO::{const}::{closure
     __rust_std_internal_init = noretag move tupled_args._0
     storage_live(_4)
     storage_live(_5)
-    _5 = &__RUST_STD_INTERNAL_VAL
+    _5 = &test_crate::FOO::{const}::{closure#1}::__RUST_STD_INTERNAL_VAL
     _4 = &(*_5)
     storage_live(_6)
     _6 = move __rust_std_internal_init

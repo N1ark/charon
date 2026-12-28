@@ -99,34 +99,67 @@ impl<'tcx> TranslateCtx<'tcx> {
             return Ok(());
         }
 
-        // For items in the current crate that have bodies, also enqueue items defined in that
-        // body.
+        // For items in the current crate, also enqueue the items defined inside them. These are not
+        // only in bodies: an array length in a signature or a type can define items too.
         if !item_meta.opacity.is_opaque()
             && let Some(def_id) = def.def_id().derived_base().as_real_def_id()
             && let Some(ldid) = def_id.as_local()
-            && let node = self.tcx.hir_node_by_def_id(ldid)
-            && let Some(body_id) = node.body_id()
         {
             use rustc_hir::intravisit;
+            use rustc_hir::{ItemKind, Node};
             struct EnqueueNestedItems<'a, 'tcx> {
                 ctx: &'a mut TranslateCtx<'tcx>,
                 parent: ContainmentNode,
             }
             impl<'tcx> intravisit::Visitor<'tcx> for EnqueueNestedItems<'_, 'tcx> {
+                // Visit the bodies of anonymous constants, but not nested items: we'll visit these
+                // when we translate them.
+                type NestedFilter = rustc_middle::hir::nested_filter::OnlyBodies;
+                fn maybe_tcx(&mut self) -> ty::TyCtxt<'tcx> {
+                    self.ctx.tcx
+                }
                 fn visit_nested_item(&mut self, id: rustc_hir::ItemId) {
                     let def_id = id.owner_id.def_id.to_def_id();
                     let def_id = def_id.sinto(&self.ctx.frontend_state);
                     self.ctx.enqueue_module_item(&def_id, self.parent);
                 }
+                // Associated items without a body, such as types and required methods, aren't
+                // translated as items, so we visit them along with their trait or impl.
+                fn visit_nested_trait_item(&mut self, id: rustc_hir::TraitItemId) {
+                    let item = self.ctx.tcx.hir_trait_item(id);
+                    if Node::TraitItem(item).body_id().is_none() {
+                        intravisit::walk_trait_item(self, item);
+                    }
+                }
+                fn visit_nested_impl_item(&mut self, id: rustc_hir::ImplItemId) {
+                    let item = self.ctx.tcx.hir_impl_item(id);
+                    if Node::ImplItem(item).body_id().is_none() {
+                        intravisit::walk_impl_item(self, item);
+                    }
+                }
+                // These are always opaque, so we wouldn't look inside them later.
+                fn visit_nested_foreign_item(&mut self, id: rustc_hir::ForeignItemId) {
+                    let item = self.ctx.tcx.hir_foreign_item(id);
+                    intravisit::walk_foreign_item(self, item);
+                }
             }
-            let body = self.tcx.hir_body(body_id);
-            intravisit::walk_body(
-                &mut EnqueueNestedItems {
-                    ctx: self,
-                    parent: trans_id.into(),
-                },
-                body,
-            );
+            let node = self.tcx.hir_node_by_def_id(ldid);
+            let visitor = &mut EnqueueNestedItems {
+                ctx: self,
+                parent: trans_id.into(),
+            };
+            match node {
+                // `register_module` handles these.
+                Node::Item(item) if matches!(item.kind, ItemKind::Mod(..)) => {}
+                Node::Item(item) => intravisit::walk_item(visitor, item),
+                Node::TraitItem(item) => intravisit::walk_trait_item(visitor, item),
+                Node::ImplItem(item) => intravisit::walk_impl_item(visitor, item),
+                _ => {
+                    if let Some(body_id) = node.body_id() {
+                        intravisit::Visitor::visit_nested_body(visitor, body_id)
+                    }
+                }
+            }
         }
 
         // Initialize the item translation context
