@@ -599,6 +599,14 @@ impl rustc_trait_elaboration::ItemId for DefId {
             _ => false,
         }
     }
+
+    fn is_overridable_method<'tcx>(&self, s: &Self::State<'tcx>) -> bool {
+        let tcx = s.base().tcx;
+        match self.base {
+            DefIdBase::Real(def_id) => def_id.is_overridable_method(&tcx),
+            _ => false,
+        }
+    }
 }
 
 impl DefId {

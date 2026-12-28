@@ -279,7 +279,7 @@ where
     TraitClause0: (T: MetaSized),
 {
     proof ImpliedClause0: (T: MetaSized) = TraitClause0
-    proof ImpliedClause1: (T: Tr) = impl_Tr_for_T<T>[TraitClause0]
+    proof ImpliedClause1: (T: Tr) = {overridable impl_Tr_for_T<T>[TraitClause0]}
     vtable: lazy
 }
 
@@ -295,7 +295,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = impl_Tr_for_T::required<'6, T>[TraitClause0](move _2)
+    _0 = {overridable impl_Tr_for_T<T>[TraitClause0]}::required<'6>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -315,7 +315,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = impl_Tr_for_T::provided<'6, T>[TraitClause0](move _2)
+    _0 = {overridable impl_Tr_for_T<T>[TraitClause0]}::provided<'6>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -336,7 +336,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = impl_Tr_for_T::final_<'6, T>[TraitClause0](move _2)
+    _0 = test_crate::Tr::final_<'6, T>[{overridable impl_Tr_for_T<T>[TraitClause0]}](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -379,7 +379,7 @@ where
     storage_live(_0)
     storage_live(_2)
     _2 = &(*x) with_metadata(read x.metadata)
-    _0 = bounded<'6, T>[TraitClause0, impl_Tr_for_T<T>[TraitClause0]](move _2)
+    _0 = bounded<'6, T>[TraitClause0, {overridable impl_Tr_for_T<T>[TraitClause0]}](move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)
@@ -388,7 +388,7 @@ where
 }
 
 // Full name: test_crate::{impl Generic<A> for T}::generic
-fn generic<'_0, A, T>(self: &'_0 T) -> usize
+fn impl_Generic_for_T::generic<'_0, A, T>(self: &'_0 T) -> usize
 where
     TraitClause0: (A: Sized),
     TraitClause1: (T: MetaSized),
@@ -413,7 +413,7 @@ where
 {
     proof ImpliedClause0: (T: MetaSized) = TraitClause1
     proof ImpliedClause1: (A: Sized) = TraitClause0
-    fn generic<'_0_1> = generic<'_0_1, A, T>[TraitClause0, TraitClause1]
+    fn generic<'_0_1> = impl_Generic_for_T::generic<'_0_1, A, T>[TraitClause0, TraitClause1]
     vtable: lazy
 }
 
@@ -424,17 +424,17 @@ where
     Outlives0: (A: '_0),
 {
     let mut _0: usize; // return
-    let x: &'21 (dyn Generic<A> + '22); // arg #1
-    let mut _2: &'24 (dyn Generic<A> + '25); // anonymous local
-    let mut _3: &'27 (dyn Generic<A> + '28); // anonymous local
+    let x: &'24 (dyn Generic<A> + '25); // arg #1
+    let mut _2: &'27 (dyn Generic<A> + '28); // anonymous local
+    let mut _3: &'30 (dyn Generic<A> + '31); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _2 = unsize_cast<&'32 (dyn Generic<A> + '33),  at []>(move _3)
+    _2 = unsize_cast<&'35 (dyn Generic<A> + '36),  at []>(move _3)
     storage_dead(_3)
-    _0 = generic<'57, u8, (dyn Generic<A> + '9)>[{built_in impl Sized for u8}, {built_in impl MetaSized for (dyn Generic<A> + '13)}](move _2)
+    _0 = {overridable impl_Generic_for_T<u8, (dyn Generic<A> + '11)>[{built_in impl Sized for u8}, {built_in impl MetaSized for (dyn Generic<A> + '15)}]}::generic<'66>(move _2)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_2)

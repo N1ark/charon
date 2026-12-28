@@ -111,8 +111,13 @@ pub enum TraitProofKind<'tcx, Id: ItemId = DefId> {
     /// A concrete `impl Trait for Type {}` item.
     Concrete(ItemRef<'tcx, Id>),
     /// An `impl Trait for Type {}` item that proves the predicate, but may not be the one that gets
-    /// used: depending on how generics are instantiated, a more specialized impl may be.
-    Overridable(ItemRef<'tcx, Id>),
+    /// used, depending on how generics are instantiated.
+    Overridable {
+        impl_ref: ItemRef<'tcx, Id>,
+        /// Whether the self type may be a `dyn` type that has a built-in impl of this trait. If
+        /// not, only an impl that specializes this one can be used instead.
+        self_may_be_dyn: bool,
+    },
     /// A context-bound clause like `where T: Trait`.
     LocalBound(ItemPredicateId<Id>),
     /// The automatic clause `Self: Trait` present inside a `impl Trait for Type {}` item.

@@ -65,6 +65,9 @@ pub trait ItemId: Clone + Debug + Hash + PartialEq + Eq {
 
     /// Whether this item is a trait associated item that has a default value.
     fn has_default_value<'tcx>(&self, state: &Self::State<'tcx>) -> bool;
+
+    /// Whether this item is a trait method that impls can override, i.e. that isn't a `final fn`.
+    fn is_overridable_method<'tcx>(&self, state: &Self::State<'tcx>) -> bool;
 }
 
 impl ItemId for DefId {
@@ -150,6 +153,11 @@ impl ItemId for DefId {
 
     fn has_default_value<'tcx>(&self, tcx: &Self::State<'tcx>) -> bool {
         tcx.def_kind(*self).is_assoc() && tcx.associated_item(*self).defaultness(*tcx).has_value()
+    }
+
+    fn is_overridable_method<'tcx>(&self, tcx: &Self::State<'tcx>) -> bool {
+        tcx.def_kind(*self) == DefKind::AssocFn
+            && !tcx.associated_item(*self).defaultness(*tcx).is_final()
     }
 }
 
@@ -303,26 +311,29 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
         // point directly to the implemented item.
         if assoc_item_resolution == AssocItemResolution::ImplItem
             && let Some((tinfo, _)) = &trait_info
-            && let TraitProofKind::Concrete(impl_item_ref)
-            | TraitProofKind::Overridable(impl_item_ref) = &tinfo.kind
+            && let TraitProofKind::Concrete(impl_ref) | TraitProofKind::Overridable { impl_ref, .. } =
+                &tinfo.kind
         {
-            let is_overridable = matches!(tinfo.kind, TraitProofKind::Overridable(_));
-            match def_id.find_in_impl(
-                state,
-                typing_env,
-                &impl_item_ref.def_id,
-                impl_item_ref.generics(),
-            ) {
-                // We don't know which impl this item will come from, so we keep pointing to the
-                // trait item.
-                Some((_, _, is_final)) if is_overridable && !is_final => {}
-                Some((implemented_item, impl_generics, _)) => {
+            let implemented =
+                def_id.find_in_impl(state, typing_env, &impl_ref.def_id, impl_ref.generics());
+            // If we don't know which impl this item will come from, we keep pointing to the trait
+            // item.
+            let is_overridable = match &tinfo.kind {
+                TraitProofKind::Overridable {
+                    self_may_be_dyn: true,
+                    ..
+                } if def_id.is_overridable_method(state) => true,
+                TraitProofKind::Overridable { .. } => matches!(implemented, Some((_, _, false))),
+                _ => false,
+            };
+            if !is_overridable {
+                // If the item is implemented, point to it; otherwise the item has a default and
+                // we're already pointing to it.
+                if let Some((implemented_item, impl_generics, _)) = implemented {
                     def_id = implemented_item;
                     generics = generics.rebase_onto(tcx, tinfo.pred.def_id(), impl_generics);
-                    trait_info = None;
                 }
-                // The item has a default and we're already pointing to it.
-                None => trait_info = None,
+                trait_info = None;
             }
         }
         // Built-in impls never override default implementations.

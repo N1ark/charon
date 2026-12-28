@@ -50,7 +50,8 @@ pub enum TraitProofKind<'tcx> {
     /// A concrete `impl Trait for Type {}` item.
     Concrete(ItemRef<'tcx>),
     /// An `impl Trait for Type {}` item that proves the predicate, but may not be the one that gets
-    /// used: depending on how generics are instantiated, a more specialized impl may be.
+    /// used, depending on how generics are instantiated.
+    #[custom_arm(FROM_TYPE::Overridable { impl_ref, .. } => TO_TYPE::Overridable(impl_ref.sinto(s)),)]
     Overridable(ItemRef<'tcx>),
     /// A context-bound clause like `where T: Trait`.
     LocalBound(GenericPredicateId),

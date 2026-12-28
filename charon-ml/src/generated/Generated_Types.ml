@@ -792,7 +792,10 @@ and trait_ref_kind =
           don't know that. *)
   | OverridableImpl of trait_impl_ref
       (** The trait holds by this impl, but another one may get used once we
-          know the generic parameters: one that specializes it.
+          know the generic parameters:
+          - one that specializes it;
+          - or, if [Self] is or becomes a [dyn] type that has this trait, the
+            impl of that type.
 
           Charon does not say which impl to use for given parameters. It only
           makes sure to translate the impls that specialize this one, in this
@@ -800,7 +803,8 @@ and trait_ref_kind =
           [[TraitImpl::specializes]]. Choosing among them requires knowing
           whether their where clauses hold. Beware that an impl that's missing
           from the output doesn't mean that a clause doesn't hold: use
-          [--start-from] to translate the impls of the relevant traits.
+          [--start-from] to translate the impls of the relevant traits. The
+          impls of [dyn] types are not listed.
 
           Note that substitution can cause the parameters to become known, in
           which case the choice of impl remains to be done.

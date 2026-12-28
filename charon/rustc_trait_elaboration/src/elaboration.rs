@@ -558,16 +558,41 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                     generics,
                     AssocItemResolution::ImplItem,
                 );
-                // Rustc refuses to resolve an associated item to a specific impl under the same
-                // condition, see `resolve_associated_item`:
-                // https://github.com/rust-lang/rust/blob/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_ty_utils/src/instance.rs#L155-L176
+                // There are two reasons why this impl may not be the one that gets used. They are
+                // those for which rustc refuses to resolve an associated item to a specific impl,
+                // see `resolve_associated_item`:
+                // https://github.com/rust-lang/rust/blob/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_ty_utils/src/instance.rs#L155-L211
+                // Except that for a known `dyn` type whose arguments are still generic, rustc
+                // doesn't refuse, and what it picks depends on the optimization level.
+                //
+                // First, `dyn` types have a built-in impl of their traits, which takes precedence
+                // over any blanket impl.
+                let trait_ref = erase_binder(tcx, erased_tref);
+                let self_ty = trait_ref.self_ty();
+                let self_may_be_dyn = tcx.is_dyn_compatible(trait_def_id)
+                    && match self_ty.kind() {
+                        ty::Dynamic(preds, _) => {
+                            trait_ref.still_further_specializable()
+                                && preds.principal_def_id().is_some_and(|principal| {
+                                    ty::elaborate::supertrait_def_ids(tcx, principal)
+                                        .any(|id| id == trait_def_id)
+                                })
+                        }
+                        _ => !self_ty.is_known_rigid() && !self_ty.is_sized(tcx, self.typing_env),
+                    };
+                // Second, a more specialized impl may apply.
                 let has_specializable_items = || {
                     tcx.associated_items(impl_def_id)
                         .in_definition_order()
                         .any(|item| !impl_item_is_final(tcx, item))
                 };
-                if erased_tref.still_further_specializable() && has_specializable_items() {
-                    TraitProofKind::Overridable(impl_ref)
+                if self_may_be_dyn
+                    || (trait_ref.still_further_specializable() && has_specializable_items())
+                {
+                    TraitProofKind::Overridable {
+                        impl_ref,
+                        self_may_be_dyn,
+                    }
                 } else {
                     TraitProofKind::Concrete(impl_ref)
                 }
