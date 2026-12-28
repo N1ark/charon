@@ -1,4 +1,3 @@
-//@ known-failure
 //! References to an impl that may be specialized once we know the generics. The comments give the
 //! value that each function returns for `T = u8`.
 #![feature(min_specialization)]

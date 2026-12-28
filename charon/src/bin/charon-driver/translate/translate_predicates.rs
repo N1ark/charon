@@ -308,6 +308,41 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let impl_ref = self.translate_trait_impl_ref(span, item)?;
                 TraitRefKind::TraitImpl(impl_ref)
             }
+            TraitProofKind::Overridable(item) => {
+                // In mono mode we only get here for the polymorphic impls that we translate for
+                // their name.
+                if !self.options.monomorphize_with_frontend {
+                    for impl_id in self.specializing_impls(&item.def_id) {
+                        let item_src = TransItemSource::polymorphic(&impl_id);
+                        let id: TraitImplId = self.register_and_enqueue(span, item_src);
+                        // Parse only the path: the attributes of the impl are checked, and reported,
+                        // when we translate it.
+                        let mut is_excluded = false;
+                        for attr in impl_id.attrs(self.tcx) {
+                            if let rustc_attr_ir::Attribute::Tool { item, .. } = attr {
+                                let raw_attr = RawAttribute {
+                                    path: item.path.to_string(),
+                                    args: None,
+                                };
+                                is_excluded |= matches!(
+                                    self.parse_attr_from_raw(&impl_id, raw_attr),
+                                    Ok(Attribute::Exclude)
+                                );
+                            }
+                        }
+                        let name = self.translated.item_name(id);
+                        if is_excluded || self.opacity_for_name(name).is_invisible() {
+                            register_error!(
+                                self,
+                                span,
+                                "This may use the excluded impl `{impl_id:?}`, depending on how \
+                                generics are instantiated"
+                            );
+                        }
+                    }
+                }
+                TraitRefKind::OverridableImpl(self.translate_trait_impl_ref(span, item)?)
+            }
             TraitProofKind::SelfProof => TraitRefKind::SelfId,
             TraitProofKind::LocalBound(id) => match self.lookup_clause_var(span, id) {
                 Ok((var, region_count)) => {

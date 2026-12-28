@@ -1,4 +1,3 @@
-//@ known-failure
 #![feature(specialization)]
 trait Tr {
     const C: u8;

@@ -513,6 +513,30 @@ impl VisitAstMut for PartialMonomorphizer<'_> {
             *x = new_decl_ref.try_into().unwrap()
         }
     }
+    fn visit_trait_ref_kind(&mut self, x: &mut TraitRefKind) -> ControlFlow<Self::Break> {
+        let old_id = match x {
+            TraitRefKind::OverridableImpl(impl_ref) => Some(impl_ref.id),
+            _ => None,
+        };
+        self.visit_inner(x)?;
+        if let TraitRefKind::OverridableImpl(impl_ref) = x
+            && old_id != Some(impl_ref.id)
+        {
+            register_error!(
+                self.ctx,
+                self.span,
+                "`--monomorphize-mut` does not support impls that may be specialized"
+            );
+        }
+        ControlFlow::Continue(())
+    }
+    fn visit_trait_impl(&mut self, x: &mut TraitImpl) -> ControlFlow<Self::Break> {
+        // This must keep pointing to the original impl, and isn't a use of it.
+        let specializes = x.specializes.take();
+        self.visit_inner(x)?;
+        x.specializes = specializes;
+        ControlFlow::Continue(())
+    }
     fn exit_trait_impl_ref(&mut self, x: &mut TraitImplRef) {
         if let Some(new_decl_ref) = self.process_generics(x.id.into(), &x.generics) {
             *x = new_decl_ref.try_into().unwrap()

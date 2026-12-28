@@ -2536,6 +2536,7 @@ impl Pretty for TraitImpl {
             if self.is_negative { "!" }, self.impl_trait.format_as_impl(c, out),
             self.generics.pretty_where(c, out), if self.generics.has_predicates() { nl } else { " " },
             "{", indent {
+                if let Some(impl_ref) = &self.specializes { nl, "specializes ", impl_ref },
                 if any_item {
                     for (id, trait_ref) in self.implied_trait_refs.iter_enumerated() {
                         nl, trait_ref.trait_proof(id, c, out),
@@ -2618,6 +2619,7 @@ impl Pretty for TraitRef {
                 }
             }
             TraitRefKind::TraitImpl(impl_ref) => pretty! { impl_ref },
+            TraitRefKind::OverridableImpl(impl_ref) => pretty! { "{overridable ", impl_ref, "}" },
             TraitRefKind::Clause(id, args) => pretty! { id, args },
             TraitRefKind::BuiltinOrAuto { types, .. } => {
                 let trait_id = self.trait_decl_ref.id;

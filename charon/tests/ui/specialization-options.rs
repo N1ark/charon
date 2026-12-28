@@ -1,5 +1,6 @@
-//@ known-failure
 //@ revisions=lift-types,exclude,monomorphize-mut
+//@[exclude] known-failure
+//@[monomorphize-mut] known-failure
 //@[lift-types] charon-args=--lift-associated-types=*
 //@[exclude] charon-args=--exclude=test_crate::excluded
 //@[monomorphize-mut] charon-args=--monomorphize-mut

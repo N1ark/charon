@@ -469,12 +469,13 @@ partial def TraitRefKind.ofPostcard : M TraitRefKind :=
   do
     match ← Postcard.variant with
     | 0 => do let x0 ← TraitImplRef.ofPostcard; return TraitRefKind.TraitImpl x0
-    | 1 => do let x0 ← DeBruijnVar.ofPostcard TraitClauseId.ofPostcard; let x1 ← RegionArgs.ofPostcard; return TraitRefKind.Clause x0 x1
-    | 2 => do let x0 ← TraitRef.ofPostcard; let x1 ← TraitClauseId.ofPostcard; let x2 ← RegionArgs.ofPostcard; return TraitRefKind.ParentClause x0 x1 x2
-    | 3 => do let x0 ← TraitRef.ofPostcard; let x1 ← AssocTypeId.ofPostcard; let x2 ← GenericArgs.ofPostcard; let x3 ← TraitClauseId.ofPostcard; let x4 ← RegionArgs.ofPostcard; return TraitRefKind.ItemClause x0 x1 x2 x3 x4
-    | 4 => do return TraitRefKind.SelfId
-    | 5 => do let x0 ← BuiltinImplData.ofPostcard; let x1 ← Postcard.array PolyTraitRef.ofPostcard; let x2 ← Postcard.indexMap TraitAssocTyImpl.ofPostcard; let x3 ← Postcard.option GlobalDeclRef.ofPostcard; return TraitRefKind.BuiltinOrAuto x0 x1 x2 x3
-    | 6 => do let x0 ← Postcard.string; return TraitRefKind.Unknown x0
+    | 1 => do let x0 ← TraitImplRef.ofPostcard; return TraitRefKind.OverridableImpl x0
+    | 2 => do let x0 ← DeBruijnVar.ofPostcard TraitClauseId.ofPostcard; let x1 ← RegionArgs.ofPostcard; return TraitRefKind.Clause x0 x1
+    | 3 => do let x0 ← TraitRef.ofPostcard; let x1 ← TraitClauseId.ofPostcard; let x2 ← RegionArgs.ofPostcard; return TraitRefKind.ParentClause x0 x1 x2
+    | 4 => do let x0 ← TraitRef.ofPostcard; let x1 ← AssocTypeId.ofPostcard; let x2 ← GenericArgs.ofPostcard; let x3 ← TraitClauseId.ofPostcard; let x4 ← RegionArgs.ofPostcard; return TraitRefKind.ItemClause x0 x1 x2 x3 x4
+    | 5 => do return TraitRefKind.SelfId
+    | 6 => do let x0 ← BuiltinImplData.ofPostcard; let x1 ← Postcard.array PolyTraitRef.ofPostcard; let x2 ← Postcard.indexMap TraitAssocTyImpl.ofPostcard; let x3 ← Postcard.option GlobalDeclRef.ofPostcard; return TraitRefKind.BuiltinOrAuto x0 x1 x2 x3
+    | 7 => do let x0 ← Postcard.string; return TraitRefKind.Unknown x0
     | n => Postcard.fail s!"unknown variant {n} of `TraitRefKind`"
 
 partial def TraitTypeConstraint.ofPostcard : M TraitTypeConstraint :=
@@ -1896,7 +1897,7 @@ def TraitImplSource.ofPostcard : M TraitImplSource :=
     | n => Postcard.fail s!"unknown variant {n} of `TraitImplSource`"
 
 def TraitImpl.ofPostcard : M TraitImpl :=
-  do let x0 ← TraitImplId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← TraitImplSource.ofPostcard; let x3 ← TraitDeclRef.ofPostcard; let x4 ← Postcard.bool; let x5 ← Postcard.bool; let x6 ← GenericParams.ofPostcard; let x7 ← Postcard.array PolyTraitRef.ofPostcard; let x8 ← Postcard.indexMap GlobalDeclRef.ofPostcard; let x9 ← Postcard.indexMap (Binder.ofPostcard TraitAssocTyImpl.ofPostcard); let x10 ← Postcard.indexMap (Binder.ofPostcard FunDeclRef.ofPostcard); let x11 ← VTableDecl.ofPostcard; return TraitImpl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11
+  do let x0 ← TraitImplId.ofPostcard; let x1 ← ItemMeta.ofPostcard; let x2 ← TraitImplSource.ofPostcard; let x3 ← TraitDeclRef.ofPostcard; let x4 ← Postcard.bool; let x5 ← Postcard.bool; let x6 ← GenericParams.ofPostcard; let x7 ← Postcard.option TraitImplRef.ofPostcard; let x8 ← Postcard.array PolyTraitRef.ofPostcard; let x9 ← Postcard.indexMap GlobalDeclRef.ofPostcard; let x10 ← Postcard.indexMap (Binder.ofPostcard TraitAssocTyImpl.ofPostcard); let x11 ← Postcard.indexMap (Binder.ofPostcard FunDeclRef.ofPostcard); let x12 ← VTableDecl.ofPostcard; return TraitImpl.mk x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12
 
 def TraitTypeConstraintId.ofPostcard : M TraitTypeConstraintId :=
   return ⟨← Postcard.nat⟩

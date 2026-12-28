@@ -787,7 +787,33 @@ and trait_ref_contents = {
     redundant with some of the other variants. *)
 and trait_ref_kind =
   | TraitImpl of trait_impl_ref
-      (** A specific top-level implementation item. *)
+      (** A specific top-level implementation item. This is exactly the impl
+          that gets used, see [[TraitRefKind::OverridableImpl]] for when we
+          don't know that. *)
+  | OverridableImpl of trait_impl_ref
+      (** The trait holds by this impl, but another one may get used once we
+          know the generic parameters: one that specializes it.
+
+          Charon does not say which impl to use for given parameters. It only
+          makes sure to translate the impls that specialize this one, in this
+          crate and its dependencies; they can be found using
+          [[TraitImpl::specializes]]. Choosing among them requires knowing
+          whether their where clauses hold. Beware that an impl that's missing
+          from the output doesn't mean that a clause doesn't hold: use
+          [--start-from] to translate the impls of the relevant traits.
+
+          Note that substitution can cause the parameters to become known, in
+          which case the choice of impl remains to be done.
+
+          Example:
+          {@rust[
+          impl<T> Foo for T { default fn foo() {} }
+          impl Foo for u8 { fn foo() {} }
+
+          fn f<T>() { <T as Foo>::foo() }
+                      ^^^^^^^^^^^^^^^^^
+                      the proof of [T: Foo] is [OverridableImpl(impl Foo for T)]
+          ]} *)
   | Clause of trait_clause_id de_bruijn_var * region_args
       (** One of the local clauses, instantiated with the given region
           arguments.

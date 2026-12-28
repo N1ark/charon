@@ -103,6 +103,7 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
+    specializes impl_Tr_for_T<u32, Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]>[{built_in impl Sized for u32}, {built_in impl Sized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}]
     proof ImpliedClause0: (Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]: MetaSized) = {built_in impl MetaSized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}
     proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
     fn inherited<'_0_1> = inherited<'_0_1, u32, Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]>[{built_in impl Sized for u32}, {built_in impl Sized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}]

@@ -694,7 +694,7 @@ impl<'tcx> TranslateCtx<'tcx> {
     }
 
     /// Parse a raw attribute to recognize our special `charon::*`, `aeneas::*` and `verify::*` attributes.
-    fn parse_attr_from_raw(
+    pub(crate) fn parse_attr_from_raw(
         &mut self,
         def_id: &front::DefId,
         raw_attr: RawAttribute,

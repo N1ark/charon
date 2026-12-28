@@ -1,4 +1,3 @@
-//@ known-failure
 //@ aux-crate=specialization-foreign-aux.rs
 //! The specializations of a foreign impl can be in either crate.
 #![feature(min_specialization)]

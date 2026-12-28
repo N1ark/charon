@@ -30,6 +30,9 @@ pub struct TraitImpl {
     /// Whether this is an `unsafe impl`.
     pub is_unsafe: bool,
     pub generics: GenericParams,
+    /// The impl that this one directly specializes, if any, instantiated so that it applies to the
+    /// types of this impl. It may not have been translated if nothing else uses it.
+    pub specializes: Option<TraitImplRef>,
     /// The trait references for the parent clauses (see [TraitDecl]).
     pub implied_trait_refs: IndexVec<TraitClauseId, PolyTraitRef>,
     /// The implemented associated constants.

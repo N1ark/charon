@@ -1723,6 +1723,25 @@ impl<'tcx> TraitImpl<'tcx> {
         }
     }
 
+    /// The impl that this one directly specializes, if any.
+    pub fn specializes(&self, s: &impl UnderOwnerState<'tcx>) -> Option<ItemRef<'tcx>> {
+        use rustc_middle::traits::specialization_graph::Node;
+        let tcx = s.base().tcx;
+        let impl_id = self.this.def_id.as_real_def_id()?;
+        let trait_def = tcx.trait_def(self.rustc_trait_ref.def_id);
+        let Node::Impl(parent_id) = trait_def.ancestors(tcx, impl_id).ok()?.nth(1)? else {
+            return None;
+        };
+        let args = rustc_trait_elaboration::translate_args_to_ancestor(
+            tcx,
+            s.typing_env(),
+            impl_id,
+            self.this.rustc_args(s),
+            parent_id,
+        );
+        Some(ItemRef::translate(s, parent_id, args))
+    }
+
     /// `dyn Trait<Args.., Ty = <Self as Trait>::Ty..>` for the implemented trait. Is `None` if the
     /// trait is not dyn-compatible or, for virtual impls, if we failed to re-prove the predicate
     /// in the current environment (builtin impls can be finicky).

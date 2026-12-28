@@ -233,6 +233,24 @@ impl<'tcx> TranslateCtx<'tcx> {
         }
     }
 
+    /// The impls that specialize the given one, directly or not, in this crate and its dependencies.
+    pub fn specializing_impls(&self, impl_id: &front::DefId) -> Vec<front::DefId> {
+        let impl_id = impl_id.real_rust_def_id();
+        let trait_id = self.tcx.impl_trait_id(impl_id);
+        let trait_def = self.tcx.trait_def(trait_id);
+        // The specialization graph can also list the children of an impl, but it omits some foreign
+        // impls.
+        self.tcx
+            .all_impls(trait_id)
+            .filter(|&id| {
+                trait_def
+                    .ancestors(self.tcx, id)
+                    .is_ok_and(|nodes| nodes.skip(1).any(|node| node.def_id() == impl_id))
+            })
+            .map(|id| id.sinto(&self.frontend_state))
+            .collect()
+    }
+
     /// Cleanup the trait impls:
     /// - keep only the methods we marked as "used"
     /// - mark as lazy the impl vtables we didn't translate
@@ -1222,6 +1240,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 is_negative,
                 is_unsafe,
                 generics: self.into_generics(),
+                specializes: None,
                 implied_trait_refs,
                 consts: Default::default(),
                 types: Default::default(),
@@ -1275,6 +1294,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 is_negative,
                 is_unsafe,
                 generics: self.into_generics(),
+                specializes: None,
                 implied_trait_refs,
                 consts,
                 types,
@@ -1282,6 +1302,23 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 vtable,
             });
         }
+
+        // The full `specialization` feature allows for more than `min_specialization`.
+        if let Some(impl_id) = def.def_id().as_real_def_id() {
+            if self.tcx.defaultness(impl_id).is_default() {
+                raise_error!(self, span, "`default impl` is not supported");
+            }
+            let mut items = self.tcx.associated_items(impl_id).in_definition_order();
+            if items.any(|item| item.is_type() && item.defaultness(self.tcx).is_default()) {
+                raise_error!(self, span, "`default type` is not supported");
+            }
+        }
+
+        let specializes = match timpl.specializes(&def.owner_state(self.frontend_state())) {
+            // Don't enqueue the impl: this one works without it.
+            Some(item) => Some(self.translate_item_maybe_enqueue(span, &item, false)?),
+            None => None,
+        };
 
         for impl_item in timpl.items(&def.owner_state(self.frontend_state())) {
             let item_def_id = impl_item.def_id().unwrap_or(impl_item.decl_def_id());
@@ -1414,6 +1451,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             impl_trait: implemented_trait,
             is_negative,
             is_unsafe,
+            specializes,
             generics: self.into_generics(),
             implied_trait_refs,
             consts,

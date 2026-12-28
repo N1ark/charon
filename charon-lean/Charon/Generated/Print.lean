@@ -1359,14 +1359,18 @@ partial def TraitRef_pretty (self : TraitRef) (c : FmtCtx) (out : Output) : Prin
   match (TraitRefContents.kind self) with
   | (TraitRefKind.TraitImpl x'3) =>
       Print.TraitImplRef_pretty x'3 c out
-  | (TraitRefKind.Clause x'4 x'5) =>
-      Print.DeBruijnVar_TraitClauseId_pretty x'4 c out
-      Print.RegionArgs_pretty x'5 c out
-  | (TraitRefKind.ParentClause x'6 x'7 x'8) =>
-      Print.TraitRef_pretty x'6 c out
+  | (TraitRefKind.OverridableImpl x'4) =>
+      Print.prettyStr "{overridable " c out
+      Print.TraitImplRef_pretty x'4 c out
+      Print.prettyStr "}" c out
+  | (TraitRefKind.Clause x'5 x'6) =>
+      Print.DeBruijnVar_TraitClauseId_pretty x'5 c out
+      Print.RegionArgs_pretty x'6 c out
+  | (TraitRefKind.ParentClause x'7 x'8 x'9) =>
+      Print.TraitRef_pretty x'7 c out
       Print.prettyStr "::" c out
-      Print.TraitClauseId_format_as_implied x'7 c out
-      Print.RegionArgs_pretty x'8 c out
+      Print.TraitClauseId_format_as_implied x'8 c out
+      Print.RegionArgs_pretty x'9 c out
   | (TraitRefKind.ItemClause trait_ref type_id generics clause_id clause_args) =>
       Print.TraitRef_pretty trait_ref c out
       Print.prettyStr "::" c out
@@ -1382,16 +1386,16 @@ partial def TraitRef_pretty (self : TraitRef) (c : FmtCtx) (out : Output) : Prin
       Print.TraitDeclRef_format_as_impl (TraitRefContents.trait_decl_ref self) c out
       if (!(← Print.indexMapIsEmpty types)) then
         Print.prettyStr " where " c out
-        Print.fmtCtxJoinWith c out (← Print.indexMapBindings types) ", " (fun x'27 x'28 x'29 => show PrintM _ from do
-            Print.FmtCtx_assoc_type_name x'27 x'28 (TraitDeclRef.id (TraitRefContents.trait_decl_ref self)) (Prod.fst x'29)
-            Print.prettyStr "  = " x'27 x'28
-            Print.Ty_pretty (TraitAssocTyImpl.value (Prod.snd x'29)) x'27 x'28)
+        Print.fmtCtxJoinWith c out (← Print.indexMapBindings types) ", " (fun x'28 x'29 x'30 => show PrintM _ from do
+            Print.FmtCtx_assoc_type_name x'28 x'29 (TraitDeclRef.id (TraitRefContents.trait_decl_ref self)) (Prod.fst x'30)
+            Print.prettyStr "  = " x'28 x'29
+            Print.Ty_pretty (TraitAssocTyImpl.value (Prod.snd x'30)) x'28 x'29)
       else
         pure ()
       Print.prettyStr "}" c out
-  | (TraitRefKind.Unknown x'9) =>
+  | (TraitRefKind.Unknown x'10) =>
       Print.prettyStr "UNKNOWN(" c out
-      Print.prettyStr x'9 c out
+      Print.prettyStr x'10 c out
       Print.prettyStr ")" c out
 
 partial def Ty_pretty (self : Ty) (c : FmtCtx) (out : Output) : PrintM Unit := do
@@ -3387,6 +3391,13 @@ def TraitImpl_pretty (self : TraitImpl) (c : FmtCtx) (out : Output) : PrintM Uni
     Print.prettyStr " " c1 out
   Print.prettyStr "{" c1 out
   let c2 := (← Print.fmtCtxIncreaseIndent c1)
+  match (TraitImpl.specializes self) with
+  | (Option.some x'21) =>
+      Print.fmtCtxNewline c2 out
+      Print.prettyStr "specializes " c2 out
+      Print.TraitImplRef_pretty x'21 c2 out
+  | _ =>
+      pure ()
   if (← do
       if (← do
           match (TraitImpl.implied_trait_refs self) with
@@ -3403,49 +3414,49 @@ def TraitImpl_pretty (self : TraitImpl) (c : FmtCtx) (out : Output) : PrintM Uni
           pure true
       else
         pure true) then
-    Print.fmtCtxJoinWith c2 out (← Print.listMap (← Print.listEnumerate (TraitImpl.implied_trait_refs self)) (fun x'22 => show PrintM _ from do
-        pure ((← Print.idFromInt (I := TraitClauseId) (Prod.fst x'22)), (Prod.snd x'22)))) "" (fun x'25 x'26 x'27 => show PrintM _ from do
-        Print.fmtCtxNewline x'25 x'26
-        Print.PolyTraitRef_trait_proof (Prod.snd x'27) (Prod.fst x'27) x'25 x'26)
-    Print.fmtCtxJoinWith c2 out (← Print.indexMapBindings (TraitImpl.consts self)) "" (fun x'32 x'33 x'34 => show PrintM _ from do
-        Print.fmtCtxNewline x'32 x'33
-        Print.prettyStr "const " x'32 x'33
-        Print.FmtCtx_assoc_const_name x'32 x'33 trait_id (Prod.fst x'34)
-        Print.prettyStr " = " x'32 x'33
-        Print.GlobalDeclRef_pretty (Prod.snd x'34) x'32 x'33)
-    Print.fmtCtxJoinWith c2 out (← Print.indexMapBindings (TraitImpl.types self)) "" (fun x'39 x'40 x'41 => show PrintM _ from do
-        let assoc_ty := (Prod.snd x'41)
-        let c3 := (← Print.fmtCtxPushParams x'39 (Binder.Gen.params assoc_ty))
+    Print.fmtCtxJoinWith c2 out (← Print.listMap (← Print.listEnumerate (TraitImpl.implied_trait_refs self)) (fun x'24 => show PrintM _ from do
+        pure ((← Print.idFromInt (I := TraitClauseId) (Prod.fst x'24)), (Prod.snd x'24)))) "" (fun x'27 x'28 x'29 => show PrintM _ from do
+        Print.fmtCtxNewline x'27 x'28
+        Print.PolyTraitRef_trait_proof (Prod.snd x'29) (Prod.fst x'29) x'27 x'28)
+    Print.fmtCtxJoinWith c2 out (← Print.indexMapBindings (TraitImpl.consts self)) "" (fun x'34 x'35 x'36 => show PrintM _ from do
+        Print.fmtCtxNewline x'34 x'35
+        Print.prettyStr "const " x'34 x'35
+        Print.FmtCtx_assoc_const_name x'34 x'35 trait_id (Prod.fst x'36)
+        Print.prettyStr " = " x'34 x'35
+        Print.GlobalDeclRef_pretty (Prod.snd x'36) x'34 x'35)
+    Print.fmtCtxJoinWith c2 out (← Print.indexMapBindings (TraitImpl.types self)) "" (fun x'41 x'42 x'43 => show PrintM _ from do
+        let assoc_ty := (Prod.snd x'43)
+        let c3 := (← Print.fmtCtxPushParams x'41 (Binder.Gen.params assoc_ty))
         let implied_trait_refs := (TraitAssocTyImpl.implied_trait_refs (Binder.Gen.skip_binder assoc_ty))
         let has_clauses := (← Print.GenericParams_has_predicates (Binder.Gen.params assoc_ty))
-        Print.fmtCtxNewline c3 x'40
-        Print.prettyStr "type " c3 x'40
-        Print.FmtCtx_assoc_type_name c3 x'40 trait_id (Prod.fst x'41)
+        Print.fmtCtxNewline c3 x'42
+        Print.prettyStr "type " c3 x'42
+        Print.FmtCtx_assoc_type_name c3 x'42 trait_id (Prod.fst x'43)
         if (← Print.GenericParams_has_explicits (Binder.Gen.params assoc_ty)) then
-          Print.prettyStr "<" c3 x'40
-          Print.GenericParams_pretty_params (Binder.Gen.params assoc_ty) c3 x'40
-          Print.prettyStr ">" c3 x'40
+          Print.prettyStr "<" c3 x'42
+          Print.GenericParams_pretty_params (Binder.Gen.params assoc_ty) c3 x'42
+          Print.prettyStr ">" c3 x'42
         else
           pure ()
-        Print.prettyStr " = " c3 x'40
-        Print.Ty_pretty (TraitAssocTyImpl.value (Binder.Gen.skip_binder assoc_ty)) c3 x'40
+        Print.prettyStr " = " c3 x'42
+        Print.Ty_pretty (TraitAssocTyImpl.value (Binder.Gen.skip_binder assoc_ty)) c3 x'42
         if has_clauses then
-          Print.fmtCtxNewline c3 x'40
-          Print.prettyStr "where" c3 x'40
-          let x'72 := (← Print.fmtCtxIncreaseIndent c3)
-          Print.GenericParams_pretty_clauses (Binder.Gen.params assoc_ty) x'72 x'40 true true
-          Print.fmtCtxJoinWith x'72 x'40 (← Print.listEnumerate (← Print.listMap (← Print.listEnumerate implied_trait_refs) (fun x'79 => show PrintM _ from do
-              pure ((← Print.idFromInt (I := TraitClauseId) (Prod.fst x'79)), (Prod.snd x'79))))) "" (fun x'84 x'85 x'86 => show PrintM _ from do
+          Print.fmtCtxNewline c3 x'42
+          Print.prettyStr "where" c3 x'42
+          let x'74 := (← Print.fmtCtxIncreaseIndent c3)
+          Print.GenericParams_pretty_clauses (Binder.Gen.params assoc_ty) x'74 x'42 true true
+          Print.fmtCtxJoinWith x'74 x'42 (← Print.listEnumerate (← Print.listMap (← Print.listEnumerate implied_trait_refs) (fun x'81 => show PrintM _ from do
+              pure ((← Print.idFromInt (I := TraitClauseId) (Prod.fst x'81)), (Prod.snd x'81))))) "" (fun x'86 x'87 x'88 => show PrintM _ from do
               if has_clauses then
-                Print.prettyStr "," x'84 x'85
+                Print.prettyStr "," x'86 x'87
               else
-                if (decide ((Prod.fst x'86) > 0)) then
-                  Print.prettyStr "," x'84 x'85
+                if (decide ((Prod.fst x'88) > 0)) then
+                  Print.prettyStr "," x'86 x'87
                 else
                   pure ()
-              Print.fmtCtxNewline x'84 x'85
-              Print.PolyTraitRef_trait_proof (Prod.snd (Prod.snd x'86)) (Prod.fst (Prod.snd x'86)) x'84 x'85)
-          Print.prettyStr ";" c3 x'40
+              Print.fmtCtxNewline x'86 x'87
+              Print.PolyTraitRef_trait_proof (Prod.snd (Prod.snd x'88)) (Prod.fst (Prod.snd x'88)) x'86 x'87)
+          Print.prettyStr ";" c3 x'42
         else
           if (!(← do
               match implied_trait_refs with
@@ -3453,34 +3464,34 @@ def TraitImpl_pretty (self : TraitImpl) (c : FmtCtx) (out : Output) : PrintM Uni
                   pure true
               | _ =>
                   pure false)) then
-            Print.fmtCtxNewline c3 x'40
-            Print.prettyStr "where" c3 x'40
-            let x'53 := (← Print.fmtCtxIncreaseIndent c3)
-            Print.GenericParams_pretty_clauses (Binder.Gen.params assoc_ty) x'53 x'40 true true
-            Print.fmtCtxJoinWith x'53 x'40 (← Print.listEnumerate (← Print.listMap (← Print.listEnumerate implied_trait_refs) (fun x'60 => show PrintM _ from do
-                pure ((← Print.idFromInt (I := TraitClauseId) (Prod.fst x'60)), (Prod.snd x'60))))) "" (fun x'65 x'66 x'67 => show PrintM _ from do
+            Print.fmtCtxNewline c3 x'42
+            Print.prettyStr "where" c3 x'42
+            let x'55 := (← Print.fmtCtxIncreaseIndent c3)
+            Print.GenericParams_pretty_clauses (Binder.Gen.params assoc_ty) x'55 x'42 true true
+            Print.fmtCtxJoinWith x'55 x'42 (← Print.listEnumerate (← Print.listMap (← Print.listEnumerate implied_trait_refs) (fun x'62 => show PrintM _ from do
+                pure ((← Print.idFromInt (I := TraitClauseId) (Prod.fst x'62)), (Prod.snd x'62))))) "" (fun x'67 x'68 x'69 => show PrintM _ from do
                 if has_clauses then
-                  Print.prettyStr "," x'65 x'66
+                  Print.prettyStr "," x'67 x'68
                 else
-                  if (decide ((Prod.fst x'67) > 0)) then
-                    Print.prettyStr "," x'65 x'66
+                  if (decide ((Prod.fst x'69) > 0)) then
+                    Print.prettyStr "," x'67 x'68
                   else
                     pure ()
-                Print.fmtCtxNewline x'65 x'66
-                Print.PolyTraitRef_trait_proof (Prod.snd (Prod.snd x'67)) (Prod.fst (Prod.snd x'67)) x'65 x'66)
-            Print.prettyStr ";" c3 x'40
+                Print.fmtCtxNewline x'67 x'68
+                Print.PolyTraitRef_trait_proof (Prod.snd (Prod.snd x'69)) (Prod.fst (Prod.snd x'69)) x'67 x'68)
+            Print.prettyStr ";" c3 x'42
           else
             pure ())
-    Print.fmtCtxJoinWith c2 out (← Print.indexMapBindings (TraitImpl.methods self)) "" (fun x'92 x'93 x'94 => show PrintM _ from do
-        Print.fmtCtxNewline x'92 x'93
-        Print.prettyStr "fn " x'92 x'93
-        Print.FmtCtx_method_name x'92 x'93 trait_id (Prod.fst x'94)
-        Print.Binder_pretty_with (Prod.snd x'94) x'92 x'93 (fun x'99 x'100 x'101 => show PrintM _ from do
-            Print.prettyStr " = " x'99 x'100
-            Print.FunDeclRef_pretty x'101 x'99 x'100))
+    Print.fmtCtxJoinWith c2 out (← Print.indexMapBindings (TraitImpl.methods self)) "" (fun x'94 x'95 x'96 => show PrintM _ from do
+        Print.fmtCtxNewline x'94 x'95
+        Print.prettyStr "fn " x'94 x'95
+        Print.FmtCtx_method_name x'94 x'95 trait_id (Prod.fst x'96)
+        Print.Binder_pretty_with (Prod.snd x'96) x'94 x'95 (fun x'101 x'102 x'103 => show PrintM _ from do
+            Print.prettyStr " = " x'101 x'102
+            Print.FunDeclRef_pretty x'103 x'101 x'102))
   else
     pure ()
-  let x'108 := (← do
+  let x'110 := (← do
       match (TraitImpl.vtable self) with
       | VTableDecl.NotDynCompatible =>
           Print.fmtCtxNewline c2 out
@@ -3488,14 +3499,14 @@ def TraitImpl_pretty (self : TraitImpl) (c : FmtCtx) (out : Output) : PrintM Uni
       | VTableDecl.Lazy =>
           Print.fmtCtxNewline c2 out
           Print.prettyStr "vtable: lazy" c2 out
-      | (VTableDecl.VTable x'106) =>
+      | (VTableDecl.VTable x'108) =>
           Print.fmtCtxNewline c2 out
           Print.prettyStr "vtable: " c2 out
-          Print.GlobalDeclRef_pretty x'106 c2 out
-      | (VTableDecl.Unknown x'107) =>
+          Print.GlobalDeclRef_pretty x'108 c2 out
+      | (VTableDecl.Unknown x'109) =>
           Print.fmtCtxNewline c2 out
           Print.prettyStr "vtable: unknown // " c2 out
-          Print.prettyStr x'107 c2 out)
+          Print.prettyStr x'109 c2 out)
   Print.fmtCtxNewline c1 out
   Print.prettyStr "}" c1 out
 

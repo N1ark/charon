@@ -3068,6 +3068,12 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
   else pp_string out " ";
   pp_string out "{";
   let c2 = fmt_ctx_increase_indent c1 in
+  (match self.specializes with
+  | Some x'48 ->
+      fmt_ctx_newline c2 out;
+      pp_string out "specializes ";
+      trait_impl_ref_pretty x'48 c2 out
+  | _ -> ());
   if
     if
       match (self : trait_impl).implied_trait_refs with
@@ -3083,27 +3089,27 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
   then (
     fmt_ctx_join_with c2 out
       (List.map
-         (fun x'53 -> (TraitClauseId.of_int (fst x'53), snd x'53))
+         (fun x'58 -> (TraitClauseId.of_int (fst x'58), snd x'58))
          (List.mapi
-            (fun x'51 x'52 -> (x'51, x'52))
+            (fun x'56 x'57 -> (x'56, x'57))
             (self : trait_impl).implied_trait_refs))
       ""
-      (fun x'56 x'57 x'58 ->
-        fmt_ctx_newline x'56 x'57;
-        poly_trait_ref_trait_proof (snd x'58) (fst x'58) x'56 x'57);
+      (fun x'61 x'62 x'63 ->
+        fmt_ctx_newline x'61 x'62;
+        poly_trait_ref_trait_proof (snd x'63) (fst x'63) x'61 x'62);
     fmt_ctx_join_with c2 out
       (AssocConstId.Map.bindings (self : trait_impl).consts) ""
-      (fun x'63 x'64 x'65 ->
-        fmt_ctx_newline x'63 x'64;
-        pp_string x'64 "const ";
-        fmt_ctx_assoc_const_name x'63 x'64 trait_id (fst x'65);
-        pp_string x'64 " = ";
-        global_decl_ref_pretty (snd x'65) x'63 x'64);
+      (fun x'68 x'69 x'70 ->
+        fmt_ctx_newline x'68 x'69;
+        pp_string x'69 "const ";
+        fmt_ctx_assoc_const_name x'68 x'69 trait_id (fst x'70);
+        pp_string x'69 " = ";
+        global_decl_ref_pretty (snd x'70) x'68 x'69);
     fmt_ctx_join_with c2 out
       (AssocTypeId.Map.bindings (self : trait_impl).types) ""
-      (fun x'76 x'77 x'78 ->
-        let assoc_ty = snd x'78 in
-        let c3 = fmt_ctx_push_params x'76 assoc_ty.binder_params in
+      (fun x'81 x'82 x'83 ->
+        let assoc_ty = snd x'83 in
+        let c3 = fmt_ctx_push_params x'81 assoc_ty.binder_params in
         let implied_trait_refs =
           ((assoc_ty : _ binder).binder_value : trait_assoc_ty_impl)
             .implied_trait_refs
@@ -3111,80 +3117,80 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
         let has_clauses =
           generic_params_has_predicates assoc_ty.binder_params
         in
-        fmt_ctx_newline c3 x'77;
-        pp_string x'77 "type ";
-        fmt_ctx_assoc_type_name c3 x'77 trait_id (fst x'78);
+        fmt_ctx_newline c3 x'82;
+        pp_string x'82 "type ";
+        fmt_ctx_assoc_type_name c3 x'82 trait_id (fst x'83);
         if generic_params_has_explicits assoc_ty.binder_params then (
-          pp_string x'77 "<";
-          generic_params_pretty_params assoc_ty.binder_params c3 x'77;
-          pp_string x'77 ">");
-        pp_string x'77 " = ";
+          pp_string x'82 "<";
+          generic_params_pretty_params assoc_ty.binder_params c3 x'82;
+          pp_string x'82 ">");
+        pp_string x'82 " = ";
         ty_pretty
           ((assoc_ty : _ binder).binder_value : trait_assoc_ty_impl).value c3
-          x'77;
+          x'82;
         if has_clauses then (
-          fmt_ctx_newline c3 x'77;
-          pp_string x'77 "where";
-          let x'142 = fmt_ctx_increase_indent c3 in
-          generic_params_pretty_clauses assoc_ty.binder_params x'142 x'77 true
+          fmt_ctx_newline c3 x'82;
+          pp_string x'82 "where";
+          let x'147 = fmt_ctx_increase_indent c3 in
+          generic_params_pretty_clauses assoc_ty.binder_params x'147 x'82 true
             true;
-          fmt_ctx_join_with x'142 x'77
+          fmt_ctx_join_with x'147 x'82
             (List.mapi
-               (fun x'156 x'157 -> (x'156, x'157))
+               (fun x'161 x'162 -> (x'161, x'162))
                (List.map
-                  (fun x'153 -> (TraitClauseId.of_int (fst x'153), snd x'153))
+                  (fun x'158 -> (TraitClauseId.of_int (fst x'158), snd x'158))
                   (List.mapi
-                     (fun x'151 x'152 -> (x'151, x'152))
+                     (fun x'156 x'157 -> (x'156, x'157))
                      implied_trait_refs)))
             ""
-            (fun x'160 x'161 x'162 ->
-              if has_clauses then pp_string x'161 ","
-              else if fst x'162 > 0 then pp_string x'161 ",";
-              fmt_ctx_newline x'160 x'161;
+            (fun x'165 x'166 x'167 ->
+              if has_clauses then pp_string x'166 ","
+              else if fst x'167 > 0 then pp_string x'166 ",";
+              fmt_ctx_newline x'165 x'166;
               poly_trait_ref_trait_proof
-                (snd (snd x'162))
-                (fst (snd x'162))
-                x'160 x'161);
-          pp_string x'77 ";")
+                (snd (snd x'167))
+                (fst (snd x'167))
+                x'165 x'166);
+          pp_string x'82 ";")
         else if
           not
             (match implied_trait_refs with
             | [] -> true
             | _ -> false)
         then (
-          fmt_ctx_newline c3 x'77;
-          pp_string x'77 "where";
-          let x'105 = fmt_ctx_increase_indent c3 in
-          generic_params_pretty_clauses assoc_ty.binder_params x'105 x'77 true
+          fmt_ctx_newline c3 x'82;
+          pp_string x'82 "where";
+          let x'110 = fmt_ctx_increase_indent c3 in
+          generic_params_pretty_clauses assoc_ty.binder_params x'110 x'82 true
             true;
-          fmt_ctx_join_with x'105 x'77
+          fmt_ctx_join_with x'110 x'82
             (List.mapi
-               (fun x'119 x'120 -> (x'119, x'120))
+               (fun x'124 x'125 -> (x'124, x'125))
                (List.map
-                  (fun x'116 -> (TraitClauseId.of_int (fst x'116), snd x'116))
+                  (fun x'121 -> (TraitClauseId.of_int (fst x'121), snd x'121))
                   (List.mapi
-                     (fun x'114 x'115 -> (x'114, x'115))
+                     (fun x'119 x'120 -> (x'119, x'120))
                      implied_trait_refs)))
             ""
-            (fun x'123 x'124 x'125 ->
-              if has_clauses then pp_string x'124 ","
-              else if fst x'125 > 0 then pp_string x'124 ",";
-              fmt_ctx_newline x'123 x'124;
+            (fun x'128 x'129 x'130 ->
+              if has_clauses then pp_string x'129 ","
+              else if fst x'130 > 0 then pp_string x'129 ",";
+              fmt_ctx_newline x'128 x'129;
               poly_trait_ref_trait_proof
-                (snd (snd x'125))
-                (fst (snd x'125))
-                x'123 x'124);
-          pp_string x'77 ";"));
+                (snd (snd x'130))
+                (fst (snd x'130))
+                x'128 x'129);
+          pp_string x'82 ";"));
     fmt_ctx_join_with c2 out
       (TraitMethodId.Map.bindings (self : trait_impl).methods) ""
-      (fun x'177 x'178 x'179 ->
-        fmt_ctx_newline x'177 x'178;
-        pp_string x'178 "fn ";
-        fmt_ctx_method_name x'177 x'178 trait_id (fst x'179);
-        binder_pretty_with (snd x'179) x'177 x'178 (fun x'187 x'188 x'189 ->
-            pp_string x'188 " = ";
-            fun_decl_ref_pretty x'189 x'187 x'188)));
-  let x'199 =
+      (fun x'182 x'183 x'184 ->
+        fmt_ctx_newline x'182 x'183;
+        pp_string x'183 "fn ";
+        fmt_ctx_method_name x'182 x'183 trait_id (fst x'184);
+        binder_pretty_with (snd x'184) x'182 x'183 (fun x'192 x'193 x'194 ->
+            pp_string x'193 " = ";
+            fun_decl_ref_pretty x'194 x'192 x'193)));
+  let x'204 =
     match (self : trait_impl).vtable with
     | NotDynCompatible ->
         fmt_ctx_newline c2 out;
@@ -3192,14 +3198,14 @@ and trait_impl_pretty : trait_impl -> fmt_ctx -> output -> unit =
     | Lazy ->
         fmt_ctx_newline c2 out;
         pp_string out "vtable: lazy"
-    | VTableInstance x'197 ->
+    | VTableInstance x'202 ->
         fmt_ctx_newline c2 out;
         pp_string out "vtable: ";
-        global_decl_ref_pretty x'197 c2 out
-    | UnknownVTable x'198 ->
+        global_decl_ref_pretty x'202 c2 out
+    | UnknownVTable x'203 ->
         fmt_ctx_newline c2 out;
         pp_string out "vtable: unknown // ";
-        pp_string out x'198
+        pp_string out x'203
   in
   fmt_ctx_newline c1 out;
   pp_string out "}"
@@ -3235,14 +3241,18 @@ and trait_ref_pretty : trait_ref -> fmt_ctx -> output -> unit =
  fun self c out ->
   match (self : trait_ref_contents).kind with
   | TraitImpl x'3 -> trait_impl_ref_pretty x'3 c out
-  | Clause (x'4, x'5) ->
-      de_bruijn_var_trait_clause_id_pretty x'4 c out;
-      region_args_pretty x'5 c out
-  | ParentClause (x'6, x'7, x'8) ->
-      trait_ref_pretty x'6 c out;
+  | OverridableImpl x'4 ->
+      pp_string out "{overridable ";
+      trait_impl_ref_pretty x'4 c out;
+      pp_string out "}"
+  | Clause (x'5, x'6) ->
+      de_bruijn_var_trait_clause_id_pretty x'5 c out;
+      region_args_pretty x'6 c out
+  | ParentClause (x'7, x'8, x'9) ->
+      trait_ref_pretty x'7 c out;
       pp_string out "::";
-      trait_clause_id_format_as_implied x'7 c out;
-      region_args_pretty x'8 c out
+      trait_clause_id_format_as_implied x'8 c out;
+      region_args_pretty x'9 c out
   | ItemClause (trait_ref, type_id, generics, clause_id, clause_args) ->
       trait_ref_pretty trait_ref c out;
       pp_string out "::";
@@ -3258,15 +3268,15 @@ and trait_ref_pretty : trait_ref -> fmt_ctx -> output -> unit =
       if not (AssocTypeId.Map.is_empty types) then (
         pp_string out " where ";
         fmt_ctx_join_with c out (AssocTypeId.Map.bindings types) ", "
-          (fun x'45 x'46 x'47 ->
-            fmt_ctx_assoc_type_name x'45 x'46
-              (self.trait_decl_ref : trait_decl_ref).id (fst x'47);
-            pp_string x'46 "  = ";
-            ty_pretty (snd x'47 : trait_assoc_ty_impl).value x'45 x'46));
+          (fun x'52 x'53 x'54 ->
+            fmt_ctx_assoc_type_name x'52 x'53
+              (self.trait_decl_ref : trait_decl_ref).id (fst x'54);
+            pp_string x'53 "  = ";
+            ty_pretty (snd x'54 : trait_assoc_ty_impl).value x'52 x'53));
       pp_string out "}"
-  | UnknownTrait x'9 ->
+  | UnknownTrait x'10 ->
       pp_string out "UNKNOWN(";
-      pp_string out x'9;
+      pp_string out x'10;
       pp_string out ")"
 
 and pp_trait_ref (env : fmt_ctx) (fmt : Format.formatter) (x : trait_ref) : unit

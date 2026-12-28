@@ -517,7 +517,7 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
         tref: &PolyTraitRef<'tcx>,
     ) -> TraitProof<'tcx, Id> {
         use rustc_trait_selection::traits::{
-            BuiltinImplSource, ImplSource, ImplSourceUserDefinedData,
+            BuiltinImplSource, ImplSource, ImplSourceUserDefinedData, impl_item_is_final,
         };
         let tcx = self.elab_ctx.tcx;
         let destruct_trait = tcx.lang_items().destruct_trait().unwrap();
@@ -552,12 +552,25 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                 if proved_predicate != erased_tref.skip_binder() {
                     return error(format!("Could not find a proof for `{erased_tref}`"));
                 }
-                TraitProofKind::Concrete(self.resolve_item_reference(
+                let impl_ref = self.resolve_item_reference(
                     state,
                     Id::from_rust_def_id(state, impl_def_id),
                     generics,
                     AssocItemResolution::ImplItem,
-                ))
+                );
+                // Rustc refuses to resolve an associated item to a specific impl under the same
+                // condition, see `resolve_associated_item`:
+                // https://github.com/rust-lang/rust/blob/739adecd444342128b4ef32cbbd8352856cb1651/compiler/rustc_ty_utils/src/instance.rs#L155-L176
+                let has_specializable_items = || {
+                    tcx.associated_items(impl_def_id)
+                        .in_definition_order()
+                        .any(|item| !impl_item_is_final(tcx, item))
+                };
+                if erased_tref.still_further_specializable() && has_specializable_items() {
+                    TraitProofKind::Overridable(impl_ref)
+                } else {
+                    TraitProofKind::Concrete(impl_ref)
+                }
             }
             // Rustc can report ambiguity for a built-in trait's own `Self` clause. In that case
             // the clause can be found locally, so we try that.

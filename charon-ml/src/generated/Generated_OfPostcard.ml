@@ -1352,25 +1352,28 @@ and trait_ref_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          let* _0 = trait_impl_ref_of_postcard ctx st in
          Ok (TraitImpl _0)
      | 1 ->
+         let* _0 = trait_impl_ref_of_postcard ctx st in
+         Ok (OverridableImpl _0)
+     | 2 ->
          let* _0 =
            de_bruijn_var_of_postcard trait_clause_id_of_postcard ctx st
          in
          let* _1 = region_args_of_postcard ctx st in
          Ok (Clause (_0, _1))
-     | 2 ->
+     | 3 ->
          let* _0 = trait_ref_of_postcard ctx st in
          let* _1 = trait_clause_id_of_postcard ctx st in
          let* _2 = region_args_of_postcard ctx st in
          Ok (ParentClause (_0, _1, _2))
-     | 3 ->
+     | 4 ->
          let* trait_ref = trait_ref_of_postcard ctx st in
          let* type_id = assoc_type_id_of_postcard ctx st in
          let* generics = generic_args_of_postcard ctx st in
          let* clause_id = trait_clause_id_of_postcard ctx st in
          let* clause_args = region_args_of_postcard ctx st in
          Ok (ItemClause (trait_ref, type_id, generics, clause_id, clause_args))
-     | 4 -> Ok Self
-     | 5 ->
+     | 5 -> Ok Self
+     | 6 ->
          let* builtin_data = builtin_impl_data_of_postcard ctx st in
          let* parent_trait_refs =
            list_of_postcard poly_trait_ref_of_postcard ctx st
@@ -1384,7 +1387,7 @@ and trait_ref_kind_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          in
          let* vtable = option_of_postcard global_decl_ref_of_postcard ctx st in
          Ok (BuiltinOrAuto (builtin_data, parent_trait_refs, types, vtable))
-     | 6 ->
+     | 7 ->
          let* _0 = string_of_postcard ctx st in
          Ok (UnknownTrait _0)
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
@@ -3630,6 +3633,7 @@ and trait_impl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
      let* is_negative = bool_of_postcard ctx st in
      let* is_unsafe = bool_of_postcard ctx st in
      let* generics = generic_params_of_postcard ctx st in
+     let* specializes = option_of_postcard trait_impl_ref_of_postcard ctx st in
      let* implied_trait_refs =
        list_of_postcard poly_trait_ref_of_postcard ctx st
      in
@@ -3666,6 +3670,7 @@ and trait_impl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           is_negative;
           is_unsafe;
           generics;
+          specializes;
           implied_trait_refs;
           consts;
           types;

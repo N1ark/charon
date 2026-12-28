@@ -49,6 +49,9 @@ pub enum TraitProofImpliedPredicate<'tcx> {
 pub enum TraitProofKind<'tcx> {
     /// A concrete `impl Trait for Type {}` item.
     Concrete(ItemRef<'tcx>),
+    /// An `impl Trait for Type {}` item that proves the predicate, but may not be the one that gets
+    /// used: depending on how generics are instantiated, a more specialized impl may be.
+    Overridable(ItemRef<'tcx>),
     /// A context-bound clause like `where T: Trait`.
     LocalBound(GenericPredicateId),
     /// The implicit `Self: Trait` clause present inside a `trait Trait {}` item.
@@ -242,7 +245,7 @@ pub struct TraitProof<'tcx> {
 }
 
 impl<'tcx> TraitProof<'tcx> {
-    /// The impl whose vtable global is the vtable for this proof, if any.
+    /// The impl whose vtable global is the vtable for this proof, if there is one and we know it.
     pub fn vtable_impl(&self) -> Option<ItemRef<'tcx>> {
         match &self.kind {
             TraitProofKind::Concrete(impl_item) => Some(impl_item.clone()),

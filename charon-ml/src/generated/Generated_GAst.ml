@@ -708,6 +708,10 @@ and trait_impl = {
       (** Whether this is a negative impl ([impl !Trait for Type]). *)
   is_unsafe : bool;  (** Whether this is an [unsafe impl]. *)
   generics : generic_params;
+  specializes : trait_impl_ref option;
+      (** The impl that this one directly specializes, if any, instantiated so
+          that it applies to the types of this impl. It may not have been
+          translated if nothing else uses it. *)
   implied_trait_refs : poly_trait_ref list;
       (** The trait references for the parent clauses (see [TraitDecl]). *)
   consts : global_decl_ref assoc_const_id_map;

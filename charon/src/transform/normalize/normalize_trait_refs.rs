@@ -33,7 +33,7 @@ impl VisitAstMut for NormalizeTraitRefs<'_> {
         }
         if let TraitRefKind::ParentClause(parent, clause_id, clause_args) = &tref.kind {
             *tref = match &parent.kind {
-                TraitRefKind::TraitImpl(impl_ref) => {
+                TraitRefKind::TraitImpl(impl_ref) | TraitRefKind::OverridableImpl(impl_ref) => {
                     let Some(proof) = self.impl_parent_refs.get(impl_ref.id) else {
                         return;
                     };

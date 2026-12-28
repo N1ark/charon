@@ -144,6 +144,9 @@ pub struct Deps {
     graph: DiGraphMap<ItemId, (), rustc_hash::FxBuildHasher>,
     unprocessed: Vec<ItemId>,
     visited: HashSet<ItemId>,
+    /// The impls that directly specialize each impl. We won't find the descendants of an impl that
+    /// failed to translate, but there has been an error in that case.
+    specializing_impls: HashMap<TraitImplId, Vec<TraitImplId>>,
 }
 
 /// We use this when computing the graph
@@ -316,6 +319,47 @@ impl VisitAst for DepsForItem<'_> {
         self.insert_edge(*id);
     }
 
+    fn enter_trait_ref_kind(&mut self, kind: &TraitRefKind) {
+        // This may use any of the impls that specialize this one. We only count them as reachable:
+        // they typically use the impl they specialize, and we don't want that to be a cycle.
+        if let TraitRefKind::OverridableImpl(impl_ref) = kind {
+            let mut impls = vec![impl_ref.id];
+            while let Some(id) = impls.pop() {
+                self.insert_node(id);
+                impls.extend(self.deps.specializing_impls.get(&id).into_iter().flatten());
+            }
+        }
+    }
+
+    fn visit_trait_impl(&mut self, timpl: &TraitImpl) -> ControlFlow<Self::Break> {
+        let TraitImpl {
+            def_id,
+            item_meta,
+            src,
+            impl_trait,
+            is_negative: _,
+            is_unsafe: _,
+            generics,
+            // An impl doesn't depend on the one it specializes.
+            specializes: _,
+            implied_trait_refs,
+            consts,
+            types,
+            methods,
+            vtable,
+        } = timpl;
+        def_id.drive(self)?;
+        item_meta.drive(self)?;
+        src.drive(self)?;
+        impl_trait.drive(self)?;
+        generics.drive(self)?;
+        implied_trait_refs.drive(self)?;
+        consts.drive(self)?;
+        types.drive(self)?;
+        methods.drive(self)?;
+        vtable.drive(self)
+    }
+
     fn visit_trait_assoc_const(
         &mut self,
         assoc_const: &TraitAssocConst,
@@ -434,6 +478,15 @@ fn compute_declarations_graph(
         .filter(|item| item.item_meta().started_from)
         .map(|item| item.id())
         .collect();
+
+    for timpl in ctx.translated.trait_impls.iter() {
+        if let Some(impl_ref) = &timpl.specializes {
+            deps.specializing_impls
+                .entry(impl_ref.id)
+                .or_default()
+                .push(timpl.def_id);
+        }
+    }
 
     // Explore reachable items.
     while let Some(id) = deps.unprocessed.pop() {

@@ -1,13 +1,101 @@
-error: `specialization_foreign_aux::{impl#0}::method` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-foreign.rs:16:5
-   |
-16 |     x.method()
-   |     ^^^^^^^^^^
+# Final LLBC before serialization:
 
-error: `specialization_foreign_aux::{impl#0}::method` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-foreign.rs:16:5
-   |
-16 |     x.method()
-   |     ^^^^^^^^^^
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-ERROR Charon failed to translate this code (2 errors)
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: specialization_foreign_aux::Tr
+pub trait Tr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn method<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: specialization_foreign_aux::Tr::{vtable}<'_>
+}
+
+// Full name: specialization_foreign_aux::{impl Tr for T}::method
+pub fn impl_Tr_for_T::method<'_0, T>(_1: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: specialization_foreign_aux::{impl Tr for T}
+impl<T> "impl_Tr_for_T" Tr for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    fn method<'_0_1> = impl_Tr_for_T::method<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: specialization_foreign_aux::{impl Tr for u8}::method
+pub fn impl_Tr_for_u8::method<'_0>(_1: &'_0 u8) -> u8
+= <opaque>
+
+// Full name: specialization_foreign_aux::{impl Tr for u8}
+impl "impl_Tr_for_u8" Tr for u8 {
+    specializes impl_Tr_for_T<u8>[{built_in impl Sized for u8}]
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    fn method<'_0_1> = impl_Tr_for_u8::method<'_0_1>
+    vtable: lazy
+}
+
+struct () {}
+
+// Full name: test_crate::Local
+struct Local {}
+
+// Full name: test_crate::{impl Tr for Local}::method
+pub fn impl_Tr_for_Local::method<'_0>(self: &'_0 Local) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 Local; // arg #1
+
+    storage_live(_0)
+    _0 = const 2u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for Local}
+impl "impl_Tr_for_Local" Tr for Local {
+    specializes impl_Tr_for_T<Local>[{built_in impl Sized for Local}]
+    proof ImpliedClause0: (Local: MetaSized) = {built_in impl MetaSized for Local}
+    fn method<'_0_1> = impl_Tr_for_Local::method<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::generic
+fn generic<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {overridable impl_Tr_for_T<T>[TraitClause0]}::method<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+

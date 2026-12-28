@@ -1,13 +1,288 @@
-error: `test_crate::{impl#2}::call` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable-vtable.rs:39:5
-   |
-39 |     x.call()
-   |     ^^^^^^^^
+# Final LLBC before serialization:
 
-error: `test_crate::{impl#2}::call` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable-vtable.rs:39:5
-   |
-39 |     x.call()
-   |     ^^^^^^^^
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
 
-ERROR Charon failed to translate this code (2 errors)
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+struct test_crate::Tr::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr + 'dyn0)),
+    method_overridden: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> u8,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Tr
+trait Tr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn overridden<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Tr::{vtable}<'_>
+}
+
+// Full name: test_crate::{impl Tr for T}::overridden
+fn impl_Tr_for_T::overridden<'_0, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::overridden::{vtable_method}
+fn impl_Tr_for_T::overridden::{vtable_method}<'_0, T>(_1: &'_0 (dyn Tr)) -> u8
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: u8; // return
+    let mut _1: &'_0 (dyn Tr + '0); // arg #1
+    let mut _2: &'_0 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 T>(move _1)
+    _0 = impl_Tr_for_T::overridden<'_0, T>[TraitClause0](move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::{vtable_drop_shim}
+unsafe fn impl_Tr_for_T::{vtable_drop_shim}<'_0, T>(dyn_self: &'_0 mut (dyn Tr))
+where
+    TraitClause0: (T: Sized),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Tr + '0); // arg #1
+    let mut target_self: &'_0 mut T; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut T>(move dyn_self)
+    drop[{built_in impl Destruct for T}::drop_glue<'4>] (*target_self)
+    ↳⚡ storage_dead(target_self)
+        storage_dead(dyn_self)
+        unwind_continue
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::{vtable}
+vtable impl_Tr_for_T::{vtable}<T>: test_crate::Tr::{vtable}<'_>
+where
+    TraitClause0: (T: Sized),
+ = test_crate::Tr::{vtable} { size: size_of::<T>(), align: align_of::<T>(), drop: fnptr(impl_Tr_for_T::{vtable_drop_shim}<'_, T>[TraitClause0]), method_overridden: fnptr(impl_Tr_for_T::overridden::{vtable_method}<'_, T>[TraitClause0]), super_trait_0: &vtable_of(TraitClause0::ImpliedClause0), root: &impl_Destruct_for_T::{vtable}<T> }
+
+// Full name: test_crate::{impl Tr for T}
+impl<T> "impl_Tr_for_T" Tr for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    fn overridden<'_0_1> = impl_Tr_for_T::overridden<'_0_1, T>[TraitClause0]
+    vtable: impl_Tr_for_T::{vtable}<T>[TraitClause0]
+}
+
+// Full name: test_crate::{impl Tr for u8}::overridden
+fn impl_Tr_for_u8::overridden<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = const 1u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for u8}::overridden::{vtable_method}
+fn impl_Tr_for_u8::overridden::{vtable_method}<'_0>(_1: &'_0 (dyn Tr)) -> u8
+{
+    let mut _0: u8; // return
+    let mut _1: &'_0 (dyn Tr + '0); // arg #1
+    let mut _2: &'_0 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 u8>(move _1)
+    _0 = impl_Tr_for_u8::overridden<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Tr for u8}::{vtable_drop_shim}
+unsafe fn impl_Tr_for_u8::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Tr))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Tr + '0); // arg #1
+    let mut target_self: &'_0 mut u8; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut u8>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for u8}::{vtable}
+vtable impl_Tr_for_u8::{vtable}: test_crate::Tr::{vtable}<'_> = test_crate::Tr::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr(impl_Tr_for_u8::{vtable_drop_shim}<'_>), method_overridden: fnptr(impl_Tr_for_u8::overridden::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, root: &impl_Destruct_for_T::{vtable}<u8> }
+
+// Full name: test_crate::{impl Tr for u8}
+impl "impl_Tr_for_u8" Tr for u8 {
+    specializes impl_Tr_for_T<u8>[{built_in impl Sized for u8}]
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    fn overridden<'_0_1> = impl_Tr_for_u8::overridden<'_0_1>
+    vtable: impl_Tr_for_u8::{vtable}
+}
+
+// Full name: test_crate::vtable
+fn vtable<'a, T>(x: &'a T) -> &'a (dyn Tr + 'a)
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'a),
+{
+    let mut _0: &'5 (dyn Tr + '6); // return
+    let x: &'9 T; // arg #1
+    let mut _2: &'10 (dyn Tr + '11); // anonymous local
+    let _3: &'13 (dyn Tr + '14); // anonymous local
+    let mut _4: &'16 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x)
+    _3 = unsize_cast<&'17 (dyn Tr + '18), &vtable_of({overridable impl_Tr_for_T<T>[TraitClause0]})>(move _4)
+    storage_dead(_4)
+    _2 = &(*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'23 (dyn Tr + '24),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::OnlyCalled
+trait OnlyCalled<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn call<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::OnlyCalled::{vtable}<'_>
+}
+
+// Full name: test_crate::{impl OnlyCalled for T}::call
+fn impl_OnlyCalled_for_T::call<'_0, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl OnlyCalled for T}
+impl<T> "impl_OnlyCalled_for_T" OnlyCalled for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    fn call<'_0_1> = impl_OnlyCalled_for_T::call<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl OnlyCalled for u8}::call
+fn impl_OnlyCalled_for_u8::call<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = const 1u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl OnlyCalled for u8}
+impl "impl_OnlyCalled_for_u8" OnlyCalled for u8 {
+    specializes impl_OnlyCalled_for_T<u8>[{built_in impl Sized for u8}]
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    fn call<'_0_1> = impl_OnlyCalled_for_u8::call<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::only_called
+fn only_called<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {overridable impl_OnlyCalled_for_T<T>[TraitClause0]}::call<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+

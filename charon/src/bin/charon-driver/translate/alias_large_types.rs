@@ -261,6 +261,7 @@ impl<'tcx> TranslateCtx<'tcx> {
                 is_negative,
                 is_unsafe,
                 generics: _,
+                specializes: _,
                 implied_trait_refs,
                 consts,
                 types,
@@ -282,6 +283,8 @@ impl<'tcx> TranslateCtx<'tcx> {
                 is_negative: *is_negative,
                 is_unsafe: *is_unsafe,
                 generics: binder.params,
+                // The alias never gets chosen as the most specialized impl for some type.
+                specializes: None,
                 implied_trait_refs: implied_trait_refs.clone().substitute(args),
                 consts: consts.clone().substitute(args),
                 types: types.clone().substitute(args),

@@ -972,8 +972,35 @@ to a *trait instance*, which is why the [`TraitRefKind::Clause`] variant may see
 with some of the other variants.
 -/
 inductive TraitRefKind where
-  /-- A specific top-level implementation item. -/
+  /--
+  A specific top-level implementation item. This is exactly the impl that gets used, see
+  [`TraitRefKind::OverridableImpl`] for when we don't know that.
+  -/
   | TraitImpl (_0 : TraitImplRef)
+  /--
+  The trait holds by this impl, but another one may get used once we know the generic
+  parameters: one that specializes it.
+
+  Charon does not say which impl to use for given parameters. It only makes sure to translate
+  the impls that specialize this one, in this crate and its dependencies; they can be found
+  using [`TraitImpl::specializes`]. Choosing among them requires knowing whether their where
+  clauses hold. Beware that an impl that's missing from the output doesn't mean that a clause
+  doesn't hold: use `--start-from` to translate the impls of the relevant traits.
+
+  Note that substitution can cause the parameters to become known, in which case the choice of
+  impl remains to be done.
+
+  Example:
+  ```text
+  impl<T> Foo for T { default fn foo() {} }
+  impl Foo for u8 { fn foo() {} }
+
+  fn f<T>() { <T as Foo>::foo() }
+              ^^^^^^^^^^^^^^^^^
+              the proof of `T: Foo` is `OverridableImpl(impl Foo for T)`
+  ```
+  -/
+  | OverridableImpl (_0 : TraitImplRef)
   /--
   One of the local clauses, instantiated with the given region arguments.
 
@@ -4566,6 +4593,11 @@ structure TraitImpl where
   /-- Whether this is an `unsafe impl`. -/
   is_unsafe : Bool
   generics : GenericParams
+  /--
+  The impl that this one directly specializes, if any, instantiated so that it applies to the
+  types of this impl. It may not have been translated if nothing else uses it.
+  -/
+  specializes : Option TraitImplRef
   /-- The trait references for the parent clauses (see [TraitDecl]). -/
   implied_trait_refs : Array PolyTraitRef
   /-- The implemented associated constants. -/

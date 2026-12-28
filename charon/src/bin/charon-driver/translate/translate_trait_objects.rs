@@ -545,7 +545,19 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 let vtable_instance = GlobalPlace::new_global(vtable_instance, vtbl_ty);
                 ConstantExprKind::Ref(vtable_instance, None)
             }
-            None => ConstantExprKind::VTableRef(self.translate_trait_proof(span, trait_proof)?),
+            None => {
+                // We don't know which impl this uses so we need the vtables of all of them.
+                if let front::TraitProofKind::Overridable(item) = &trait_proof.kind {
+                    let mut impls = self.specializing_impls(&item.def_id);
+                    impls.push(item.def_id.clone());
+                    for impl_id in impls {
+                        let vtable = impl_id.make_derived(front::DerivedItemKind::VTableImpl);
+                        let item_src = TransItemSource::polymorphic(&vtable);
+                        let _: GlobalDeclId = self.register_and_enqueue(span, item_src);
+                    }
+                }
+                ConstantExprKind::VTableRef(self.translate_trait_proof(span, trait_proof)?)
+            }
         };
 
         Ok(ConstantExpr::new(kind, ty))

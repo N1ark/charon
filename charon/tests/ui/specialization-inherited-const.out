@@ -120,6 +120,7 @@ where
     TraitClause0: (T: Sized),
     Outlives0: (T: 'a),
 {
+    specializes impl_Tr_for_T<Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]>[{built_in impl Sized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}]
     proof ImpliedClause0: (Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]: MetaSized) = {built_in impl MetaSized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}
     const SIZE = SIZE<Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]>[{built_in impl Sized for Pair<&'a T, bool>[{built_in impl Sized for &'a T}, {built_in impl Sized for bool}]}]
     fn overridden<'_0_1> = impl_Tr_for_Pair_ref_bool::overridden<'a, '_0_1, T>[TraitClause0]

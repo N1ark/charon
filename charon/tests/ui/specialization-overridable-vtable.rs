@@ -1,4 +1,3 @@
-//@ known-failure
 //! A vtable for an impl that may be specialized once we know the generics.
 #![feature(min_specialization)]
 trait Tr {

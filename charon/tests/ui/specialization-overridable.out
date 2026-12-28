@@ -1,115 +1,1019 @@
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:30:5
-   |
-30 |     x.overridden()
-   |     ^^^^^^^^^^^^^^
+# Final LLBC before serialization:
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:30:5
-   |
-30 |     x.overridden()
-   |     ^^^^^^^^^^^^^^
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:49:5
-   |
-49 |     <T as Tr>::overridden
-   |     ^^^^^^^^^^^^^^^^^^^^^
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:49:5
-   |
-49 |     <T as Tr>::overridden
-   |     ^^^^^^^^^^^^^^^^^^^^^
+struct () {}
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:49:5
-   |
-49 |     <T as Tr>::overridden
-   |     ^^^^^^^^^^^^^^^^^^^^^
+// Full name: core::ops::drop::Drop
+#[lang_item(Drop)]
+pub trait Drop<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn drop<'_0_1, Outlives0: (Self: '_0_1)> = core::ops::drop::Drop::drop<'_0_1, Self>[Self]
+    vtable: core::ops::drop::Drop::{vtable}<'_>
+}
 
-error: `test_crate::{impl#4}::is_empty_` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:90:5
-   |
-90 |     x.is_empty_()
-   |     ^^^^^^^^^^^^^
+pub fn core::ops::drop::Drop::drop<'_0, Self>(_1: &'_0 mut Self)
+where
+    TraitClause0: (Self: Drop),
+    Outlives0: (Self: '_0),
+= <opaque>
 
-error: `test_crate::{impl#4}::is_empty_` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:90:5
-   |
-90 |     x.is_empty_()
-   |     ^^^^^^^^^^^^^
+// Full name: test_crate::Tr
+trait Tr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn overridden<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn final_<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn provided<'_0_1, Outlives0: (Self: '_0_1)> = test_crate::Tr::provided<'_0_1, Self>[Self]
+    vtable: test_crate::Tr::{vtable}<'_>
+}
 
-error: `test_crate::{impl#6}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-   --> tests/ui/specialization-overridable.rs:123:5
-    |
-123 |     <T as Chain<u32>>::chained(x)
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+fn test_crate::Tr::provided<'_0, Self>(self: &'_0 Self) -> u8
+where
+    TraitClause0: (Self: Tr),
+    Outlives0: (Self: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 Self; // arg #1
+    let mut _2: &'2 Self; // anonymous local
 
-error: `test_crate::{impl#6}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-   --> tests/ui/specialization-overridable.rs:123:5
-    |
-123 |     <T as Chain<u32>>::chained(x)
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*self) with_metadata(read self.metadata)
+    _0 = TraitClause0::overridden<'6>(move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
 
-error: `test_crate::{impl#6}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-   --> tests/ui/specialization-overridable.rs:123:5
-    |
-123 |     <T as Chain<u32>>::chained(x)
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+// Full name: test_crate::{impl Tr for T}::final_
+fn final_<'_0, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
 
-error: `test_crate::{impl#7}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-   --> tests/ui/specialization-overridable.rs:127:5
-    |
-127 |     Chain::<u32>::chained(x)
-    |     ^^^^^^^^^^^^^^^^^^^^^
+    storage_live(_0)
+    storage_live(_2)
+    // 1
+    _2 = &(*self)
+    _0 = {overridable impl_Tr_for_T<T>[TraitClause0]}::overridden<'6>(move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
 
-error: `test_crate::{impl#7}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-   --> tests/ui/specialization-overridable.rs:127:5
-    |
-127 |     Chain::<u32>::chained(x)
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+// Full name: test_crate::{impl Tr for T}::overridden
+fn impl_Tr_for_T::overridden<'_0, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
 
-error: `test_crate::{impl#7}::chained` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-   --> tests/ui/specialization-overridable.rs:127:5
-    |
-127 |     Chain::<u32>::chained(x)
-    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:19:9
-   |
-19 |         self.overridden()
-   |         ^^^^^^^^^^^^^^^^^
+// Full name: test_crate::{impl Tr for T}::provided
+fn impl_Tr_for_T::provided<'_0, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:19:9
-   |
-19 |         self.overridden()
-   |         ^^^^^^^^^^^^^^^^^
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*self)
+    _0 = impl_Tr_for_T::overridden<'6, T>[TraitClause0](move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:53:9
-   |
-53 |     (|| x.overridden())()
-   |         ^^^^^^^^^^^^^^
+// Full name: test_crate::{impl Tr for T}
+impl<T> "impl_Tr_for_T" Tr for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    fn overridden<'_0_1> = impl_Tr_for_T::overridden<'_0_1, T>[TraitClause0]
+    fn final_<'_0_1> = final_<'_0_1, T>[TraitClause0]
+    fn provided<'_0_1> = impl_Tr_for_T::provided<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:53:9
-   |
-53 |     (|| x.overridden())()
-   |         ^^^^^^^^^^^^^^
+// Full name: test_crate::{impl Tr for u8}::overridden
+fn impl_Tr_for_u8::overridden<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:60:9
-   |
-60 |         self.0.overridden();
-   |         ^^^^^^^^^^^^^^^^^^^
+    storage_live(_0)
+    _0 = const 1u8
+    storage_dead(self)
+    return
+}
 
-error: `test_crate::{impl#0}::overridden` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-overridable.rs:60:9
-   |
-60 |         self.0.overridden();
-   |         ^^^^^^^^^^^^^^^^^^^
+// Full name: test_crate::{impl Tr for u8}::provided
+fn impl_Tr_for_u8::provided<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
+    let mut _2: &'2 u8; // anonymous local
 
-ERROR Charon failed to translate this code (19 errors)
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*self)
+    _0 = impl_Tr_for_u8::overridden<'6>(move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for u8}
+impl "impl_Tr_for_u8" Tr for u8 {
+    specializes impl_Tr_for_T<u8>[{built_in impl Sized for u8}]
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    fn overridden<'_0_1> = impl_Tr_for_u8::overridden<'_0_1>
+    fn final_<'_0_1> = final_<'_0_1, u8>[{built_in impl Sized for u8}]
+    fn provided<'_0_1> = impl_Tr_for_u8::provided<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::method
+fn method<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {overridable impl_Tr_for_T<T>[TraitClause0]}::overridden<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::final_method
+fn final_method<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = final_<'6, T>[TraitClause0](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::provided_method
+fn provided_method<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = test_crate::Tr::provided<'6, T>[{overridable impl_Tr_for_T<T>[TraitClause0]}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+fn test_crate::bounded<'_0, U>(x: &'_0 U) -> u8
+where
+    TraitClause0: (U: Sized),
+    TraitClause1: (U: Tr),
+    Outlives0: (U: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 U; // arg #1
+    let mut _2: &'2 U; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = TraitClause1::overridden<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::trait_proof
+fn trait_proof<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = test_crate::bounded<'6, T>[TraitClause0, {overridable impl_Tr_for_T<T>[TraitClause0]}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::fn_pointer
+fn fn_pointer<T>() -> fn<'_0_1 where T: '_0_1>(&'_0_1 T) -> u8
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: fn<'_0_1 where T: '_0_1>(&'_0_1 T) -> u8; // return
+
+    storage_live(_0)
+    _0 = fn_def_to_fn_ptr(const {overridable impl_Tr_for_T<T>[TraitClause0]}::overridden<'3>)
+    return
+}
+
+// Full name: test_crate::closure::{closure}
+struct {closure}<'_0, '_1, T>
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_1),
+{
+    _0: &'_1 T,
+}
+
+// Full name: test_crate::closure::{impl Fn<()> for {closure}<'_0, '_1, T>[TraitClause0]}::call
+extern "rust-call" fn call<'_0, '_1, '_2, T>(_1: &'_2 {closure}<'_0, '_1, T>[TraitClause0], tupled_args: ()) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_1),
+    Outlives1: ('_0: '_2),
+    Outlives2: ('_1: '_2),
+    Outlives3: (T: '_2),
+{
+    let mut _0: u8; // return
+    let mut _1: &'3 {closure}<'_0, '_1, T>[TraitClause0]; // arg #1
+    let mut tupled_args: (); // arg #2
+    let mut _3: &'5 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*(*_1)._0)
+    _0 = {overridable impl_Tr_for_T<T>[TraitClause0]}::overridden<'10>(move _3)
+    ↳⚡ storage_dead(tupled_args)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::closure
+fn closure<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'7 {closure}<'8, '9, T>[TraitClause0]; // anonymous local
+    let _3: {closure}<'10, '11, T>[TraitClause0]; // anonymous local
+    let mut _4: &'12 T; // anonymous local
+    let mut _5: (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x)
+    _3 = {closure} { _0: move _4 }
+    _2 = &_3
+    storage_dead(_4)
+    storage_live(_5)
+    _5 = ()
+    _0 = call<'18, '19, '24, T>[TraitClause0](move _2, move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_2)
+    storage_dead(_3)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::WithDrop
+struct WithDrop<T>
+where
+    TraitClause0: (T: Sized),
+{
+    _0: T,
+}
+
+// Full name: test_crate::{impl Drop for WithDrop<T>[TraitClause0]}::drop
+pub fn impl_Drop_for_WithDrop::drop<'_0, T>(self: &'_0 mut WithDrop<T>[TraitClause0])
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let self: &'1 mut WithDrop<T>[TraitClause0]; // arg #1
+    let _2: u8; // anonymous local
+    let mut _3: &'3 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    // 1
+    _3 = &(*self)._0
+    _2 = {overridable impl_Tr_for_T<T>[TraitClause0]}::overridden<'7>(move _3)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    _0 = ()
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Drop for WithDrop<T>[TraitClause0]}
+impl<T> "impl_Drop_for_WithDrop" Drop for WithDrop<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (WithDrop<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for WithDrop<T>[TraitClause0]}
+    fn drop<'_0_1> = impl_Drop_for_WithDrop::drop<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::Sub
+trait Sub<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Tr)
+    vtable: test_crate::Sub::{vtable}<'_>
+}
+
+// Full name: test_crate::{impl Sub for T}
+impl<T> "impl_Sub_for_T" Sub for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    proof ImpliedClause1: (T: Tr) = {overridable impl_Tr_for_T<T>[TraitClause0]}
+    vtable: lazy
+}
+
+fn test_crate::supertrait::bounded<'_0, U>(x: &'_0 U) -> u8
+where
+    TraitClause0: (U: Sized),
+    TraitClause1: (U: Sub),
+    Outlives0: (U: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 U; // arg #1
+    let mut _2: &'2 U; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = TraitClause1::ImpliedClause1::overridden<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::supertrait
+fn supertrait<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = test_crate::supertrait::bounded<'6, T>[TraitClause0, impl_Sub_for_T<T>[TraitClause0]](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::Len
+trait Len<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn is_empty_<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Len::{vtable}<'_>
+}
+
+// Full name: test_crate::{impl Len for [T; N]}::is_empty_
+fn {impl Len for [T; N]}::is_empty_<'_0, T, const N : usize>(self: &'_0 [T; N]) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 [T; N]; // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Len for [T; N]}
+impl<T, const N : usize> Len for [T; N]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: ([T; N]: MetaSized) = {built_in impl MetaSized for [T; N]}
+    fn is_empty_<'_0_1> = {impl Len for [T; N]}::is_empty_<'_0_1, T, N>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Len for [T; 0usize]}::is_empty_
+fn {impl Len for [T; 0usize]}::is_empty_<'_0, T>(self: &'_0 [T; 0usize]) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 [T; 0usize]; // arg #1
+
+    storage_live(_0)
+    _0 = const 1u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Len for [T; 0usize]}
+impl<T> Len for [T; 0usize]
+where
+    TraitClause0: (T: Sized),
+{
+    specializes {impl Len for [T; N]}<T, 0usize>[TraitClause0]
+    proof ImpliedClause0: ([T; 0usize]: MetaSized) = {built_in impl MetaSized for [T; 0usize]}
+    fn is_empty_<'_0_1> = {impl Len for [T; 0usize]}::is_empty_<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::const_generic
+fn const_generic<'_0, const N : usize>(x: &'_0 [u8; N]) -> u8
+{
+    let mut _0: u8; // return
+    let x: &'1 [u8; N]; // arg #1
+    let mut _2: &'2 [u8; N]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {overridable {impl Len for [T; N]}<u8, N>[{built_in impl Sized for u8}]}::is_empty_<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::Pair
+struct Pair<X, Y>
+where
+    TraitClause0: (X: Sized),
+    TraitClause1: (Y: Sized),
+{
+    _0: X,
+    _1: Y,
+}
+
+// Full name: test_crate::Chain
+trait Chain<Self, A>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (A: Sized)
+    fn chained<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn inherited<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Chain::{vtable}<'_, A>[Self::ImpliedClause1]
+}
+
+// Full name: test_crate::{impl Chain<A> for T}::inherited
+fn impl_Chain_for_T::inherited<'_0, A, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Chain<A> for T}::chained
+fn impl_Chain_for_T::chained<'_0, A, T>(self: &'_0 T) -> u8
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Chain<A> for T}
+impl<A, T> "impl_Chain_for_T" Chain<A> for T
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause1::ImpliedClause0
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    fn chained<'_0_1> = impl_Chain_for_T::chained<'_0_1, A, T>[TraitClause0, TraitClause1]
+    fn inherited<'_0_1> = impl_Chain_for_T::inherited<'_0_1, A, T>[TraitClause0, TraitClause1]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Chain<u32> for Pair<X, Y>[TraitClause0, TraitClause1]}::inherited
+fn impl_Chain_u32_for_Pair::inherited<'_0, X, Y>(self: &'_0 Pair<X, Y>[TraitClause0, TraitClause1]) -> u8
+where
+    TraitClause0: (X: Sized),
+    TraitClause1: (Y: Sized),
+    Outlives0: (X: '_0),
+    Outlives1: (Y: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 Pair<X, Y>[TraitClause0, TraitClause1]; // arg #1
+
+    storage_live(_0)
+    _0 = const 1u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::chain
+fn chain<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'2 T; // arg #1
+    let mut _2: &'3 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {overridable impl_Chain_for_T<u32, T>[{built_in impl Sized for u32}, TraitClause0]}::chained<'7>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::{impl Chain<u32> for Pair<X, Y>[TraitClause0, TraitClause1]}::chained
+fn impl_Chain_u32_for_Pair::chained<'_0, X, Y>(self: &'_0 Pair<X, Y>[TraitClause0, TraitClause1]) -> u8
+where
+    TraitClause0: (X: Sized),
+    TraitClause1: (Y: Sized),
+    Outlives0: (X: '_0),
+    Outlives1: (Y: '_0),
+{
+    let mut _0: u8; // return
+    let self: &'1 Pair<X, Y>[TraitClause0, TraitClause1]; // arg #1
+    let mut _2: &'3 X; // anonymous local
+    let _3: &'4 X; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*self)._0
+    _2 = &(*_3)
+    _0 = chain<'8, X>[TraitClause0](move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_3)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Chain<u32> for Pair<X, Y>[TraitClause0, TraitClause1]}
+impl<X, Y> "impl_Chain_u32_for_Pair" Chain<u32> for Pair<X, Y>[TraitClause0, TraitClause1]
+where
+    TraitClause0: (X: Sized),
+    TraitClause1: (Y: Sized),
+{
+    specializes impl_Chain_for_T<u32, Pair<X, Y>[TraitClause0, TraitClause1]>[{built_in impl Sized for u32}, {built_in impl Sized for Pair<X, Y>[TraitClause0, TraitClause1]}]
+    proof ImpliedClause0: (Pair<X, Y>[TraitClause0, TraitClause1]: MetaSized) = {built_in impl MetaSized for Pair<X, Y>[TraitClause0, TraitClause1]}
+    proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
+    fn chained<'_0_1> = impl_Chain_u32_for_Pair::chained<'_0_1, X, Y>[TraitClause0, TraitClause1]
+    fn inherited<'_0_1> = impl_Chain_u32_for_Pair::inherited<'_0_1, X, Y>[TraitClause0, TraitClause1]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Chain<u32> for Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]}::chained
+fn impl_Chain_u32_for_Pair_ref::chained<'a, '_1, Y>(self: &'_1 Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]) -> u8
+where
+    TraitClause0: (Y: Sized),
+    Outlives0: ('a: '_1),
+    Outlives1: (Y: '_1),
+{
+    let mut _0: u8; // return
+    let self: &'10 Pair<&'11 u8, Y>[{built_in impl Sized for &'11 u8}, TraitClause0]; // arg #1
+
+    storage_live(_0)
+    _0 = const 2u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Chain<u32> for Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]}
+impl<'a, Y> "impl_Chain_u32_for_Pair_ref" Chain<u32> for Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]
+where
+    TraitClause0: (Y: Sized),
+{
+    specializes impl_Chain_u32_for_Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]
+    proof ImpliedClause0: (Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]: MetaSized) = {built_in impl MetaSized for Pair<&'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]}
+    proof ImpliedClause1: (u32: Sized) = {built_in impl Sized for u32}
+    fn chained<'_0_1> = impl_Chain_u32_for_Pair_ref::chained<'a, '_0_1, Y>[TraitClause0]
+    fn inherited<'_0_1> = impl_Chain_u32_for_Pair::inherited<'_0_1, &'a u8, Y>[{built_in impl Sized for &'a u8}, TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::chain_pair
+fn chain_pair<'_0, X>(x: &'_0 Pair<X, bool>[TraitClause0, {built_in impl Sized for bool}]) -> u8
+where
+    TraitClause0: (X: Sized),
+    Outlives0: (X: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'2 Pair<X, bool>[TraitClause0, {built_in impl Sized for bool}]; // arg #1
+    let mut _2: &'3 Pair<X, bool>[TraitClause0, {built_in impl Sized for bool}]; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {overridable impl_Chain_u32_for_Pair<X, bool>[TraitClause0, {built_in impl Sized for bool}]}::chained<'7>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::known_types
+fn known_types()
+{
+    let mut _0: (); // return
+    let _1: u8; // anonymous local
+    let mut _2: &'17 bool; // anonymous local
+    let _3: u8; // anonymous local
+    let mut _4: &'19 u8; // anonymous local
+    let _5: u8; // anonymous local
+    let mut _6: &'21 Pair<u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _7: &'22 Pair<u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _8: u8; // anonymous local
+    let mut _9: &'32 Pair<&'33 u8, bool>[{built_in impl Sized for &'33 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _10: &'37 Pair<&'38 u8, bool>[{built_in impl Sized for &'38 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _11: u8; // anonymous local
+    let mut _12: &'47 Pair<&'48 u8, bool>[{built_in impl Sized for &'48 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let _13: &'52 Pair<&'53 u8, bool>[{built_in impl Sized for &'53 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _14: &'62 Pair<&'63 u8, bool>[{built_in impl Sized for &'63 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _15: &'67 Pair<&'68 u8, bool>[{built_in impl Sized for &'68 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _16: &'72 Pair<u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _17: &'73 u8; // anonymous local
+    let mut _18: &'74 bool; // anonymous local
+    let mut _19: &'75 bool; // anonymous local
+    let mut _20: &'80 u8; // anonymous local
+    let mut _21: &'85 Pair<u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _22: &'90 Pair<&'91 u8, bool>[{built_in impl Sized for &'91 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _23: &'111 Pair<&'112 u8, bool>[{built_in impl Sized for &'112 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _24: &'141 bool; // anonymous local
+    let mut _25: bool; // anonymous local
+    let mut _26: &'142 u8; // anonymous local
+    let mut _27: u8; // anonymous local
+    let mut _28: &'143 Pair<u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _29: Pair<u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _30: &'144 Pair<&'145 u8, bool>[{built_in impl Sized for &'145 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _31: Pair<&'149 u8, bool>[{built_in impl Sized for &'149 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _32: &'153 u8; // anonymous local
+    let mut _33: u8; // anonymous local
+    let mut _34: &'158 Pair<&'159 u8, bool>[{built_in impl Sized for &'159 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _35: Pair<&'163 u8, bool>[{built_in impl Sized for &'163 u8}, {built_in impl Sized for bool}]; // anonymous local
+    let mut _36: &'167 u8; // anonymous local
+    let mut _37: u8; // anonymous local
+
+    storage_live(_19)
+    storage_live(_24)
+    storage_live(_25)
+    _25 = const true
+    _24 = &_25
+    _19 = move _24
+    storage_live(_0)
+    storage_live(_14)
+    storage_live(_15)
+    storage_live(_16)
+    storage_live(_17)
+    storage_live(_18)
+    storage_live(_1)
+    storage_live(_2)
+    _18 = move _19
+    _2 = &(*_18)
+    _1 = impl_Tr_for_T::overridden<'79, bool>[{built_in impl Sized for bool}](move _2)
+    ↳⚡ storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        storage_dead(_37)
+        storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_31)
+        storage_dead(_30)
+        storage_dead(_29)
+        storage_dead(_28)
+        storage_dead(_27)
+        storage_dead(_26)
+        storage_dead(_25)
+        storage_dead(_24)
+        storage_dead(_23)
+        storage_dead(_22)
+        storage_dead(_21)
+        storage_dead(_20)
+        storage_dead(_19)
+        unwind_continue
+    storage_live(_20)
+    storage_live(_26)
+    storage_live(_27)
+    _27 = const 3u8
+    _26 = &_27
+    _20 = move _26
+    storage_dead(_2)
+    storage_dead(_1)
+    storage_live(_3)
+    storage_live(_4)
+    _17 = move _20
+    _4 = &(*_17)
+    _3 = impl_Tr_for_u8::overridden<'84>(move _4)
+    ↳⚡ storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        storage_dead(_37)
+        storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_31)
+        storage_dead(_30)
+        storage_dead(_29)
+        storage_dead(_28)
+        storage_dead(_27)
+        storage_dead(_26)
+        storage_dead(_25)
+        storage_dead(_24)
+        storage_dead(_23)
+        storage_dead(_22)
+        storage_dead(_21)
+        storage_dead(_20)
+        storage_dead(_19)
+        unwind_continue
+    storage_live(_21)
+    storage_live(_28)
+    storage_live(_29)
+    _29 = Pair { _0: const 3u8, _1: const true }
+    _28 = &_29
+    _21 = move _28
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_live(_5)
+    storage_live(_6)
+    storage_live(_7)
+    _16 = move _21
+    _7 = &(*_16)
+    _6 = &(*_7)
+    _5 = impl_Chain_u32_for_Pair::chained<'89, u8, bool>[{built_in impl Sized for u8}, {built_in impl Sized for bool}](move _6)
+    ↳⚡ storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        storage_dead(_37)
+        storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_31)
+        storage_dead(_30)
+        storage_dead(_29)
+        storage_dead(_28)
+        storage_dead(_27)
+        storage_dead(_26)
+        storage_dead(_25)
+        storage_dead(_24)
+        storage_dead(_23)
+        storage_dead(_22)
+        storage_dead(_21)
+        storage_dead(_20)
+        storage_dead(_19)
+        unwind_continue
+    storage_live(_22)
+    storage_live(_30)
+    storage_live(_31)
+    storage_live(_32)
+    storage_live(_33)
+    _33 = const 3u8
+    _32 = &_33
+    _31 = Pair { _0: move _32, _1: const true }
+    _30 = &_31
+    _22 = move _30
+    storage_dead(_6)
+    storage_dead(_7)
+    storage_dead(_5)
+    storage_live(_8)
+    storage_live(_9)
+    storage_live(_10)
+    _15 = move _22
+    _10 = &(*_15)
+    _9 = &(*_10)
+    _8 = impl_Chain_u32_for_Pair_ref::chained<'3, '110, bool>[{built_in impl Sized for bool}](move _9)
+    ↳⚡ storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        storage_dead(_37)
+        storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_31)
+        storage_dead(_30)
+        storage_dead(_29)
+        storage_dead(_28)
+        storage_dead(_27)
+        storage_dead(_26)
+        storage_dead(_25)
+        storage_dead(_24)
+        storage_dead(_23)
+        storage_dead(_22)
+        storage_dead(_21)
+        storage_dead(_20)
+        storage_dead(_19)
+        unwind_continue
+    storage_live(_23)
+    storage_live(_34)
+    storage_live(_35)
+    storage_live(_36)
+    storage_live(_37)
+    _37 = const 3u8
+    _36 = &_37
+    _35 = Pair { _0: move _36, _1: const true }
+    _34 = &_35
+    _23 = move _34
+    storage_dead(_9)
+    storage_dead(_10)
+    storage_dead(_8)
+    storage_live(_11)
+    storage_live(_12)
+    storage_live(_13)
+    _14 = move _23
+    _13 = &(*_14)
+    _12 = &(*_13)
+    _11 = impl_Chain_u32_for_Pair::inherited<'140, &'11 u8, bool>[{built_in impl Sized for &'11 u8}, {built_in impl Sized for bool}](move _12)
+    ↳⚡ storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        storage_dead(_37)
+        storage_dead(_36)
+        storage_dead(_35)
+        storage_dead(_34)
+        storage_dead(_33)
+        storage_dead(_32)
+        storage_dead(_31)
+        storage_dead(_30)
+        storage_dead(_29)
+        storage_dead(_28)
+        storage_dead(_27)
+        storage_dead(_26)
+        storage_dead(_25)
+        storage_dead(_24)
+        storage_dead(_23)
+        storage_dead(_22)
+        storage_dead(_21)
+        storage_dead(_20)
+        storage_dead(_19)
+        unwind_continue
+    storage_dead(_12)
+    storage_dead(_13)
+    storage_dead(_11)
+    _0 = ()
+    storage_dead(_18)
+    storage_dead(_17)
+    storage_dead(_16)
+    storage_dead(_15)
+    storage_dead(_14)
+    storage_dead(_37)
+    storage_dead(_36)
+    storage_dead(_35)
+    storage_dead(_34)
+    storage_dead(_33)
+    storage_dead(_32)
+    storage_dead(_31)
+    storage_dead(_30)
+    storage_dead(_29)
+    storage_dead(_28)
+    storage_dead(_27)
+    storage_dead(_26)
+    storage_dead(_25)
+    storage_dead(_24)
+    storage_dead(_23)
+    storage_dead(_22)
+    storage_dead(_21)
+    storage_dead(_20)
+    storage_dead(_19)
+    return
+}
+
+
+

@@ -130,7 +130,6 @@ impl ItemId for DefId {
         trait_impl: &Self,
         impl_generics: GenericArgs<'tcx>,
     ) -> Option<(Self, GenericArgs<'tcx>, bool)> {
-        use rustc_infer::infer::TyCtxtInferExt;
         use rustc_middle::traits::specialization_graph::{self, Node};
         let trait_id = tcx.impl_trait_ref(*trait_impl).skip_binder().def_id;
 
@@ -142,38 +141,51 @@ impl ItemId for DefId {
             return None;
         };
 
-        let impl_generics = if defining_impl == *trait_impl {
-            // the item is defined in this impl, so the generics are correct
-            impl_generics
-        } else {
-            // we need to unify the ancestor impl's trait ref with the specialised one
-            let (infcx, param_env) = tcx.infer_ctxt().build_with_typing_env(typing_env);
-            let generics = rustc_trait_selection::traits::translate_args(
-                &infcx,
-                param_env,
-                *trait_impl,
-                impl_generics,
-                leaf_def.defining_node,
-            );
-            // ...however the generics' regions may still contain inference variables,
-            // so we have to erase them here.
-            use rustc_type_ir::InferCtxtLike;
-            ty::fold_regions(*tcx, generics, |r, _| {
-                let ty::ReVar(vid) = r.kind() else { return r };
-                let r = infcx.shallow_resolve_region_var(vid);
-                if r.is_var() {
-                    tcx.lifetimes.re_erased
-                } else {
-                    r
-                }
-            })
-        };
+        // The item may be inherited from an impl that this one specializes, which can have different
+        // generics.
+        let impl_generics =
+            translate_args_to_ancestor(*tcx, typing_env, *trait_impl, impl_generics, defining_impl);
         Some((leaf_def.item.def_id, impl_generics, leaf_def.is_final()))
     }
 
     fn has_default_value<'tcx>(&self, tcx: &Self::State<'tcx>) -> bool {
         tcx.def_kind(*self).is_assoc() && tcx.associated_item(*self).defaultness(*tcx).has_value()
     }
+}
+
+/// Given an instantiation of an impl, compute the corresponding instantiation of `ancestor`, which
+/// must be the impl itself or one that it specializes.
+pub fn translate_args_to_ancestor<'tcx>(
+    tcx: ty::TyCtxt<'tcx>,
+    typing_env: ty::TypingEnv<'tcx>,
+    impl_id: DefId,
+    impl_args: GenericArgs<'tcx>,
+    ancestor: DefId,
+) -> GenericArgs<'tcx> {
+    use rustc_infer::infer::TyCtxtInferExt;
+    use rustc_middle::traits::specialization_graph::Node;
+    use rustc_type_ir::InferCtxtLike;
+    if ancestor == impl_id {
+        return impl_args;
+    }
+    let (infcx, param_env) = tcx.infer_ctxt().build_with_typing_env(typing_env);
+    let args = rustc_trait_selection::traits::translate_args(
+        &infcx,
+        param_env,
+        impl_id,
+        impl_args,
+        Node::Impl(ancestor),
+    );
+    // The regions may still contain inference variables, so we have to erase them here.
+    ty::fold_regions(tcx, args, |r, _| {
+        let ty::ReVar(vid) = r.kind() else { return r };
+        let r = infcx.shallow_resolve_region_var(vid);
+        if r.is_var() {
+            tcx.lifetimes.re_erased
+        } else {
+            r
+        }
+    })
 }
 
 /// Reference to an item, with generics as well as trait proofs for the required predicates.
@@ -199,9 +211,6 @@ pub struct ItemRefContents<'tcx, Id: ItemId = DefId> {
     pub needs_explicit_self_clause: bool,
     /// Whether this contains any reference to a type/const parameter.
     pub mentions_non_lt_param: bool,
-    /// Whether we resolved this to an impl item that a more specialized impl may override for
-    /// some instantiations of the generics. In that case this reference may be wrong.
-    pub may_be_further_specialized: bool,
 }
 
 impl<'tcx, Id: ItemId> ItemRefContents<'tcx, Id> {
@@ -292,26 +301,29 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
 
         // If the reference is a known trait impl and the impl implements the target item, we can
         // point directly to the implemented item.
-        let mut may_be_further_specialized = false;
         if assoc_item_resolution == AssocItemResolution::ImplItem
             && let Some((tinfo, _)) = &trait_info
-            && let TraitProofKind::Concrete(impl_item_ref) = &tinfo.kind
+            && let TraitProofKind::Concrete(impl_item_ref)
+            | TraitProofKind::Overridable(impl_item_ref) = &tinfo.kind
         {
-            // If the item is implemented, point to it; otherwise the item has a default and we're
-            // already pointing to it.
-            if let Some((implemented_item, impl_generics, is_final)) = def_id.find_in_impl(
+            let is_overridable = matches!(tinfo.kind, TraitProofKind::Overridable(_));
+            match def_id.find_in_impl(
                 state,
                 typing_env,
                 &impl_item_ref.def_id,
                 impl_item_ref.generics(),
             ) {
-                def_id = implemented_item;
-                generics = generics.rebase_onto(tcx, tinfo.pred.def_id(), impl_generics);
-                // Same criterion as rustc's `resolve_associated_item`.
-                may_be_further_specialized =
-                    !is_final && tinfo.pred.skip_binder().still_further_specializable();
+                // We don't know which impl this item will come from, so we keep pointing to the
+                // trait item.
+                Some((_, _, is_final)) if is_overridable && !is_final => {}
+                Some((implemented_item, impl_generics, _)) => {
+                    def_id = implemented_item;
+                    generics = generics.rebase_onto(tcx, tinfo.pred.def_id(), impl_generics);
+                    trait_info = None;
+                }
+                // The item has a default and we're already pointing to it.
+                None => trait_info = None,
             }
-            trait_info = None;
         }
         // Built-in impls never override default implementations.
         if assoc_item_resolution == AssocItemResolution::ImplItem
@@ -331,7 +343,6 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             in_trait: trait_info,
             needs_explicit_self_clause,
             mentions_non_lt_param: generics.has_non_region_param(),
-            may_be_further_specialized,
         };
         content.intern()
     }
@@ -347,7 +358,6 @@ impl<'tcx, Id: ItemId> ItemRef<'tcx, Id> {
             in_trait: Default::default(),
             needs_explicit_self_clause: false,
             mentions_non_lt_param: false,
-            may_be_further_specialized: false,
         };
         content.intern()
     }

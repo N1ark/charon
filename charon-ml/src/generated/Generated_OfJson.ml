@@ -1554,6 +1554,9 @@ and trait_ref_kind_of_json (ctx : of_json_ctx) (js : json) :
     | `Assoc [ ("TraitImpl", _0) ] ->
         let* _0 = trait_impl_ref_of_json ctx _0 in
         Ok (TraitImpl _0)
+    | `Assoc [ ("OverridableImpl", _0) ] ->
+        let* _0 = trait_impl_ref_of_json ctx _0 in
+        Ok (OverridableImpl _0)
     | `Assoc [ ("Clause", `List [ _0; _1 ]) ] ->
         let* _0 = de_bruijn_var_of_json trait_clause_id_of_json ctx _0 in
         let* _1 = region_args_of_json ctx _1 in
@@ -4274,6 +4277,7 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
           ("is_negative", is_negative);
           ("is_unsafe", is_unsafe);
           ("generics", generics);
+          ("specializes", specializes);
           ("implied_trait_refs", implied_trait_refs);
           ("consts", consts);
           ("types", types);
@@ -4287,6 +4291,9 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
         let* is_negative = bool_of_json ctx is_negative in
         let* is_unsafe = bool_of_json ctx is_unsafe in
         let* generics = generic_params_of_json ctx generics in
+        let* specializes =
+          option_of_json trait_impl_ref_of_json ctx specializes
+        in
         let* implied_trait_refs =
           list_of_json poly_trait_ref_of_json ctx implied_trait_refs
         in
@@ -4323,6 +4330,7 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
              is_negative;
              is_unsafe;
              generics;
+             specializes;
              implied_trait_refs;
              consts;
              types;
