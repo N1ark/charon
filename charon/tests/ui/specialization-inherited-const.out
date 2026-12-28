@@ -1,0 +1,19 @@
+error: Type error after translation:
+       Mismatched regions:
+       target: SIZE
+       expected: []
+            got: ['a]
+       Visitor stack:
+         charon_lib::ast::items::item_ids::GlobalDeclRef
+         charon_lib::ids::index_map::IndexMap<charon_lib::ast::items::trait_decl::AssocConstId, charon_lib::ast::items::item_ids::GlobalDeclRef>
+         charon_lib::ast::items::trait_impl::TraitImpl
+       Binding stack (depth 1):
+         0: <'a, T, TraitClause0: (missing(@TypeBound(1, 0)): @TraitDecl0)>
+  --> tests/ui/specialization-inherited-const.rs:14:1
+   |
+14 | / impl<'a, T> Tr for Pair<&'a T, bool> {
+15 | |     fn overridden(&self) {}
+16 | | }
+   | |_^
+
+ERROR Charon failed to translate this code (1 errors)
