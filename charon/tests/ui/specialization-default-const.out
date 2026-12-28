@@ -58,7 +58,7 @@ where
     TraitClause0: (U: Sized),
 {
     proof ImpliedClause0: (*const U: MetaSized) = {built_in impl MetaSized for *const U}
-    const C = C<U>[TraitClause0]
+    const C = C<*const U>[{built_in impl Sized for *const U}]
     non-dyn-compatible
 }
 

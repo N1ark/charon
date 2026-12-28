@@ -1331,10 +1331,12 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                     if item_meta.opacity.is_transparent() && impl_item.value.is_some() {
                         self.record_containment(ItemId::TraitImpl(def_id), ItemId::Global(id));
                     }
-                    // The parameters of the constant are the same as those of the item that
-                    // declares them.
                     let generics = match &impl_item.value {
-                        Some(_) => self.the_only_binder().params.identity_args(),
+                        // These are the parameters of this impl, unless the constant is inherited
+                        // from a less specialized impl.
+                        Some(value) => {
+                            self.translate_generic_args(item_span, &value.skip_binder.item)?
+                        }
                         None => {
                             let mut generics = implemented_trait.generics.as_ref().clone();
                             // For default consts, we add an extra `Self` predicate.
