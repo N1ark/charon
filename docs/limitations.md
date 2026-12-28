@@ -33,3 +33,11 @@ Tracked here: https://github.com/AeneasVerif/charon/issues/142
   lints. We do keep good spans for error reporting however.
 - It's not possible to do trait solving on the output of Charon. Charon simply does not have all the
   type system logic needed to do that, nor would I want to try and reimplement that.
+- In generic code we don't always know which impl gets used: with `T: Tr` proven by `impl<T> Tr for
+  T`, a more specialized impl may apply to the actual `T`, or `T` may be `dyn Tr` which has an impl
+  of its own. Such proofs are marked as `OverridableImpl`, and we translate the impls that specialize
+  the one we found. Which of them to use depends on the where clauses that hold for the actual `T`,
+  which would require trait solving. If you need to choose nonetheless, use `--start-from` to
+  translate the impls of the traits that these where clauses mention, e.g. `--start-from crate
+  --start-from '{impl core::marker::Copy for _}'`, and beware that `--hide-marker-traits` can hide
+  such where clauses.
