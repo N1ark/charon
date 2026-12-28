@@ -9,6 +9,15 @@ Charon uses `rustc` internal APIs, so we pin an exact nightly version against wh
 
 Updating the toolchain typically requires a series of small edits to adapt to changes happening in the compiler; it rarely requires significant rework. The best way to go about it is to figure out which `rust-lang/rust` commits correspond to the before/after nightlies (you can use `make toolchain-commit` before and after to get it), and grep through the diff to see if e.g. an API we're using got renamed. For more complex changes it's also useful to identify the PR that made the change, in order to understand how to best adapt to it.
 
+Before running the tests for the first time on the new toolchain, build its Miri sysroots, one target at a time. Charon runs `cargo miri setup` whenever the sysroot for a toolchain and target isn't in its cache, and nothing prevents concurrent runs from each building their own: running the tests with an empty cache starts dozens of simultaneous builds of the standard library. From the `charon` directory, once it compiles:
+
+```sh
+toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain)
+for target in $(rustup target list --installed); do
+    MIRI_SYSROOT=~/.cache/charon/miri-sysroot/$toolchain cargo miri setup --target=$target
+done
+```
+
 Once you've got everything to compile, inspect the diff to the test outputs. There will typically be many small changes to the outputted MIR; we must look out for changes we don't want, for example because one of our reconstruction passes no longer catches the right pattern, or something else changed in rustc internals that we hadn't accounted for.
 
 When you're done, please list out the nontrivial changes you had to make, along with the Rust PR(s) that caused it, so we can have a second look.
