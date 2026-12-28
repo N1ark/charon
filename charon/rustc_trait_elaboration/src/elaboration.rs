@@ -524,12 +524,10 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                     generics,
                     AssocItemResolution::ImplItem,
                 );
-                let has_default_items = tcx
-                    .associated_items(impl_def_id)
-                    .in_definition_order()
-                    .any(|item| item.defaultness(tcx).is_default());
                 // Same criterion as rustc's `resolve_associated_item`.
-                if has_default_items && erased_tref.skip_binder().still_further_specializable() {
+                if impl_has_default_items(tcx, impl_def_id)
+                    && erased_tref.skip_binder().still_further_specializable()
+                {
                     TraitProofKind::Specializable(impl_ref)
                 } else {
                     TraitProofKind::Concrete(impl_ref)

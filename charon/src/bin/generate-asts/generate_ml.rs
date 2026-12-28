@@ -335,6 +335,7 @@ pub(crate) fn generate(
                     extra_types: &[],
                 })), &[
                     "TraitImpl",
+                    "TraitImplSpecialization",
                     "GExprBody",
                 ]),
             ]),

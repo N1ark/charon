@@ -4105,6 +4105,7 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
           ("types", types);
           ("methods", methods);
           ("vtable", vtable);
+          ("specializations", specializations);
         ] ->
         let* def_id = trait_impl_id_of_json ctx def_id in
         let* item_meta = item_meta_of_json ctx item_meta in
@@ -4140,6 +4141,11 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
             ctx methods
         in
         let* vtable = v_table_decl_of_json ctx vtable in
+        let* specializations =
+          list_of_json
+            (binder_of_json trait_impl_specialization_of_json)
+            ctx specializations
+        in
         Ok
           ({
              def_id;
@@ -4154,6 +4160,7 @@ and trait_impl_of_json (ctx : of_json_ctx) (js : json) :
              types;
              methods;
              vtable;
+             specializations;
            }
             : trait_impl)
     | _ -> Error "")
@@ -4172,6 +4179,17 @@ and trait_impl_source_of_json (ctx : of_json_ctx) (js : json) :
     | `String "Normal" -> Ok NormalTraitImpl
     | `String "TraitAlias" -> Ok TraitAliasTraitImpl
     | `String "Builtin" -> Ok BuiltinTraitImpl
+    | _ -> Error "")
+
+and trait_impl_specialization_of_json (ctx : of_json_ctx) (js : json) :
+    (trait_impl_specialization, string) result =
+  combine_error_msgs js __FUNCTION__
+    (match js with
+    | `Assoc
+        [ ("base_impl", base_impl); ("specialized_impl", specialized_impl) ] ->
+        let* base_impl = trait_impl_ref_of_json ctx base_impl in
+        let* specialized_impl = trait_impl_ref_of_json ctx specialized_impl in
+        Ok ({ base_impl; specialized_impl } : trait_impl_specialization)
     | _ -> Error "")
 
 and trait_item_name_of_json (ctx : of_json_ctx) (js : json) :

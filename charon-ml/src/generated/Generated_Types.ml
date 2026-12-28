@@ -812,10 +812,10 @@ and trait_ref_kind =
           impl that specializes this one.
 
           Substituting concrete types does not turn this into a
-          [[TraitRefKind::TraitImpl]]: that requires trait solving, and the
-          impls that specialize this one are only translated if something else
-          refers to them. Use [--monomorphize] to know exactly which impl is
-          used. *)
+          [[TraitRefKind::TraitImpl]], because choosing the right impl may
+          require trait solving. See [[TraitImpl::specializations]] for how to
+          do that, or use [--monomorphize] to know exactly which impl is used.
+      *)
   | Clause of trait_clause_id de_bruijn_var * region_args
       (** One of the local clauses, instantiated with the given region
           arguments.

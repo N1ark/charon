@@ -2166,6 +2166,14 @@ let pp_trait_impl (env : fmt_env) (indent : string) (indent_incr : string)
          in
          Format.fprintf fmt "%sfn %s%s = %a\n" indent1 name params
            (pp_fun_decl_ref env) f.binder_value);
+  List.iter
+    (fun (s : trait_impl_specialization binder) ->
+      let env = fmt_env_push_generics_and_preds env s.binder_params in
+      let params = generic_params_to_string_single_line env s.binder_params in
+      Format.fprintf fmt "%sspecialized_by%s: %a => %a\n" indent1 params
+        (pp_trait_impl_ref env) s.binder_value.base_impl (pp_trait_impl_ref env)
+        s.binder_value.specialized_impl)
+    def.specializations;
   (match def.vtable with
   | VTableInstance vtb_ref ->
       Format.fprintf fmt "%svtable: %a\n" indent1 (pp_global_decl_ref env)

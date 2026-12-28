@@ -40,6 +40,45 @@ pub struct TraitImpl {
     pub methods: IndexMap<TraitMethodId, Binder<FunDeclRef>>,
     /// The virtual table instance for this trait implementation.
     pub vtable: VTableDecl,
+    /// The impls that directly specialize this one. This is only filled if this impl has `default`
+    /// items, as otherwise it makes no difference which impl is used.
+    ///
+    /// Each binder binds the generics of the more specialized impl. For example:
+    /// ```text
+    /// impl<I: Iterator> Foo for I {
+    ///   default fn f() {}
+    ///   // `specializations` contains:
+    ///   //   <J, TraitClause0: (J: Iterator), TraitClause1: (J: Bar)>:
+    ///   //     impl_Foo_for_I<J>[TraitClause0] => impl_Foo_for_J<J>[TraitClause0, TraitClause1]
+    /// }
+    /// impl<J: Iterator + Bar> Foo for J {
+    ///   fn f() {}
+    /// }
+    /// ```
+    ///
+    /// This is how to find out which impl a [`TraitRefKind::Specializable`] uses. Given
+    /// `Specializable(impl_Foo_for_I<T>)`, look for values of the bound variables such that
+    /// `base_impl` has the same types and const generics as `impl_Foo_for_I<T>`, and the bound
+    /// clauses are satisfied. If there are any, continue with the resulting `specialized_impl`,
+    /// which may itself be specialized; otherwise `impl_Foo_for_I<T>` is the right impl. At most
+    /// one entry can match.
+    ///
+    /// Lifetimes and trait proofs must be ignored when comparing generics: specialization doesn't
+    /// depend on lifetimes, and a predicate can have several equivalent proofs.
+    ///
+    /// We don't translate impls just because they could satisfy one of the bound clauses, so not
+    /// finding a proof of a clause in the crate doesn't mean that it doesn't hold.
+    pub specializations: Vec<Binder<TraitImplSpecialization>>,
+}
+
+/// See [`TraitImpl::specializations`].
+#[derive(Debug, Clone)]
+#[derive(SerializeState, DeserializeState, Drive, DriveMut, DriveTwo)]
+pub struct TraitImplSpecialization {
+    /// The less specialized impl, with generics that make it apply to the same types as
+    /// `specialized_impl`.
+    pub base_impl: TraitImplRef,
+    pub specialized_impl: TraitImplRef,
 }
 
 /// The value of a trait associated type.

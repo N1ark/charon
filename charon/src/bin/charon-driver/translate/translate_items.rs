@@ -1205,6 +1205,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 types: Default::default(),
                 methods: Default::default(),
                 vtable: VTableDecl::Unknown(msg),
+                specializations: Default::default(),
             });
         }
 
@@ -1276,8 +1277,29 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
                 types,
                 methods,
                 vtable,
+                specializations: Default::default(),
             });
         }
+
+        let specializations = timpl
+            .specializing_impls(self.frontend_state())
+            .iter()
+            .map(|impl_id| {
+                let impl_def = self.poly_frontend_def(impl_id)?;
+                let kind = BinderKind::TraitImplBlock;
+                self.translate_binder_for_def(span, kind, &impl_def, |ctx| {
+                    let base_impl = impl_def
+                        .kind()
+                        .as_trait_impl()
+                        .unwrap()
+                        .ancestor_ref(ctx.frontend_state(), def.def_id());
+                    Ok(TraitImplSpecialization {
+                        base_impl: ctx.translate_trait_impl_ref(span, &base_impl)?,
+                        specialized_impl: ctx.translate_trait_impl_ref(span, impl_def.this())?,
+                    })
+                })
+            })
+            .try_collect()?;
 
         for impl_item in timpl.items(self.frontend_state()) {
             let item_def_id = impl_item.def_id().unwrap_or(impl_item.decl_def_id());
@@ -1417,6 +1439,7 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
             types,
             methods,
             vtable,
+            specializations,
         })
     }
 }

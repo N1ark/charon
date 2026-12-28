@@ -2523,6 +2523,12 @@ impl Pretty for TraitImpl {
                         bound_fn.pretty_with(c, out, |c, out, fn_ref| pretty! { " = ", fn_ref }),
                     },
                 },
+                for specialization in &self.specializations {
+                    nl, "specialized_by",
+                    specialization.pretty_with(c, out, |c, out, x| {
+                        pretty! { ": ", x.base_impl, " => ", x.specialized_impl }
+                    }),
+                },
                 match &self.vtable {
                     VTableDecl::VTable(vtb_ref) => pretty! { nl, "vtable: ", vtb_ref },
                     VTableDecl::Lazy => pretty! { nl, "vtable: lazy" },

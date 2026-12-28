@@ -60,6 +60,7 @@ where
 {
     proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
     fn f = {impl Tr for T}::f<T>[TraitClause0, TraitClause1]
+    specialized_by<T, TraitClause0_1: (T: Sized), TraitClause1_1: (T: Marker)>: {impl Tr for T}<T>[TraitClause0_1, TraitClause1_1::ImpliedClause1] => {impl Tr for T}<T>[TraitClause0_1, TraitClause1_1]
     non-dyn-compatible
 }
 

@@ -162,6 +162,13 @@ impl ItemId for DefId {
     }
 }
 
+/// Whether an impl that specializes this one may override some of its items.
+pub fn impl_has_default_items(tcx: ty::TyCtxt<'_>, impl_def_id: DefId) -> bool {
+    tcx.associated_items(impl_def_id)
+        .in_definition_order()
+        .any(|item| item.defaultness(tcx).is_default())
+}
+
 /// Given an impl and one of the impls that it specializes, returns the generics that make
 /// `ancestor` apply to the same types as `trait_impl<impl_args>`.
 pub fn ancestor_impl_args<'tcx>(

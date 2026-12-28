@@ -1665,6 +1665,47 @@ impl<'tcx> TraitImpl<'tcx> {
     pub fn implied_trait_proofs(&self) -> &[TraitProof<'tcx>] {
         &self.implied_trait_proofs
     }
+
+    /// The impls that directly specialize this one. This is empty if this impl has no `default`
+    /// items, because which impl gets used makes no difference in that case.
+    pub fn specializing_impls(&self, s: &impl BaseState<'tcx>) -> Vec<DefId> {
+        use rustc_middle::traits::specialization_graph::{self, Node};
+        let tcx = s.base().tcx;
+        let trait_id = self.rustc_trait_ref.def_id;
+        let Some(this_id) = self.this.def_id.as_real_def_id() else {
+            return vec![];
+        };
+        if !rustc_trait_elaboration::impl_has_default_items(tcx, this_id) {
+            return vec![];
+        }
+        // We don't use `Graph::children` because it may be missing foreign impls.
+        tcx.all_impls(trait_id)
+            .filter(|&impl_id| {
+                // An impl is its own first ancestor; the next one is its parent.
+                specialization_graph::ancestors(tcx, trait_id, impl_id).is_ok_and(
+                    |mut ancestors| {
+                        matches!(ancestors.nth(1), Some(Node::Impl(parent)) if parent == this_id)
+                    },
+                )
+            })
+            .map(|impl_id| impl_id.sinto(s))
+            .collect()
+    }
+
+    /// Refers to `ancestor`, an impl that this one specializes, with the generics that make it
+    /// apply to the same types as this impl.
+    pub fn ancestor_ref(&self, s: &impl BaseState<'tcx>, ancestor: &DefId) -> ItemRef<'tcx> {
+        let s = &s.with_frontend_owner(&self.this.def_id);
+        let args = rustc_trait_elaboration::ancestor_impl_args(
+            s.base().tcx,
+            s.typing_env(),
+            self.this.def_id.real_rust_def_id(),
+            self.this.rustc_args(s),
+            ancestor.real_rust_def_id(),
+        );
+        ItemRef::translate_from_frontend_def_id(s, ancestor.clone(), args)
+    }
+
     /// Associated items, in the order of the trait declaration. Includes defaulted items.
     pub fn items(&self, s: &impl BaseState<'tcx>) -> &[ImplAssocItem<'tcx>] {
         self.items.get_or_init(|| self.compute_items(s))

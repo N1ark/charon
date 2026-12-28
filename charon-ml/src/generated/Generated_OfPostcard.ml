@@ -3502,6 +3502,11 @@ and trait_impl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
          ctx st
      in
      let* vtable = v_table_decl_of_postcard ctx st in
+     let* specializations =
+       list_of_postcard
+         (binder_of_postcard trait_impl_specialization_of_postcard)
+         ctx st
+     in
      Ok
        ({
           def_id;
@@ -3516,6 +3521,7 @@ and trait_impl_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
           types;
           methods;
           vtable;
+          specializations;
         }
          : trait_impl))
 
@@ -3535,6 +3541,13 @@ and trait_impl_source_of_postcard (ctx : of_postcard_ctx) (st : postcard_state)
      | 1 -> Ok TraitAliasTraitImpl
      | 2 -> Ok BuiltinTraitImpl
      | _ -> Error ("unknown enum variant tag: " ^ string_of_int __tag))
+
+and trait_impl_specialization_of_postcard (ctx : of_postcard_ctx)
+    (st : postcard_state) : (trait_impl_specialization, string) result =
+  combine_error_msgs st __FUNCTION__
+    (let* base_impl = trait_impl_ref_of_postcard ctx st in
+     let* specialized_impl = trait_impl_ref_of_postcard ctx st in
+     Ok ({ base_impl; specialized_impl } : trait_impl_specialization))
 
 and trait_item_name_of_postcard (ctx : of_postcard_ctx) (st : postcard_state) :
     (trait_item_name, string) result =

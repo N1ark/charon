@@ -299,6 +299,32 @@ impl VisitAst for DepsForItem<'_> {
         }
     }
 
+    fn enter_trait_ref_kind(&mut self, kind: &TraitRefKind) {
+        // Any of the impls that specialize this one may be used, so they are reachable.
+        if let TraitRefKind::Specializable(impl_ref) = kind {
+            let mut to_explore = vec![impl_ref.id];
+            while let Some(impl_id) = to_explore.pop() {
+                if let Some(timpl) = self.ctx.translated.trait_impls.get(impl_id) {
+                    for specialization in &timpl.specializations {
+                        let id = specialization.skip_binder.specialized_impl.id;
+                        self.insert_node(id);
+                        to_explore.push(id);
+                    }
+                }
+            }
+        }
+    }
+
+    // We don't want the impls that specialize this one to be reachable unless there's a
+    // `TraitRefKind::Specializable` that may use them. We also don't count them as dependencies, as
+    // they often depend on the less specialized impl.
+    fn visit_trait_impl_specialization(
+        &mut self,
+        _: &TraitImplSpecialization,
+    ) -> ControlFlow<Self::Break> {
+        Continue(())
+    }
+
     fn enter_trait_decl_id(&mut self, id: &TraitDeclId) {
         // If the trait is the trait this item belongs to, we ignore it. This is to avoid mutually
         // recursive groups between e.g. traits decls and their globals. We treat methods

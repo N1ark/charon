@@ -56,6 +56,7 @@ where
 {
     proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
     fn f<'_0_1> = impl_Tr_for_T::f<'_0_1, T>[TraitClause0]
+    specialized_by: impl_Tr_for_T<u8>[{built_in impl Sized for u8}] => impl_Tr_for_u8
     vtable: lazy
 }
 

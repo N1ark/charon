@@ -702,6 +702,40 @@ and trait_impl = {
       (** The implemented methods *)
   vtable : v_table_decl;
       (** The virtual table instance for this trait implementation. *)
+  specializations : trait_impl_specialization binder list;
+      (** The impls that directly specialize this one. This is only filled if
+          this impl has [default] items, as otherwise it makes no difference
+          which impl is used.
+
+          Each binder binds the generics of the more specialized impl. For
+          example:
+          {@rust[
+            impl<I: Iterator> Foo for I {
+              default fn f() {}
+              // [specializations] contains:
+              //   <J, TraitClause0: (J: Iterator), TraitClause1: (J: Bar)>:
+              //     impl_Foo_for_I<J>[TraitClause0] => impl_Foo_for_J<J>[TraitClause0, TraitClause1]
+            }
+            impl<J: Iterator + Bar> Foo for J {
+              fn f() {}
+            }
+          ]}
+
+          This is how to find out which impl a [[TraitRefKind::Specializable]]
+          uses. Given [Specializable(impl_Foo_for_I<T>)], look for values of the
+          bound variables such that [base_impl] has the same types and const
+          generics as [impl_Foo_for_I<T>], and the bound clauses are satisfied.
+          If there are any, continue with the resulting [specialized_impl],
+          which may itself be specialized; otherwise [impl_Foo_for_I<T>] is the
+          right impl. At most one entry can match.
+
+          Lifetimes and trait proofs must be ignored when comparing generics:
+          specialization doesn't depend on lifetimes, and a predicate can have
+          several equivalent proofs.
+
+          We don't translate impls just because they could satisfy one of the
+          bound clauses, so not finding a proof of a clause in the crate doesn't
+          mean that it doesn't hold. *)
 }
 
 (** Where the impl comes from. *)
@@ -711,6 +745,14 @@ and trait_impl_source =
       (** The blanket implementation generated for a trait alias. *)
   | BuiltinTraitImpl
       (** An implementation that rustc provides without source code. *)
+
+(** See [[TraitImpl::specializations]]. *)
+and trait_impl_specialization = {
+  base_impl : trait_impl_ref;
+      (** The less specialized impl, with generics that make it apply to the
+          same types as [specialized_impl]. *)
+  specialized_impl : trait_impl_ref;
+}
 
 (** The virtual table instance for a trait implementation. *)
 and v_table_decl =

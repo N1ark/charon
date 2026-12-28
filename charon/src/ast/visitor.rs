@@ -273,6 +273,7 @@ use derive_generic_visitor::*;
         TraitImplId,
         TraitImplRef,
         TraitImplSource,
+        TraitImplSpecialization,
         TraitMethod,
         TraitParam,
         TraitRef,
