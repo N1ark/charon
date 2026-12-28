@@ -1,0 +1,66 @@
+# Final LLBC before serialization:
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::Tr
+trait Tr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    const C : u8
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl Tr for T}::C
+fn C<T>() -> u8
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: u8; // return
+
+    storage_live(_0)
+    _0 = const 0u8
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}::C
+const C<T>: u8
+where
+    TraitClause0: (T: Sized),
+ = C<T>[TraitClause0]()
+
+// Full name: test_crate::{impl Tr for T}
+impl<T> "impl_Tr_for_T" Tr for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    const C = C<T>[TraitClause0]
+    non-dyn-compatible
+}
+
+// Full name: test_crate::{impl Tr for *const U}
+impl<U> Tr for *const U
+where
+    TraitClause0: (U: Sized),
+{
+    proof ImpliedClause0: (*const U: MetaSized) = {built_in impl MetaSized for *const U}
+    const C = C<U>[TraitClause0]
+    non-dyn-compatible
+}
+
+
+
