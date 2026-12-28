@@ -985,6 +985,8 @@ and pp_trait_ref_kind (env : fmt_env) (implements : trait_decl_ref option)
   match kind with
   | Self -> pp_string fmt "Self"
   | TraitImpl impl_ref -> pp_trait_impl_ref env fmt impl_ref
+  | Specializable impl_ref ->
+      Format.fprintf fmt "{specializable %a}" (pp_trait_impl_ref env) impl_ref
   | BuiltinOrAuto (_, _, types, _) ->
       let implements = Option.get implements in
       let types = AssocTypeId.Map.to_list types in

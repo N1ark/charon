@@ -152,6 +152,7 @@ impl TypeInfo {
                         .flags
                         .insert(TypeFlags::MENTIONS_UNKNOWN_TRAIT_REF),
                     TraitRefKind::TraitImpl(..)
+                    | TraitRefKind::Specializable(..)
                     | TraitRefKind::Clause(..)
                     | TraitRefKind::BuiltinOrAuto { .. }
                     | TraitRefKind::Dyn => {}

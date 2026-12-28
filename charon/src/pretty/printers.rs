@@ -2573,6 +2573,7 @@ impl Pretty for TraitRef {
                 }
             }
             TraitRefKind::TraitImpl(impl_ref) => pretty! { impl_ref },
+            TraitRefKind::Specializable(impl_ref) => pretty! { "{specializable ", impl_ref, "}" },
             TraitRefKind::Clause(id, args) => pretty! { id, args },
             TraitRefKind::BuiltinOrAuto { types, .. } => {
                 let trait_id = self.trait_decl_ref.id;

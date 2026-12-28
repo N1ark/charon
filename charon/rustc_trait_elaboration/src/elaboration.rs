@@ -518,12 +518,22 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
                 if proved_predicate != erased_tref.skip_binder() {
                     return error(format!("Could not find a proof for `{erased_tref}`"));
                 }
-                TraitProofKind::Concrete(self.resolve_item_reference(
+                let impl_ref = self.resolve_item_reference(
                     state,
                     Id::from_rust_def_id(state, impl_def_id),
                     generics,
                     AssocItemResolution::ImplItem,
-                ))
+                );
+                let has_default_items = tcx
+                    .associated_items(impl_def_id)
+                    .in_definition_order()
+                    .any(|item| item.defaultness(tcx).is_default());
+                // Same criterion as rustc's `resolve_associated_item`.
+                if has_default_items && erased_tref.skip_binder().still_further_specializable() {
+                    TraitProofKind::Specializable(impl_ref)
+                } else {
+                    TraitProofKind::Concrete(impl_ref)
+                }
             }
             // Rustc can report ambiguity for a built-in trait's own `Self` clause. In that case
             // the clause can be found locally, so we try that.

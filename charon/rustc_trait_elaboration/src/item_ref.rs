@@ -206,9 +206,6 @@ pub struct ItemRefContents<'tcx, Id: ItemId = DefId> {
     pub needs_explicit_self_clause: bool,
     /// Whether this contains any reference to a type/const parameter.
     pub mentions_non_lt_param: bool,
-    /// Whether we resolved this to an impl item that a more specialized impl may override for
-    /// some instantiations of the generics. In that case this reference may be wrong.
-    pub may_be_further_specialized: bool,
 }
 
 impl<'tcx, Id: ItemId> ItemRefContents<'tcx, Id> {
@@ -299,26 +296,29 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
 
         // If the reference is a known trait impl and the impl implements the target item, we can
         // point directly to the implemented item.
-        let mut may_be_further_specialized = false;
         if assoc_item_resolution == AssocItemResolution::ImplItem
             && let Some((tinfo, _)) = &trait_info
-            && let TraitProofKind::Concrete(impl_item_ref) = &tinfo.kind
+            && let TraitProofKind::Concrete(impl_item_ref)
+            | TraitProofKind::Specializable(impl_item_ref) = &tinfo.kind
         {
-            // If the item is implemented, point to it; otherwise the item has a default and we're
-            // already pointing to it.
-            if let Some((implemented_item, impl_generics, is_final)) = def_id.find_in_impl(
+            let is_known_impl = matches!(tinfo.kind, TraitProofKind::Concrete(_));
+            match def_id.find_in_impl(
                 state,
                 typing_env,
                 &impl_item_ref.def_id,
                 impl_item_ref.generics(),
             ) {
-                def_id = implemented_item;
-                generics = generics.rebase_onto(tcx, tinfo.pred.def_id(), impl_generics);
-                // Same criterion as rustc's `resolve_associated_item`.
-                may_be_further_specialized =
-                    !is_final && tinfo.pred.skip_binder().still_further_specializable();
+                Some((implemented_item, impl_generics, is_final)) if is_known_impl || is_final => {
+                    def_id = implemented_item;
+                    generics = generics.rebase_onto(tcx, tinfo.pred.def_id(), impl_generics);
+                    trait_info = None;
+                }
+                // A more specialized impl may override this item, so we keep pointing to the item
+                // of the trait.
+                Some(_) => {}
+                // The item has a default and we're already pointing to it.
+                None => trait_info = None,
             }
-            trait_info = None;
         }
         // Built-in impls never override default implementations.
         if assoc_item_resolution == AssocItemResolution::ImplItem
@@ -338,7 +338,6 @@ impl<'tcx, Id: ItemId> PredicateSearcher<'tcx, Id> {
             in_trait: trait_info,
             needs_explicit_self_clause,
             mentions_non_lt_param: generics.has_non_region_param(),
-            may_be_further_specialized,
         };
         content.intern()
     }
@@ -354,7 +353,6 @@ impl<'tcx, Id: ItemId> ItemRef<'tcx, Id> {
             in_trait: Default::default(),
             needs_explicit_self_clause: false,
             mentions_non_lt_param: false,
-            may_be_further_specialized: false,
         };
         content.intern()
     }

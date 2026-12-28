@@ -225,6 +225,7 @@ impl TypeCheckVisitor<'_> {
                 Self::apply_poly_predicate(pred, clause_args)?
             }
             TraitRefKind::TraitImpl(trait_impl_ref)
+            | TraitRefKind::Specializable(trait_impl_ref)
                 if let Some(timpl) = self.ctx.translated.trait_impls.get(trait_impl_ref.id) =>
             {
                 timpl

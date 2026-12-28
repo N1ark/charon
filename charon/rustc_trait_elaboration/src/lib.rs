@@ -110,6 +110,24 @@ pub struct DynBinder<'tcx, T, Id: ItemId = DefId> {
 pub enum TraitProofKind<'tcx, Id: ItemId = DefId> {
     /// A concrete `impl Trait for Type {}` item.
     Concrete(ItemRef<'tcx, Id>),
+    /// Either the given impl or one that specializes it, depending on how the generics are
+    /// instantiated.
+    ///
+    /// For example, given these impls:
+    /// ```ignore
+    /// impl<T> Trait for T {
+    ///     default fn method() {}
+    /// }
+    /// impl Trait for u8 {
+    ///     fn method() {}
+    /// }
+    /// ```
+    /// a proof of `T: Trait` inside `fn foo<T>()` is `Specializable` and contains the first impl,
+    /// because the second one is used when `T = u8`.
+    ///
+    /// We use this for any impl that has `default` items, without checking whether an impl that
+    /// specializes it exists: a downstream crate could add one.
+    Specializable(ItemRef<'tcx, Id>),
     /// A context-bound clause like `where T: Trait`.
     LocalBound(ItemPredicateId<Id>),
     /// The automatic clause `Self: Trait` present inside a `impl Trait for Type {}` item.

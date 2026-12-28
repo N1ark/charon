@@ -1,13 +1,157 @@
-error: `test_crate::{impl#0}::f` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-unknown-impl.rs:15:5
-   |
-15 |     x.f()
-   |     ^^^^^
+# Final LLBC before serialization:
 
-error: `test_crate::{impl#0}::f` may be overridden by a more specialized impl depending on how generics are instantiated; translating it as is
-  --> tests/ui/specialization-unknown-impl.rs:15:5
-   |
-15 |     x.f()
-   |     ^^^^^
+opaque type core::marker::MetaSized::{vtable}
 
-ERROR Charon failed to translate this code (2 errors)
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: test_crate::Tr
+trait Tr<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn f<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Tr::{vtable}
+}
+
+struct test_crate::Tr::{vtable} {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr)),
+    method_f: fn<'_0_1>(&'_0_1 (dyn Tr)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable},
+}
+
+// Full name: test_crate::{impl Tr for T}::f
+fn impl_Tr_for_T::f<'_0, T>(self: &'_0 T)
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let self: &'1 T; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for T}
+impl<T> "impl_Tr_for_T" Tr for T
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (T: MetaSized) = TraitClause0::ImpliedClause0
+    fn f<'_0_1> = impl_Tr_for_T::f<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: test_crate::{impl Tr for u8}::f
+fn impl_Tr_for_u8::f<'_0>(self: &'_0 u8)
+{
+    let mut _0: (); // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = ()
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Tr for u8}
+impl "impl_Tr_for_u8" Tr for u8 {
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    fn f<'_0_1> = impl_Tr_for_u8::f<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::call_method
+fn call_method<'_0, T>(x: &'_0 T)
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+{
+    let mut _0: (); // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x)
+    _0 = {specializable impl_Tr_for_T<T>[TraitClause0]}::f<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::takes_clause
+fn takes_clause<T>()
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Tr),
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = ()
+    return
+}
+
+// Full name: test_crate::pass_proof
+fn pass_proof<T>()
+where
+    TraitClause0: (T: Sized),
+{
+    let mut _0: (); // return
+
+    storage_live(_0)
+    _0 = takes_clause<T>[TraitClause0, {specializable impl_Tr_for_T<T>[TraitClause0]}]()
+    ↳⚡ unwind_continue
+    return
+}
+
+// Full name: test_crate::make_dyn
+fn make_dyn<'_0, T>(x: &'_0 T) -> &'_0 (dyn Tr + '_0)
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: 'static),
+    Outlives1: (T: '_0),
+{
+    let mut _0: &'3 (dyn Tr + '4); // return
+    let x: &'6 T; // arg #1
+    let mut _2: &'7 (dyn Tr + '8); // anonymous local
+    let _3: &'9 (dyn Tr + '10); // anonymous local
+    let mut _4: &'11 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*x)
+    _3 = unsize_cast<&'12 (dyn Tr + '13), &vtable_of({specializable impl_Tr_for_T<T>[TraitClause0]})>(move _4)
+    storage_dead(_4)
+    _2 = &(*_3) with_metadata(read _3.metadata)
+    _0 = unsize_cast<&'15 (dyn Tr + '16),  at []>(move _2)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+

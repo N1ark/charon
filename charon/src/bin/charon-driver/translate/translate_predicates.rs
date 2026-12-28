@@ -297,6 +297,10 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
                 let impl_ref = self.translate_trait_impl_ref(span, item)?;
                 TraitRefKind::TraitImpl(impl_ref)
             }
+            TraitProofKind::Specializable(item) => {
+                let impl_ref = self.translate_trait_impl_ref(span, item)?;
+                TraitRefKind::Specializable(impl_ref)
+            }
             TraitProofKind::SelfProof => TraitRefKind::SelfId,
             TraitProofKind::LocalBound(id) => match self.lookup_clause_var(span, id) {
                 Ok((var, region_count)) => {

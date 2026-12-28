@@ -782,6 +782,40 @@ and trait_ref_contents = {
 and trait_ref_kind =
   | TraitImpl of trait_impl_ref
       (** A specific top-level implementation item. *)
+  | Specializable of trait_impl_ref
+      (** Either the given impl or one that specializes it, depending on how the
+          generics are instantiated. This only occurs in code that uses the
+          [specialization] or [min_specialization] features, such as the
+          standard library.
+
+          Example:
+          {@rust[
+            impl<T> Foo for T {
+              default fn f() {}
+            }
+            impl Foo for u8 {
+              fn f() {}
+            }
+
+            fn g<T>() {
+              T::f()
+              ^^^^
+              Specializable(impl_Foo_for_T<T>)::f
+              This calls the second [f] if [T = u8], and the first one otherwise.
+            }
+          ]}
+
+          The items of the given impl may not be the ones that get used, so this
+          should be handled like a [[TraitRefKind::Clause]]: all we know is that
+          the trait is implemented. The exceptions are associated types and
+          items that aren't marked [default], as these are the same in every
+          impl that specializes this one.
+
+          Substituting concrete types does not turn this into a
+          [[TraitRefKind::TraitImpl]]: that requires trait solving, and the
+          impls that specialize this one are only translated if something else
+          refers to them. Use [--monomorphize] to know exactly which impl is
+          used. *)
   | Clause of trait_clause_id de_bruijn_var * region_args
       (** One of the local clauses, instantiated with the given region
           arguments.

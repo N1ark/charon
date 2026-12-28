@@ -262,6 +262,7 @@ mod trait_ref_path {
                 }
                 TraitRefKind::ItemClause { .. }
                 | TraitRefKind::TraitImpl(..)
+                | TraitRefKind::Specializable(..)
                 | TraitRefKind::BuiltinOrAuto { .. }
                 | TraitRefKind::Dyn
                 | TraitRefKind::Unknown(..) => None,
@@ -1126,7 +1127,9 @@ impl UpdateItemBody<'_> {
     fn lookup_path_in_env(&self, path: &AssocTypePath, tref: &TraitRef) -> Option<Ty> {
         assert!(path.tref.base.is_self_clause());
         match &tref.kind {
-            TraitRefKind::TraitImpl(impl_ref) => {
+            // We don't support `default type`, so the impls that specialize this one have the same
+            // associated types.
+            TraitRefKind::TraitImpl(impl_ref) | TraitRefKind::Specializable(impl_ref) => {
                 // The type constraints of trait impls already contain all relevant type
                 // equalities.
                 let ty = self

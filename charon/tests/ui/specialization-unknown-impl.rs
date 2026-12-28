@@ -1,4 +1,3 @@
-//@ known-failure
 //! Which impl of `Tr` these functions use depends on whether `T = u8`.
 #![feature(min_specialization)]
 trait Tr {

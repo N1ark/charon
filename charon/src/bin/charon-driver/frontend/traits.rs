@@ -48,6 +48,9 @@ pub enum TraitProofImpliedPredicate<'tcx> {
 pub enum TraitProofKind<'tcx> {
     /// A concrete `impl Trait for Type {}` item.
     Concrete(ItemRef<'tcx>),
+    /// Either the given impl or one that specializes it, depending on how the generics are
+    /// instantiated.
+    Specializable(ItemRef<'tcx>),
     /// A context-bound clause like `where T: Trait`.
     LocalBound(GenericPredicateId),
     /// The implicit `Self: Trait` clause present inside a `trait Trait {}` item.

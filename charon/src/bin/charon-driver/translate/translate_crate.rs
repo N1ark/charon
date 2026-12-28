@@ -862,16 +862,6 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         frontend_item: &front::ItemRef<'tcx>,
         enqueue: bool,
     ) -> Result<T, Error> {
-        if frontend_item.may_be_further_specialized {
-            register_error!(
-                self,
-                span,
-                "`{:?}` may be overridden by a more specialized impl depending on how generics are \
-                instantiated; translating it as is",
-                frontend_item.def_id
-            );
-        }
-
         let id: ItemId = self.register_item_maybe_enqueue(span, enqueue, frontend_item);
         // In mono mode, we keep trait decls generic.
         let mut generics = if self.should_monomorphize_item(frontend_item)
