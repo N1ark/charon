@@ -1,0 +1,431 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+struct test_crate::Trait::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<A> + 'dyn0)),
+    method_in_signature: fn(&'_ (dyn Trait<A> + 'dyn0), &'_ A) -> &'_ A,
+    method_not_in_signature: fn<'_0_1>(&'_0_1 (dyn Trait<A> + 'dyn0)) -> u8,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self, X>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (X: Sized)
+    fn in_signature<'a, Outlives0: (X: 'a), Outlives1: (Self: 'a)>;
+    fn not_in_signature<'a, '_1_1, Outlives0: (X: 'a), Outlives1: (Self: '_1_1)> = test_crate::Trait::not_in_signature<'a, '_1_1, Self, X>[Self]
+    vtable: test_crate::Trait::{vtable}<'_, X>[Self::ImpliedClause1]
+}
+
+// Full name: {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::not_in_signature
+fn {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::not_in_signature<'dyn0, 'a, '_2, A>(_1: &'_2 (dyn Trait<A> + 'dyn0)) -> u8
+where
+    TraitClause0: (A: Sized),
+    Outlives0: (A: 'a),
+    Outlives1: (A: '_2),
+    Outlives2: ('dyn0: '_2),
+{
+    let mut _0: u8; // return
+    let mut _1: &'_2 (dyn Trait<A> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Trait<A> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where A: '_0_1, 'dyn0: '_0_1>(&'_0_1 (dyn Trait<A> + '2)) -> u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Trait<A> + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_not_in_signature>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::in_signature
+fn {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::in_signature<'dyn0, 'a, A>(_1: &'a (dyn Trait<A> + 'dyn0), _2: &'a A) -> &'a A
+where
+    TraitClause0: (A: Sized),
+    Outlives0: (A: 'a),
+    Outlives1: ('dyn0: 'a),
+{
+    let mut _0: &'a A; // return
+    let mut _1: &'a (dyn Trait<A> + 'dyn0); // arg #1
+    let mut _2: &'a A; // arg #2
+    let mut _3: &'0 (dyn Trait<A> + '1); // anonymous local
+    let mut _4: fn(&'2 (dyn Trait<A> + '3), &'4 A) -> &'5 A; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = unsize_cast<&'8 (dyn Trait<A> + '9),  at []>(move _1)
+    storage_live(_4)
+    _4 = vtable_lookup<method_in_signature>(read _3.metadata)
+    _0 = (read _4)(move _3, move _2)
+    ↳⚡ storage_dead(_4)
+        storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Trait<A> for (dyn Trait<A> + 'dyn0)}
+impl<'dyn0, A> Trait<A> for (dyn Trait<A> + 'dyn0)
+where
+    TraitClause0: (A: Sized),
+{
+    proof ImpliedClause0: ((dyn Trait<A> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait<A> + 'dyn0)}
+    proof ImpliedClause1: (A: Sized) = TraitClause0
+    fn in_signature<'a, Outlives0: (A: 'a)> = {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::in_signature<'dyn0, 'a, A>[TraitClause0]
+    fn not_in_signature<'a, '_1_1, Outlives0: (A: 'a)> = {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::not_in_signature<'dyn0, 'a, '_1_1, A>[TraitClause0]
+    vtable: lazy
+}
+
+fn test_crate::Trait::not_in_signature<'a, '_1, Self, X>(self: &'_1 Self) -> u8
+where
+    TraitClause0: (Self: Trait<X>),
+    Outlives0: (X: 'a),
+    Outlives1: (Self: '_1),
+{
+    let mut _0: u8; // return
+    let self: &'1 Self; // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+fn test_crate::Trait::not_in_signature::{vtable_method}<'a, '_1, Self, X>(_1: &'_1 (dyn Trait<X>)) -> u8
+where
+    TraitClause0: (Self: Trait<X>),
+    Outlives0: (X: 'a),
+    Outlives1: (X: '_1),
+    Outlives2: (Self: '_1),
+{
+    let mut _0: u8; // return
+    let mut _1: &'_1 (dyn Trait<X> + '0); // arg #1
+    let mut _2: &'_1 Self; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_1 Self>(move _1)
+    _0 = test_crate::Trait::not_in_signature<'a, '_1, Self, X>[TraitClause0](move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait<X> for ()}::in_signature
+fn impl_Trait_for_unit::in_signature<'a, X>(self: &'a (), x: &'a X) -> &'a X
+where
+    TraitClause0: (X: Sized),
+    Outlives0: (X: 'a),
+{
+    let mut _0: &'1 X; // return
+    let self: &'3 (); // arg #1
+    let x: &'4 X; // arg #2
+
+    storage_live(_0)
+    _0 = copy x
+    storage_dead(x)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait<X> for ()}::in_signature::{vtable_method}
+fn impl_Trait_for_unit::in_signature::{vtable_method}<'a, X>(_1: &'_ (dyn Trait<X>), _2: &'_ X) -> &'_ X
+where
+    TraitClause0: (X: Sized),
+    Outlives0: (X: 'a),
+{
+    let mut _0: &'0 X; // return
+    let mut _1: &'1 (dyn Trait<X> + '2); // arg #1
+    let mut _2: &'4 X; // arg #2
+    let mut _3: &'a (); // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = concretize<&'a ()>(move _1)
+    _0 = impl_Trait_for_unit::in_signature<'a, X>[TraitClause0](move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait<X> for ()}::{vtable_drop_shim}
+unsafe fn {vtable_drop_shim}<'_0, X>(dyn_self: &'_0 mut (dyn Trait<X>))
+where
+    TraitClause0: (X: Sized),
+    Outlives0: (X: '_0),
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Trait<X> + '0); // arg #1
+    let mut target_self: &'_0 mut (); // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut ()>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Trait<X> for ()}::not_in_signature
+fn impl_Trait_for_unit::not_in_signature<'a, '_1, X>(self: &'_1 ()) -> u8
+where
+    TraitClause0: (X: Sized),
+    Outlives0: (X: 'a),
+{
+    let mut _0: u8; // return
+    let self: &'1 (); // arg #1
+
+    storage_live(_0)
+    _0 = const 0u8
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait<X> for ()}
+impl<X> "impl_Trait_for_unit" Trait<X> for ()
+where
+    TraitClause0: (X: Sized),
+{
+    proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
+    proof ImpliedClause1: (X: Sized) = TraitClause0
+    fn in_signature<'a, Outlives0: (X: 'a)> = impl_Trait_for_unit::in_signature<'a, X>[TraitClause0]
+    fn not_in_signature<'a, '_1_1, Outlives0: (X: 'a)> = impl_Trait_for_unit::not_in_signature<'a, '_1_1, X>[TraitClause0]
+    vtable: impl_Trait_for_unit::{vtable}<X>[TraitClause0]
+}
+
+// Full name: test_crate::{impl Trait<X> for ()}::{vtable}
+vtable impl_Trait_for_unit::{vtable}<X>: test_crate::Trait::{vtable}<'_, X>[TraitClause0]
+where
+    TraitClause0: (X: Sized),
+ = test_crate::Trait::{vtable} { size: size_of::<()>(), align: align_of::<()>(), drop: fnptr({vtable_drop_shim}<'_, X>[TraitClause0]), method_in_signature: fnptr(impl_Trait_for_unit::in_signature::{vtable_method}<'_, X>[TraitClause0]), method_not_in_signature: fnptr(test_crate::Trait::not_in_signature::{vtable_method}<'_, '_, (), X>[impl_Trait_for_unit<X>[TraitClause0]]), super_trait_0: &impl_MetaSized_for_T::{vtable}<()>, root: &impl_Destruct_for_T::{vtable}<()> }
+
+// Full name: test_crate::generic
+fn generic<'_0, T>(x: &'_0 T) -> u16
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (T: Trait<u16>),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u16; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'3 u16; // anonymous local
+    let mut _3: &'4 T; // anonymous local
+    let mut _4: &'5 u16; // anonymous local
+    let _5: &'6 u16; // anonymous local
+    let mut _6: &'7 u16; // anonymous local
+    let mut _7: &'9 u16; // anonymous local
+    let mut _8: &'13 u16; // anonymous local
+    let mut _9: u16; // anonymous local
+
+    storage_live(_7)
+    storage_live(_8)
+    storage_live(_9)
+    _9 = const 1u16
+    _8 = &_9
+    _7 = move _8
+    storage_live(_0)
+    storage_live(_6)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    storage_live(_4)
+    storage_live(_5)
+    _6 = move _7
+    _5 = &(*_6)
+    _4 = &(*_5)
+    _2 = TraitClause1::in_signature<'11>(move _3, move _4)
+    ↳⚡ storage_dead(_6)
+        storage_dead(x)
+        storage_dead(_9)
+        storage_dead(_8)
+        storage_dead(_7)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    _0 = copy (*_2)
+    storage_dead(_5)
+    storage_dead(_2)
+    storage_dead(_6)
+    storage_dead(x)
+    storage_dead(_9)
+    storage_dead(_8)
+    storage_dead(_7)
+    return
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+    let x: &'19 (dyn Trait<u16> + '20); // local
+        where x :< &'5 (dyn Trait<u16> + '6);
+        where x := &'12 (dyn Trait<u16> + '13);
+    let mut _2: &'23 (); // anonymous local
+    let _3: &'24 (); // anonymous local
+    let _4: &'26 u16; // anonymous local
+    let mut _5: &'27 (dyn Trait<u16> + '28); // anonymous local
+    let mut _6: &'30 u16; // anonymous local
+    let _7: &'31 u16; // anonymous local
+    let _8: u8; // anonymous local
+    let mut _9: &'32 (dyn Trait<u16> + '33); // anonymous local
+    let _10: u16; // anonymous local
+    let mut _11: &'35 (dyn Trait<u16> + '36); // anonymous local
+    let mut _12: &'38 u16; // anonymous local
+    let mut _13: &'39 (); // anonymous local
+    let mut _14: &'40 (); // anonymous local
+    let mut _15: &'47 u16; // anonymous local
+    let mut _16: &'99 (); // anonymous local
+    let mut _17: (); // anonymous local
+    let mut _18: &'100 u16; // anonymous local
+    let mut _19: u16; // anonymous local
+
+    storage_live(_15)
+    storage_live(_18)
+    storage_live(_19)
+    _19 = const 0u16
+    _18 = &_19
+    _15 = move _18
+    storage_live(_14)
+    storage_live(_16)
+    storage_live(_17)
+    _17 = ()
+    _16 = &_17
+    _14 = move _16
+    storage_live(_0)
+    storage_live(_12)
+    storage_live(_13)
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
+    storage_live(x)
+    storage_live(_2)
+    storage_live(_3)
+    _13 = move _14
+    _3 = &(*_13)
+    _2 = &(*_3)
+    x = unsize_cast<&'41 (dyn Trait<u16> + '42), &impl_Trait_for_unit::{vtable}<u16>[{built_in impl Sized for u16}]>(move _2)
+    storage_dead(_2)
+    fake_read(x)
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    storage_live(_6)
+    storage_live(_7)
+    _12 = move _15
+    _7 = &(*_12)
+    _6 = &(*_7)
+    _4 = {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::in_signature<'50, '51, u16>[{built_in impl Sized for u16}](move _5, move _6)
+    ↳⚡ storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_19)
+        storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        unwind_continue
+    storage_dead(_6)
+    storage_dead(_5)
+    storage_dead(_7)
+    storage_dead(_4)
+    storage_live(_8)
+    storage_live(_9)
+    _9 = &(*x) with_metadata(read x.metadata)
+    _8 = {impl Trait<A> for (dyn Trait<A> + 'dyn0)}::not_in_signature<'59, '60, '65, u16>[{built_in impl Sized for u16}](move _9)
+    ↳⚡ storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_19)
+        storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        unwind_continue
+    storage_dead(_9)
+    storage_dead(_8)
+    storage_live(_10)
+    storage_live(_11)
+    _11 = &(*x) with_metadata(read x.metadata)
+    _10 = generic<'98, (dyn Trait<u16> + '78)>[{built_in impl MetaSized for (dyn Trait<u16> + '82)}, {impl Trait<A> for (dyn Trait<A> + 'dyn0)}<'84, u16>[{built_in impl Sized for u16}]](move _11)
+    ↳⚡ storage_dead(_13)
+        storage_dead(_12)
+        storage_dead(_19)
+        storage_dead(_18)
+        storage_dead(_17)
+        storage_dead(_16)
+        storage_dead(_15)
+        storage_dead(_14)
+        unwind_continue
+    storage_dead(_11)
+    storage_dead(_10)
+    _0 = ()
+    storage_dead(x)
+    storage_dead(_13)
+    storage_dead(_12)
+    storage_dead(_19)
+    storage_dead(_18)
+    storage_dead(_17)
+    storage_dead(_16)
+    storage_dead(_15)
+    storage_dead(_14)
+    return
+}
+
+
+

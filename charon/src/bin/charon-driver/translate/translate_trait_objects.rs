@@ -694,19 +694,25 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
     ) -> Result<VtableMethodValue, Error> {
         let s = self.frontend_state_with_id();
         let item = methods[method_id];
-        // The method is vtable safe so it has no generics, hence we can skip the binder.
-        let item_ref = match &item.value {
-            Some(value) => value.skip_binder.item.clone(),
-            // The impl doesn't provide this method, so we get the trait's default.
-            None => {
-                let trait_args = implemented_trait.rustc_args(s);
-                front::ItemRef::translate_from_frontend_def_id(
-                    s,
-                    item.decl_def_id.clone(),
-                    trait_args,
-                )
+        // The method is vtable safe so its only generics are lifetimes. We skip their binder and,
+        // like rustc, erase them.
+        let (def_id, parent_args) = match &item.value {
+            Some(value) => {
+                let item = &value.skip_binder.item;
+                (item.def_id.clone(), item.rustc_args(s))
             }
+            // The impl doesn't provide this method, so we get the trait's default.
+            None => (item.decl_def_id.clone(), implemented_trait.rustc_args(s)),
         };
+        let generics = def_id.generics_of(s);
+        let erased = self.tcx.lifetimes.re_erased.into();
+        let own_args = generics.own_params.iter().map(|_| erased);
+        let args = parent_args
+            .iter()
+            .take(generics.parent_count)
+            .chain(own_args);
+        let args = self.tcx.mk_args_from_iter(args);
+        let item_ref = front::ItemRef::translate_from_frontend_def_id(s, def_id, args);
         let shim_item = item_ref.make_derived(s, front::DerivedItemKind::VTableMethodShim);
         let shim = self.translate_fn_ptr(span, &shim_item)?;
 

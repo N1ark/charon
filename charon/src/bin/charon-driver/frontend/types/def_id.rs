@@ -579,7 +579,6 @@ impl rustc_trait_elaboration::ItemId for DefId {
             let item = trait_impl
                 .clone()
                 .make_derived(DerivedItemKind::BuiltinAssocItemImpl(self.clone()));
-            // These items don't have early params of their own.
             return Some((item, impl_generics, true));
         }
         match self.base {
@@ -664,6 +663,24 @@ impl DefId {
                     direction,
                     predicates.iter().map(|pred| (pred.clause, pred.span)),
                 )
+            }
+            // A method can have bounds on the parameters of its trait, e.g. `X: Default` for a
+            // method of `Trait<X>`. The other built-in traits have no such method.
+            DefIdBase::DerivedItem(trait_impl, DerivedItemKind::BuiltinAssocItemImpl(decl))
+                if decl.kind == DefKind::Fn(FnKind::Assoc)
+                    && matches!(trait_impl.as_derived(), Some(DerivedItemKind::DynImpl(_))) =>
+            {
+                let trait_ref = trait_impl
+                    .impl_trait_ref(s)
+                    .instantiate_identity()
+                    .skip_normalization();
+                let own_args = self
+                    .identity_args(s)
+                    .iter()
+                    .skip(trait_impl.generics_of(s).count());
+                let decl_args = tcx.mk_args_from_iter(trait_ref.args.iter().chain(own_args));
+                decl.own_predicates_defined_on(s, direction)
+                    .instantiate(tcx, decl_args)
             }
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
@@ -1113,6 +1130,12 @@ impl DefId {
             DefIdBase::Synthetic(synthetic) => {
                 GenericParams::from_rustc(&s.base_state(), synthetic.generics_of(s))
             }
+            // Methods can have early-bound lifetimes. We don't support built-in GATs.
+            DefIdBase::DerivedItem(trait_impl, DerivedItemKind::BuiltinAssocItemImpl(decl))
+                if decl.kind == DefKind::Fn(FnKind::Assoc) =>
+            {
+                self.generics_of_assoc_item_impl(s, trait_impl, decl)
+            }
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
                     kind.def_kind(),
@@ -1140,32 +1163,44 @@ impl DefId {
                     own_params: &[],
                 }
             }
-            DefIdBase::ImplAssocItem(id) => s.with_item_cache(self, |cache| {
-                if let Some(generics) = &cache.virtual_generics {
-                    return generics.clone();
-                }
-                // We build a custom environment here.
-                let decl_generics = id.item_decl_id.generics_of(s);
-                let parent_count = id.trait_impl_id.generics_of(s).count();
-                let own_params = decl_generics
-                    .own_params
-                    .iter()
-                    .cloned()
-                    .enumerate()
-                    .map(|(i, mut param)| {
-                        param.index = parent_count as u32 + i as u32;
-                        param
-                    })
-                    .collect_vec();
-                let generics = GenericParams {
-                    parent: Some(id.trait_impl_id.clone()),
-                    parent_count,
-                    own_params: Box::leak(own_params.into_boxed_slice()),
-                };
-                cache.virtual_generics = Some(generics.clone());
-                generics
-            }),
+            DefIdBase::ImplAssocItem(id) => {
+                self.generics_of_assoc_item_impl(s, &id.trait_impl_id, &id.item_decl_id)
+            }
         }
+    }
+
+    /// The generics of an implementation in `trait_impl` of the associated item `decl`: those of
+    /// the impl, then the own parameters of `decl`.
+    fn generics_of_assoc_item_impl<'tcx>(
+        &self,
+        s: &impl BaseState<'tcx>,
+        trait_impl: &DefId,
+        decl: &DefId,
+    ) -> GenericParams<'tcx, Self> {
+        s.with_item_cache(self, |cache| {
+            if let Some(generics) = &cache.virtual_generics {
+                return generics.clone();
+            }
+            let decl_generics = decl.generics_of(s);
+            let parent_count = trait_impl.generics_of(s).count();
+            let own_params = decl_generics
+                .own_params
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(i, mut param)| {
+                    param.index = parent_count as u32 + i as u32;
+                    param
+                })
+                .collect_vec();
+            let generics = GenericParams {
+                parent: Some(trait_impl.clone()),
+                parent_count,
+                own_params: Box::leak(own_params.into_boxed_slice()),
+            };
+            cache.virtual_generics = Some(generics.clone());
+            generics
+        })
     }
 
     pub fn identity_args<'tcx>(&self, s: &impl BaseState<'tcx>) -> ty::GenericArgs<'tcx> {
@@ -1177,6 +1212,13 @@ impl DefId {
                 } else {
                     ty::GenericArgs::default()
                 }
+            }
+            DefIdBase::DerivedItem(trait_impl, DerivedItemKind::BuiltinAssocItemImpl(decl))
+                if decl.kind == DefKind::Fn(FnKind::Assoc) =>
+            {
+                let own_params = self.generics_of(s).own_params.iter();
+                let own_args = own_params.map(|param| tcx.mk_param_from_def(param));
+                tcx.mk_args_from_iter(trait_impl.identity_args(s).iter().chain(own_args))
             }
             DefIdBase::DerivedItem(def_id, _) => def_id.identity_args(s),
             DefIdBase::Synthetic(synthetic) => synthetic.identity_args(s),
@@ -1270,6 +1312,20 @@ impl DefId {
                 let predicates =
                     self.own_predicates_defined_on(&s.base_state(), PredicateDirection::Required);
                 param_env_from_clauses(tcx, predicates.iter().map(|pred| pred.clause))
+            }
+            DefIdBase::DerivedItem(trait_impl, DerivedItemKind::BuiltinAssocItemImpl(_))
+                if matches!(trait_impl.as_derived(), Some(DerivedItemKind::DynImpl(_))) =>
+            {
+                let predicates =
+                    self.own_predicates_defined_on(&s.base_state(), PredicateDirection::Required);
+                let impl_param_env = trait_impl.param_env(s);
+                let impl_predicates = impl_param_env.caller_bounds().all_clauses_interned(tcx);
+                param_env_from_clauses(
+                    tcx,
+                    impl_predicates
+                        .iter()
+                        .chain(predicates.iter().map(|pred| pred.clause)),
+                )
             }
             DefIdBase::DerivedItem(def_id, _) => def_id.param_env(s),
             DefIdBase::ImplAssocItem(id) => {

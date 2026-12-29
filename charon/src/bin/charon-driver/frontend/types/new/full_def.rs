@@ -52,6 +52,18 @@ impl DefId {
     ) -> ty::EarlyBinder<'tcx, ty::TraitRef<'tcx>> {
         if let Some(def_id) = self.as_real_def_id() {
             s.base().tcx.impl_trait_ref(def_id)
+        } else if let DefIdBase::DerivedItem(dyn_id, DerivedItemKind::DynImpl(index)) = &self.base {
+            // This is needed to solve the traits in the `FullDef`, so we can't get it from there.
+            let tcx = s.base().tcx;
+            let dyn_ty = dyn_id
+                .type_of(s)
+                .instantiate_identity()
+                .skip_normalization();
+            let late_bound_scope = dyn_id.as_synthetic(s).unwrap().late_bound_scope(s);
+            let trait_ref = dyn_supertraits(tcx, self.typing_env(s), dyn_ty, late_bound_scope)
+                .nth(*index)
+                .expect("a `dyn` impl is for the principal trait or one of its supertraits");
+            ty::EarlyBinder::bind(tcx, trait_ref)
         } else {
             let def = self.full_def(s);
             let impl_ = def.kind().as_trait_impl().expect("expected a trait impl");
@@ -578,22 +590,29 @@ impl<'tcx> FullDef<'tcx> {
                         let parent = base_def.this();
                         let timpl = base_def.kind().as_trait_impl().unwrap();
                         let decl_def = decl_def_id.full_def(s);
+                        let own_args = args.unwrap_or_else(|| def_id.identity_args(s));
+                        let decl_args =
+                            tcx.mk_args_from_iter(
+                                timpl.rustc_trait_ref.args.iter().chain(
+                                    own_args.iter().skip(parent.def_id.generics_of(s).count()),
+                                ),
+                            );
                         let container = AssocItemContainer::TraitImplContainer {
                             implemented_trait_item:
                                 ItemRef::translate_from_frontend_def_id_maybe_resolve(
                                     s,
                                     decl_def_id.clone(),
-                                    timpl.rustc_trait_ref.args,
+                                    decl_args,
                                     AssocItemResolution::None,
                                 ),
                         };
-                        let param_env = ParamEnv::empty(s, Some(parent));
+                        let param_env = get_param_env(s, args, Some(parent.clone()));
                         match decl_def.kind() {
                             FullDefKind::Fn(method_decl) => {
                                 let rustc_sig = substitute(
                                     tcx,
                                     s.typing_env(),
-                                    Some(timpl.rustc_trait_ref.args),
+                                    Some(decl_args),
                                     method_decl.rustc_sig,
                                 );
                                 let sig: PolyFnSig<'tcx> = rustc_sig.sinto(s);
@@ -1972,10 +1991,13 @@ impl<'tcx> Fn<'tcx> {
         // Note: trait_ref.args doesn't include Self (it's existential), so we prepend dyn_self
         let mut full_args = vec![ty::GenericArg::from(dyn_self)];
         full_args.extend(trait_ref.args.iter());
-        let trait_args = tcx.mk_args(&full_args);
+        // The method may have early-bound lifetimes. Like rustc, we erase them.
+        let own_params = self.def_id.generics_of(s).own_params.iter();
+        full_args.extend(own_params.map(|_| ty::GenericArg::from(tcx.lifetimes.re_erased)));
+        let full_args = tcx.mk_args(&full_args);
 
         // Instantiate and normalize the signature.
-        let sig = substitute(tcx, s.typing_env(), Some(trait_args), self.rustc_sig);
+        let sig = substitute(tcx, s.typing_env(), Some(full_args), self.rustc_sig);
         // By-value receivers use `*mut Self` in the vtable, like rustc's vtable shims.
         if self.vtable_receiver_is_by_value(s) {
             sig.map_bound(|mut sig| {
