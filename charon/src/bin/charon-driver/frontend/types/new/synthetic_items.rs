@@ -336,6 +336,9 @@ impl<'tcx> GlobalCache<'tcx> {
             SyntheticItem::Str => {}
             SyntheticItem::FnPtr(_) | SyntheticItem::Dyn(_) => {
                 use rustc_trait_selection::infer::TyCtxtInferExt;
+                use rustc_trait_selection::traits::{
+                    self, query::evaluate_obligation::InferCtxtExt,
+                };
                 struct Params {
                     params: Vec<Option<(Symbol, ty::GenericParamDefKind)>>,
                 }
@@ -416,7 +419,7 @@ impl<'tcx> GlobalCache<'tcx> {
                     .infer_ctxt()
                     .ignoring_regions()
                     .build(ty::TypingMode::PostAnalysis);
-                let mut wf_clauses = rustc_trait_selection::traits::wf::obligations(
+                let mut wf_clauses = traits::wf::obligations(
                     &infcx,
                     ty::ParamEnv::empty(),
                     rustc_hir::def_id::CRATE_DEF_ID,
@@ -449,7 +452,15 @@ impl<'tcx> GlobalCache<'tcx> {
                             .filter_map(|(i, clause)| (i != index).then_some(*clause)),
                     )
                     .any(|implied| implied == clause);
-                    if follows_by_elaboration {
+                    // Such as `for<'a> (&'a T,): Tuple`.
+                    let always_holds = clause.as_trait_clause().is_some()
+                        && infcx.predicate_must_hold_modulo_regions(&traits::Obligation::new(
+                            tcx,
+                            traits::ObligationCause::dummy(),
+                            ty::ParamEnv::empty(),
+                            clause,
+                        ));
+                    if follows_by_elaboration || always_holds {
                         wf_clauses.remove(index);
                     } else {
                         index += 1;
@@ -612,12 +623,13 @@ impl DynShape {
 
     /// Proving that `dyn Trait` implements `Trait` and its supertraits requires their where
     /// clauses and the bounds of their associated types to hold for the `dyn` type. This returns
-    /// those that are about the generic parameters of the shape that `dyn_ty` is a part of.
+    /// those that are about the generic parameters of the shape that `dyn_ty` is a part of. The
+    /// predicates of `dyn_ty` must agree on the numbering of the variables they bind.
     fn trait_requirements<'tcx>(
         tcx: ty::TyCtxt<'tcx>,
         dyn_ty: ty::Ty<'tcx>,
     ) -> Vec<ty::Clause<'tcx>> {
-        // Erase the regions that are bound outside of the type; we ignore the clauses about them.
+        // Erase the regions that are bound outside of the type.
         let dyn_ty = ty::fold_regions(tcx, dyn_ty, |region, _| {
             if region.is_bound() {
                 tcx.lifetimes.re_erased
@@ -636,10 +648,7 @@ impl DynShape {
         // we're computing; instead we replace them with their value.
         let projections = preds
             .projection_bounds()
-            .map(|proj| {
-                tcx.instantiate_bound_regions_with_erased(proj)
-                    .with_self_ty(tcx, dyn_ty)
-            })
+            .map(|proj| proj.skip_binder().with_self_ty(tcx, dyn_ty))
             .collect_vec();
         struct MentionsTy<'tcx>(ty::Ty<'tcx>);
         impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for MentionsTy<'tcx> {
@@ -652,38 +661,65 @@ impl DynShape {
                 }
             }
         }
-        let mentions_dyn =
-            |clause: &ty::Clause<'tcx>| clause.visit_with(&mut MentionsTy(dyn_ty)).is_break();
+        let mentions_dyn = |clause: &ty::Binder<'tcx, ty::ClauseKind<'tcx>>| {
+            clause.visit_with(&mut MentionsTy(dyn_ty)).is_break()
+        };
 
-        let principal = tcx
-            .instantiate_bound_regions_with_erased(principal)
-            .with_self_ty(tcx, dyn_ty);
         let mut clauses = vec![];
-        for tref in ty::elaborate::supertraits(tcx, ty::Binder::dummy(principal)) {
-            let tref = tcx.instantiate_bound_regions_with_erased(tref.skip_normalization());
+        for tref in ty::elaborate::supertraits(tcx, principal.with_self_ty(tcx, dyn_ty)) {
+            let tref = tref.skip_normalization();
             let where_clauses = tcx
-                .clauses_of(tref.def_id)
-                .instantiate_own(tcx, tref.args)
-                .map(|(clause, _)| clause);
+                .clauses_of(tref.def_id())
+                .clauses
+                .iter()
+                .map(|(clause, _)| *clause);
             let assoc_ty_bounds = tcx
-                .associated_items(tref.def_id)
+                .associated_items(tref.def_id())
                 .in_definition_order()
                 .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
                 // The `dyn` type doesn't have these.
                 .filter(|assoc| !tcx.generics_require_sized_self(assoc.def_id))
-                .flat_map(|assoc| {
-                    tcx.item_bounds(assoc.def_id)
-                        .iter_instantiated(tcx, tref.args)
-                });
+                .flat_map(|assoc| tcx.item_bounds(assoc.def_id).skip_binder());
             clauses.extend(
                 where_clauses
                     .chain(assoc_ty_bounds)
                     .map(|clause| {
-                        replace_projections(tcx, &projections, clause.skip_normalization())
+                        // The variables that the `dyn` type binds stay bound in the clause.
+                        clause
+                            .instantiate_supertrait(tcx, tref)
+                            .kind()
+                            .map_bound(|kind| replace_projections(tcx, &projections, kind))
                     })
+                    .filter(|clause| clause.has_param() && !mentions_dyn(clause))
+                    .map(|clause| {
+                        // Bind the regions that we erased too.
+                        let mut bound_vars = clause.bound_vars().to_vec();
+                        let clause =
+                            ty::fold_regions(tcx, clause.skip_binder(), |region, depth| {
+                                if !region.is_erased() {
+                                    return region;
+                                }
+                                let var = ty::BoundRegion {
+                                    var: ty::BoundVar::from_usize(bound_vars.len()),
+                                    kind: ty::BoundRegionKind::Anon,
+                                };
+                                bound_vars.push(ty::BoundVariableKind::Region(var.kind));
+                                ty::Region::new_bound(tcx, depth, var)
+                            });
+                        let bound_vars = tcx.mk_bound_variable_kinds(&bound_vars);
+                        // This also removes the variables that the clause doesn't mention.
+                        tcx.anonymize_bound_vars(ty::Binder::bind_with_vars(clause, bound_vars))
+                    })
+                    // We ignore the outlives clauses about a bound region: they would have to hold
+                    // for all regions.
                     .filter(|clause| {
-                        clause.has_param() && !clause.has_erased_regions() && !mentions_dyn(clause)
-                    }),
+                        clause.bound_vars().is_empty()
+                            || !matches!(
+                                clause.skip_binder(),
+                                ty::ClauseKind::RegionOutlives(_) | ty::ClauseKind::TypeOutlives(_)
+                            )
+                    })
+                    .map(|clause| -> ty::Clause<'tcx> { clause.upcast(tcx) }),
             );
         }
         clauses

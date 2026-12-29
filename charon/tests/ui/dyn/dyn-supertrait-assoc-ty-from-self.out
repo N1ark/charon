@@ -70,14 +70,13 @@ where
 struct test_crate::Trait::{vtable}<'dyn0, A>
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (Option<A>[TraitClause0]: Sized),
 {
     size: usize,
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)),
     method_method: fn<'_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)) -> A,
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Super::{vtable}<'_, Option<A>[TraitClause0]>[TraitClause1],
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, Option<A>[TraitClause0]>[{built_in impl Sized for Option<A>[TraitClause0]}],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
@@ -91,7 +90,7 @@ where
     proof ImpliedClause2: (Self::Item: Sized)
     type Item
     fn method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause2, {built_in impl Sized for Option<Self::Item>[Self::ImpliedClause2]}]
+    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause2]
 }
 
 struct test_crate::Other::{vtable}<'dyn0, A>
@@ -118,15 +117,13 @@ struct test_crate::Chain::{vtable}<'dyn0, A, B>
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
-    TraitClause2: (Option<B>[TraitClause1]: Sized),
-    TraitClause3: ((A, Option<B>[TraitClause1]): Sized),
 {
     size: usize,
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)),
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Other::{vtable}<'_, (A, Option<B>[TraitClause1])>[TraitClause3],
-    super_trait_2: &'static test_crate::Trait::{vtable}<'_, B>[TraitClause1, TraitClause2],
+    super_trait_1: &'static test_crate::Other::{vtable}<'_, (A, Option<B>[TraitClause1])>[{built_in impl Sized for (A, Option<B>[TraitClause1])}],
+    super_trait_2: &'static test_crate::Trait::{vtable}<'_, B>[TraitClause1],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
@@ -139,7 +136,7 @@ where
     proof ImpliedClause1: (Self: Other)
     proof ImpliedClause2: (Self: Trait)
     proof ImpliedClause3: (X: Sized)
-    vtable: test_crate::Chain::{vtable}<'_, X, Self::ImpliedClause2::Item>[Self::ImpliedClause3, Self::ImpliedClause2::ImpliedClause2, {built_in impl Sized for Option<Self::ImpliedClause2::Item>[Self::ImpliedClause2::ImpliedClause2]}, {built_in impl Sized for (X, Option<Self::ImpliedClause2::Item>[Self::ImpliedClause2::ImpliedClause2])}]
+    vtable: test_crate::Chain::{vtable}<'_, X, Self::ImpliedClause2::Item>[Self::ImpliedClause3, Self::ImpliedClause2::ImpliedClause2]
 }
 
 // Full name: test_crate::Project
@@ -182,7 +179,6 @@ where
 fn {impl Super for (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)}::super_method<'dyn0, '_1, A>(_1: &'_1 (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)) -> Option<A>[TraitClause0]
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (Option<A>[TraitClause0]: Sized),
     Outlives0: ('dyn0: '_1),
     Outlives1: (A: '_1),
 {
@@ -211,7 +207,6 @@ where
 fn {impl Trait for (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)}::method<'dyn0, '_1, A>(_1: &'_1 (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)) -> A
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (Option<A>[TraitClause0]: Sized),
     Outlives0: ('dyn0: '_1),
     Outlives1: (A: '_1),
 {
@@ -272,8 +267,6 @@ fn {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClau
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
-    TraitClause2: (Option<B>[TraitClause1]: Sized),
-    TraitClause3: ((A, Option<B>[TraitClause1]): Sized),
     Outlives0: (A: '_1),
     Outlives1: ('dyn0: '_1),
     Outlives2: (B: '_1),
@@ -304,13 +297,11 @@ impl<'dyn0, A, B> Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
-    TraitClause2: (Option<B>[TraitClause1]: Sized),
-    TraitClause3: ((A, Option<B>[TraitClause1]): Sized),
 {
     proof ImpliedClause0: ((dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}
-    proof ImpliedClause1: (Option<B>[TraitClause1]: Sized) = TraitClause2
+    proof ImpliedClause1: (Option<B>[TraitClause1]: Sized) = {built_in impl Sized for Option<B>[TraitClause1]}
     type Out = Option<B>[TraitClause1]
-    fn super_method<'_0_1> = {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}::super_method<'dyn0, '_0_1, A, B>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]
+    fn super_method<'_0_1> = {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}::super_method<'dyn0, '_0_1, A, B>[TraitClause0, TraitClause1]
     vtable: lazy
 }
 
@@ -319,8 +310,6 @@ fn {impl Trait for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClau
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
-    TraitClause2: (Option<B>[TraitClause1]: Sized),
-    TraitClause3: ((A, Option<B>[TraitClause1]): Sized),
     Outlives0: (A: '_1),
     Outlives1: ('dyn0: '_1),
     Outlives2: (B: '_1),
@@ -351,14 +340,12 @@ impl<'dyn0, A, B> Trait for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[
 where
     TraitClause0: (A: Sized),
     TraitClause1: (B: Sized),
-    TraitClause2: (Option<B>[TraitClause1]: Sized),
-    TraitClause3: ((A, Option<B>[TraitClause1]): Sized),
 {
     proof ImpliedClause0: ((dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}
-    proof ImpliedClause1: ((dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0): Super) = {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}<'dyn0, A, B>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]
+    proof ImpliedClause1: ((dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0): Super) = {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}<'dyn0, A, B>[TraitClause0, TraitClause1]
     proof ImpliedClause2: (B: Sized) = TraitClause1
     type Item = B
-    fn method<'_0_1> = {impl Trait for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}::method<'dyn0, '_0_1, A, B>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]
+    fn method<'_0_1> = {impl Trait for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}::method<'dyn0, '_0_1, A, B>[TraitClause0, TraitClause1]
     vtable: lazy
 }
 
@@ -376,14 +363,14 @@ fn call<'_0>(x: &'_0 (dyn Trait<ImpliedClause1::Out = Option<u8>[{built_in impl 
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _2 = {impl Trait for (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)}::method<'18, '22, u8>[{built_in impl Sized for u8}, {built_in impl Sized for Option<u8>[{built_in impl Sized for u8}]}](move _3)
+    _2 = {impl Trait for (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)}::method<'18, '22, u8>[{built_in impl Sized for u8}](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
     storage_dead(_2)
     storage_live(_4)
     _4 = &(*x) with_metadata(read x.metadata)
-    _0 = {impl Super for (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)}::super_method<'27, '31, u8>[{built_in impl Sized for u8}, {built_in impl Sized for Option<u8>[{built_in impl Sized for u8}]}](move _4)
+    _0 = {impl Super for (dyn Trait<ImpliedClause1::Out = Option<A>[TraitClause0], Item = A> + 'dyn0)}::super_method<'27, '31, u8>[{built_in impl Sized for u8}](move _4)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_4)
@@ -429,7 +416,7 @@ fn call_chain<'_0>(x: &'_0 (dyn Chain<bool, ImpliedClause1::Assoc = (bool, Optio
     storage_live(_2)
     storage_live(_3)
     _3 = &(*x) with_metadata(read x.metadata)
-    _2 = {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}::super_method<'18, '22, bool, u8>[{built_in impl Sized for bool}, {built_in impl Sized for u8}, {built_in impl Sized for Option<u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for (bool, Option<u8>[{built_in impl Sized for u8}])}](move _3)
+    _2 = {impl Super for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}::super_method<'18, '22, bool, u8>[{built_in impl Sized for bool}, {built_in impl Sized for u8}](move _3)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_3)
@@ -437,7 +424,7 @@ fn call_chain<'_0>(x: &'_0 (dyn Chain<bool, ImpliedClause1::Assoc = (bool, Optio
     storage_live(_4)
     storage_live(_5)
     _5 = &(*x) with_metadata(read x.metadata)
-    _4 = generic<'55, (dyn Chain<bool, ImpliedClause1::Assoc = (bool, Option<u8>[{built_in impl Sized for u8}]), ImpliedClause1::ImpliedClause2::Out = Option<u8>[{built_in impl Sized for u8}], ImpliedClause2::Item = u8> + '35)>[{built_in impl MetaSized for (dyn Chain<bool, ImpliedClause1::Assoc = (bool, Option<u8>[{built_in impl Sized for u8}]), ImpliedClause1::ImpliedClause2::Out = Option<u8>[{built_in impl Sized for u8}], ImpliedClause2::Item = u8> + '39)}, {impl Trait for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}<'41, bool, u8>[{built_in impl Sized for bool}, {built_in impl Sized for u8}, {built_in impl Sized for Option<u8>[{built_in impl Sized for u8}]}, {built_in impl Sized for (bool, Option<u8>[{built_in impl Sized for u8}])}]](move _5)
+    _4 = generic<'55, (dyn Chain<bool, ImpliedClause1::Assoc = (bool, Option<u8>[{built_in impl Sized for u8}]), ImpliedClause1::ImpliedClause2::Out = Option<u8>[{built_in impl Sized for u8}], ImpliedClause2::Item = u8> + '35)>[{built_in impl MetaSized for (dyn Chain<bool, ImpliedClause1::Assoc = (bool, Option<u8>[{built_in impl Sized for u8}]), ImpliedClause1::ImpliedClause2::Out = Option<u8>[{built_in impl Sized for u8}], ImpliedClause2::Item = u8> + '39)}, {impl Trait for (dyn Chain<A, ImpliedClause1::Assoc = (A, Option<B>[TraitClause1]), ImpliedClause1::ImpliedClause2::Out = Option<B>[TraitClause1], ImpliedClause2::Item = B> + 'dyn0)}<'41, bool, u8>[{built_in impl Sized for bool}, {built_in impl Sized for u8}]](move _5)
     ↳⚡ storage_dead(x)
         unwind_continue
     storage_dead(_5)

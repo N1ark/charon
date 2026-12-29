@@ -1,5 +1,5 @@
 
-thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/synthetic_items.rs:538:45:
+thread 'rustc' panicked at src/bin/charon-driver/frontend/types/new/synthetic_items.rs:549:45:
 every `dyn` type has a vtable
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 error: The frontend panicked when translating `test_crate::DynSized`.

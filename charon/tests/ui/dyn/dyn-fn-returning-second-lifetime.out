@@ -185,14 +185,13 @@ pub trait Super<Self, Y>
 struct test_crate::Higher::{vtable}<'dyn0, A>
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (fn<'a>(&'a A): Sized),
-    TraitClause2: (A: Destruct),
+    TraitClause1: (A: Destruct),
 {
     size: usize,
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a>(&'a A)> + 'dyn0)),
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Super::{vtable}<'_, u8, fn<'_0_1>(&'_0_1 A)>[{built_in impl Sized for u8}, TraitClause1, {built_in impl Destruct for u8}, {built_in impl Destruct for fn<'_0_2>(&'_0_2 A)}],
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, u8, fn<'_0_1>(&'_0_1 A)>[{built_in impl Sized for u8}, {built_in impl Sized for fn<'_0_2>(&'_0_2 A)}, {built_in impl Destruct for u8}, {built_in impl Destruct for fn<'_0_2>(&'_0_2 A)}],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
@@ -207,7 +206,7 @@ where
     proof ImpliedClause3: (Self::Item: Sized)
     proof ImpliedClause4: (Self::Item: Destruct)
     type Item
-    vtable: test_crate::Higher::{vtable}<'_, Self::Item>[Self::ImpliedClause3, {built_in impl Sized for fn<'a>(&'a Self::Item)}, Self::ImpliedClause4]
+    vtable: test_crate::Higher::{vtable}<'_, Self::Item>[Self::ImpliedClause3, Self::ImpliedClause4]
 }
 
 struct test_crate::Trait::{vtable}<'dyn0, A, B, C>
@@ -244,8 +243,7 @@ pub trait Trait<Self, X, Y>
 unsafe fn {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}::drop_glue<'dyn0, '_1, A>(_1: &'_1 mut (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0))
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (fn<'a>(&'a A): Sized),
-    TraitClause2: (A: Destruct),
+    TraitClause1: (A: Destruct),
     Outlives0: ('dyn0: '_1),
     Outlives1: (A: '_1),
 {
@@ -274,10 +272,9 @@ where
 impl<'dyn0, A> Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (fn<'a>(&'a A): Sized),
-    TraitClause2: (A: Destruct),
+    TraitClause1: (A: Destruct),
 {
-    fn drop_glue<'_0_1> = {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}::drop_glue<'dyn0, '_0_1, A>[TraitClause0, TraitClause1, TraitClause2]
+    fn drop_glue<'_0_1> = {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}::drop_glue<'dyn0, '_0_1, A>[TraitClause0, TraitClause1]
     vtable: lazy
 }
 
@@ -585,14 +582,14 @@ pub fn drop_fn(_1: Box<(dyn for<'a, 'b> Trait<&'a u8, fn<'_0_3>(&'_0_3 u8, &'b u
 }
 
 // Full name: test_crate::given
-pub fn given(_1: Box<(dyn Higher<Item = u8, ImpliedClause1::Out = fn<'b>(&'b u8)> + 'static)>[{built_in impl MetaSized for (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'b>(&'b u8)> + 'static)}, {built_in impl Sized for Global}, {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}<'static, u8>[{built_in impl Sized for u8}, {built_in impl Sized for fn<'a>(&'a u8)}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}])
+pub fn given(_1: Box<(dyn Higher<Item = u8, ImpliedClause1::Out = fn<'b>(&'b u8)> + 'static)>[{built_in impl MetaSized for (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'b>(&'b u8)> + 'static)}, {built_in impl Sized for Global}, {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}<'static, u8>[{built_in impl Sized for u8}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}])
 {
     let mut _0: (); // return
-    let mut _1: Box<(dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_3>(&'_0_3 u8)> + '14)>[{built_in impl MetaSized for (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_4>(&'_0_4 u8)> + '21)}, {built_in impl Sized for Global}, {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}<'23, u8>[{built_in impl Sized for u8}, {built_in impl Sized for fn<'a>(&'a u8)}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]; // arg #1
+    let mut _1: Box<(dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_3>(&'_0_3 u8)> + '14)>[{built_in impl MetaSized for (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_4>(&'_0_4 u8)> + '21)}, {built_in impl Sized for Global}, {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}<'23, u8>[{built_in impl Sized for u8}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]; // arg #1
 
     storage_live(_0)
     _0 = ()
-    drop[impl_Destruct_for_Box::drop_glue<'50, (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_3>(&'_0_3 u8)> + '38), Global>[{built_in impl MetaSized for (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_4>(&'_0_4 u8)> + '38)}, {built_in impl Sized for Global}, {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}<'49, u8>[{built_in impl Sized for u8}, {built_in impl Sized for fn<'a>(&'a u8)}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]] _1
+    drop[impl_Destruct_for_Box::drop_glue<'50, (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_3>(&'_0_3 u8)> + '38), Global>[{built_in impl MetaSized for (dyn Higher<Item = u8, ImpliedClause1::Out = fn<'_0_4>(&'_0_4 u8)> + '38)}, {built_in impl Sized for Global}, {impl Destruct for (dyn Higher<Item = A, ImpliedClause1::Out = fn<'a where A: 'a>(&'a A)> + 'dyn0)}<'49, u8>[{built_in impl Sized for u8}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]] _1
     ↳⚡ storage_dead(_1)
         unwind_continue
     storage_dead(_1)

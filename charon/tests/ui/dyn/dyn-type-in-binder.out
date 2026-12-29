@@ -200,14 +200,13 @@ pub trait Super<Self>
 struct test_crate::Trait::{vtable}<'dyn0, A>
 where
     TraitClause0: (A: Sized),
-    TraitClause1: (fn<'a>(&'a A): Sized),
-    TraitClause2: (A: Destruct),
+    TraitClause1: (A: Destruct),
 {
     size: usize,
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<ImpliedClause1::Out = fn<'a>(&'a A), Item = A> + 'dyn0)),
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Super::{vtable}<'_, fn<'_0_1>(&'_0_1 A)>[TraitClause1, {built_in impl Destruct for fn<'_0_2>(&'_0_2 A)}],
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, fn<'_0_1>(&'_0_1 A)>[{built_in impl Sized for fn<'_0_2>(&'_0_2 A)}, {built_in impl Destruct for fn<'_0_2>(&'_0_2 A)}],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
@@ -222,7 +221,7 @@ where
     proof ImpliedClause3: (Self::Item: Sized)
     proof ImpliedClause4: (Self::Item: Destruct)
     type Item
-    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause3, {built_in impl Sized for fn<'a>(&'a Self::Item)}, Self::ImpliedClause4]
+    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause3, Self::ImpliedClause4]
 }
 
 // Full name: {impl Clone for fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B}::clone
@@ -235,7 +234,7 @@ where
     Outlives0: (B: '_2),
 {
     let mut _0: fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B; // return
-    let _1: &'75 fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B; // arg #1
+    let _1: &'47 fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B; // arg #1
 
     storage_live(_0)
     _0 = copy (*_1)
@@ -903,12 +902,12 @@ pub fn given(f: fn<'x, 'y where 'x: 'y>(&'y (dyn Trait<ImpliedClause1::Out = fn<
 {
     let mut _0: fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // return
     let f: fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // arg #1
-    let mut _2: &'89 fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // anonymous local
+    let mut _2: &'56 fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // anonymous local
 
     storage_live(_0)
     storage_live(_2)
     _2 = &f
-    _0 = {impl Clone for fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B}::clone<'272, '273, '486, u8, ()>[for<'_0_1, '_1_1 where '_1_1: '_0_1> {built_in impl Sized for &'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)}, for<'_0_1, '_1_1> {built_in impl Sized for ()}, {built_in impl Destruct for u8}, {built_in impl Destruct for ()}](move _2)
+    _0 = {impl Clone for fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B}::clone<'183, '184, '334, u8, ()>[for<'_0_1, '_1_1 where '_1_1: '_0_1> {built_in impl Sized for &'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)}, for<'_0_1, '_1_1> {built_in impl Sized for ()}, {built_in impl Destruct for u8}, {built_in impl Destruct for ()}](move _2)
     ↳⚡ storage_dead(f)
         unwind_continue
     storage_dead(_2)
