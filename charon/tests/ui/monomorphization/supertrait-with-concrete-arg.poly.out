@@ -41,7 +41,7 @@ pub trait Child<Self>
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Parent<Concrete>)
     proof ImpliedClause2: (Self: Parent<Wrapper<u8>[{built_in impl Sized for u8}]>)
-    vtable: test_crate::Child::{vtable}<'_>[{built_in impl MetaSized for Wrapper<u8>[{built_in impl Sized for u8}]}, {built_in impl MetaSized for Concrete}]
+    vtable: test_crate::Child::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl Parent<Concrete> for ()}

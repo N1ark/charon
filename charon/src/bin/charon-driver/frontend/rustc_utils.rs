@@ -790,48 +790,33 @@ pub fn get_method_sig<'tcx>(
 }
 
 /// Generates a list of `<trait_ref>::Ty` type aliases for each non-gat associated type of the
-/// given trait and its parents, in a specific order.
+/// given trait and its parents. The order is that of rustc's `dyn` types: we elaborate the trait
+/// before we substitute its args, so that it's the same for all args.
 pub fn assoc_tys_for_trait<'tcx>(
     tcx: ty::TyCtxt<'tcx>,
     typing_env: ty::TypingEnv<'tcx>,
     tref: ty::TraitRef<'tcx>,
 ) -> impl IntoIterator<Item = ty::AliasTy<'tcx>> {
-    type AssocTys<'tcx> = indexmap::IndexSet<ty::AliasTy<'tcx>, rustc_hash::FxBuildHasher>;
-    fn gather_assoc_tys<'tcx>(
-        tcx: ty::TyCtxt<'tcx>,
-        typing_env: ty::TypingEnv<'tcx>,
-        assoc_tys: &mut AssocTys<'tcx>,
-        tref: ty::TraitRef<'tcx>,
-    ) {
-        assoc_tys.extend(
-            tcx.associated_items(tref.def_id)
-                .in_definition_order()
-                .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
-                .filter(|assoc| {
-                    tcx.generics_of(assoc.def_id).own_params.is_empty()
-                        && tcx.clauses_of(assoc.def_id).clauses.is_empty()
-                })
-                .map(|assoc| {
-                    let alias_ty = ty::AliasTyKind::Projection {
-                        def_id: assoc.def_id,
-                    };
-                    ty::AliasTy::new(tcx, alias_ty, tref.args)
-                }),
-        );
-        for clause in tcx
-            .explicit_super_clauses_of(tref.def_id)
-            .map_bound(|clauses| clauses.iter().map(|(clause, _span)| *clause))
-            .iter_instantiated(tcx, tref.args)
-        {
-            if let Some(pred) = clause.as_trait_clause() {
-                let tref = erase_and_norm(tcx, typing_env, pred.map(|b| b.skip_binder().trait_ref));
-                gather_assoc_tys(tcx, typing_env, assoc_tys, tref);
-            }
-        }
-    }
-    let mut ret = AssocTys::default();
-    gather_assoc_tys(tcx, typing_env, &mut ret, tref);
-    ret
+    let identity_tref = ty::TraitRef::identity(tcx, tref.def_id);
+    ty::elaborate::supertraits(tcx, ty::Binder::dummy(identity_tref)).flat_map(move |super_tref| {
+        let super_tref = ty::EarlyBinder::bind(tcx, super_tref.skip_normalization())
+            .instantiate(tcx, tref.args)
+            .map(|super_tref| super_tref.skip_binder());
+        let super_tref = erase_and_norm(tcx, typing_env, super_tref);
+        tcx.associated_items(super_tref.def_id)
+            .in_definition_order()
+            .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
+            .filter(move |assoc| {
+                tcx.generics_of(assoc.def_id).own_params.is_empty()
+                    && tcx.clauses_of(assoc.def_id).clauses.is_empty()
+            })
+            .map(move |assoc| {
+                let alias_ty = ty::AliasTyKind::Projection {
+                    def_id: assoc.def_id,
+                };
+                ty::AliasTy::new(tcx, alias_ty, super_tref.args)
+            })
+    })
 }
 
 /// Whether this trait gets a vtable. This differs from rustc's dyn-compatibility in that we define

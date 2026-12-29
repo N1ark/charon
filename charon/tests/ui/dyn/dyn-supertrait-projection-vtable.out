@@ -63,18 +63,17 @@ trait Super<Self, X>
     vtable: test_crate::Super::{vtable}<'_, X, Self::A>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
-struct test_crate::Callback::{vtable}<'dyn0, A, B>
+struct test_crate::Callback::{vtable}<'dyn0, A>
 where
     TraitClause0: (A: Sized),
     TraitClause1: (A: Foo),
     TraitClause2: (TraitClause1::V: Sized),
-    TraitClause3: (B: Sized),
 {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Callback<A, ImpliedClause1::A = B> + 'dyn0)),
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Callback<A, ImpliedClause1::A = ()> + 'dyn0)),
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Super::{vtable}<'_, TraitClause1::V, B>[TraitClause2, TraitClause3],
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, TraitClause1::V, ()>[TraitClause2, {built_in impl Sized for ()}],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
@@ -87,7 +86,7 @@ where
     proof ImpliedClause1: (Self: Super<Self::ImpliedClause3::V>)
     proof ImpliedClause2: (T: Sized)
     proof ImpliedClause3: (T: Foo)
-    vtable: test_crate::Callback::{vtable}<'_, T, ()>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1, {built_in impl Sized for ()}]
+    vtable: test_crate::Callback::{vtable}<'_, T>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1]
 }
 
 // Full name: test_crate::Bar

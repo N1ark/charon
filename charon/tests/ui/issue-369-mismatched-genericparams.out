@@ -42,7 +42,7 @@ pub trait Try<Self>
     proof ImpliedClause1: (Self: FromResidual<()>)
     proof ImpliedClause2: (Self::Residual: Sized)
     type Residual
-    vtable: test_crate::Try::{vtable}<'_, Self::Residual>[Self::ImpliedClause2, {built_in impl Sized for ()}]
+    vtable: test_crate::Try::{vtable}<'_, Self::Residual>[Self::ImpliedClause2]
 }
 
 // Full name: test_crate::{impl FromResidual<()> for Option<T>[TraitClause0]}

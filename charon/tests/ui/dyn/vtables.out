@@ -149,11 +149,7 @@ trait BaseOn<Self, T>
     vtable: test_crate::BaseOn::{vtable}<'_, T>[Self::ImpliedClause1]
 }
 
-struct test_crate::Both32And64::{vtable}<'dyn0>
-where
-    TraitClause0: (i64: Sized),
-    TraitClause1: (i32: Sized),
-{
+struct test_crate::Both32And64::{vtable}<'dyn0> {
     size: usize,
     align: usize,
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Both32And64 + 'dyn0)),
@@ -171,7 +167,7 @@ trait Both32And64<Self>
     proof ImpliedClause1: (Self: BaseOn<i32>)
     proof ImpliedClause2: (Self: BaseOn<i64>)
     fn both_operate<'_0_1, '_1_1, '_2_1, Outlives0: (Self: '_0_1)> = test_crate::Both32And64::both_operate<'_0_1, '_1_1, '_2_1, Self>[Self]
-    vtable: test_crate::Both32And64::{vtable}<'_>[{built_in impl Sized for i64}, {built_in impl Sized for i32}]
+    vtable: test_crate::Both32And64::{vtable}<'_>
 }
 
 struct test_crate::Super::{vtable}<'dyn0, A>
@@ -307,8 +303,6 @@ where
 // Full name: {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate
 fn {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'dyn0, '_1, '_2, '_3>(_1: &'_1 (dyn Both32And64 + 'dyn0), _2: &'_2 i32, _3: &'_3 i64)
 where
-    TraitClause0: (i64: Sized),
-    TraitClause1: (i32: Sized),
     Outlives0: ('dyn0: '_1),
 {
     let mut _0: (); // return
@@ -1119,14 +1113,14 @@ impl "impl_Both32And64_for_i32" Both32And64 for i32 {
 }
 
 // Full name: test_crate::{impl Both32And64 for i32}::{vtable}
-vtable impl_Both32And64_for_i32::{vtable}: test_crate::Both32And64::{vtable}<'_>[{built_in impl Sized for i64}, {built_in impl Sized for i32}] = test_crate::Both32And64::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Both32And64_for_i32::{vtable_drop_shim}<'_>), method_both_operate: fnptr(test_crate::Both32And64::both_operate::{vtable_method}<'_, '_, '_, i32>[impl_Both32And64_for_i32]), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_BaseOn_i32_for_i32::{vtable}, super_trait_2: &impl_BaseOn_i64_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
+vtable impl_Both32And64_for_i32::{vtable}: test_crate::Both32And64::{vtable}<'_> = test_crate::Both32And64::{vtable} { size: size_of::<i32>(), align: align_of::<i32>(), drop: fnptr(impl_Both32And64_for_i32::{vtable_drop_shim}<'_>), method_both_operate: fnptr(test_crate::Both32And64::both_operate::{vtable_method}<'_, '_, '_, i32>[impl_Both32And64_for_i32]), super_trait_0: &impl_MetaSized_for_T::{vtable}<i32>, super_trait_1: &impl_BaseOn_i32_for_i32::{vtable}, super_trait_2: &impl_BaseOn_i64_for_i32::{vtable}, root: &impl_Destruct_for_T::{vtable}<i32> }
 
 // Full name: test_crate::Alias
 trait Alias<Self>
 {
     proof ImpliedClause0: (Self: MetaSized)
     proof ImpliedClause1: (Self: Both32And64)
-    vtable: test_crate::Alias::{vtable}<'_>[{built_in impl Sized for i64}, {built_in impl Sized for i32}]
+    vtable: test_crate::Alias::{vtable}<'_>
 }
 
 // Full name: test_crate::{impl LifetimeTrait for i32}::lifetime_method::{promoted_const}
@@ -1292,7 +1286,7 @@ fn use_alias<'_0>(x: &'_0 (dyn Both32And64 + '_0))
     _8 = move _11
     _7 = &(*_8)
     _6 = &(*_7)
-    _2 = {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'29, '37, '38, '39>[{built_in impl Sized for i64}, {built_in impl Sized for i32}](move _3, move _4, move _6)
+    _2 = {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'29, '37, '38, '39>(move _3, move _4, move _6)
     ↳⚡ storage_dead(_9)
         storage_dead(_8)
         storage_dead(x)
@@ -2463,7 +2457,7 @@ fn main()
         _80 = move _91
         _53 = &(*_80)
         _52 = &(*_53)
-        _48 = {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'328, '336, '337, '338>[{built_in impl Sized for i64}, {built_in impl Sized for i32}](move _49, move _50, move _52)
+        _48 = {impl Both32And64 for (dyn Both32And64 + 'dyn0)}::both_operate<'328, '336, '337, '338>(move _49, move _50, move _52)
         ↳⚡ storage_dead(_85)
             storage_dead(_84)
             storage_dead(_83)

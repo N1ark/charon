@@ -595,25 +595,64 @@ impl DynShape {
         preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
         region: ty::Region<'tcx>,
     ) -> (Self, ty::GenericArgs<'tcx>) {
+        let dummy_self = tcx.types.trait_object_dummy_self;
+        // For each projection, the supertrait it's for, and its value if a bound on the supertrait
+        // gives it, such as `Out = X` for `trait Trait<X>: Super<Out = X>`.
+        let projections = |principal: Option<ty::PolyExistentialTraitRef<'tcx>>| {
+            let principal: Option<ty::Clause<'tcx>> =
+                principal.map(|principal| principal.with_self_ty(tcx, dummy_self).upcast(tcx));
+            let clauses = ty::elaborate::elaborate(tcx, principal)
+                .filter_only_self()
+                .collect_vec();
+            let mut counts: HashMap<RDefId, usize> = HashMap::default();
+            preds
+                .projection_bounds()
+                .map(|proj| {
+                    // If a trait is a supertrait several times, with different args, its projections
+                    // are in the same order.
+                    let count = counts.entry(proj.item_def_id()).or_default();
+                    *count += 1;
+                    let supertrait = clauses
+                        .iter()
+                        .filter_map(|clause| clause.as_trait_clause())
+                        .filter(|clause| clause.def_id() == tcx.parent(proj.item_def_id()))
+                        .take(*count)
+                        .last()
+                        .unwrap()
+                        .map_bound(|clause| clause.trait_ref);
+                    let value = clauses
+                        .iter()
+                        .filter_map(|clause| clause.as_projection_clause())
+                        .filter(|clause| clause.item_def_id() == proj.item_def_id())
+                        .find(|clause| {
+                            clause.map_bound(|clause| clause.projection_term.trait_ref(tcx))
+                                == supertrait
+                        })
+                        .map(|clause| clause.skip_binder().term)
+                        // Like rustc, we ignore the values that mention `Self`.
+                        .filter(|term| !term.walk().any(|arg| arg == dummy_self.into()));
+                    (supertrait, value)
+                })
+                .collect_vec()
+        };
         // The args of the projections are determined by the principal trait, since they are the
-        // args of one of its supertraits. So we only freshen the principal trait, the projection
-        // terms and the region, then recompute the projection args from the freshened principal.
+        // args of one of its supertraits. So are some of the terms. So we only freshen the
+        // principal trait, the other terms and the region, then recompute the rest from the
+        // freshened principal.
         let principal = preds.principal();
+        let is_fixed = projections(principal)
+            .into_iter()
+            .map(|(_, value)| value.is_some())
+            .collect_vec();
         let terms: Vec<_> = preds
             .projection_bounds()
-            .map(|proj| proj.map_bound(|proj| proj.term))
+            .zip(&is_fixed)
+            .filter(|(_, is_fixed)| !**is_fixed)
+            .map(|(proj, _)| proj.map_bound(|proj| proj.term))
             .collect();
         let ((principal, terms, region), args) =
             extract_shape(tcx, (principal, terms, region), dyn_lifetime_param_name);
-        let supertraits = match principal {
-            Some(principal) => {
-                let principal = principal.with_self_ty(tcx, tcx.types.trait_object_dummy_self);
-                ty::elaborate::supertraits(tcx, principal)
-                    .map(|tref| tref.skip_normalization())
-                    .collect_vec()
-            }
-            None => vec![],
-        };
+        let mut projections = projections(principal).into_iter().zip(is_fixed);
         let mut terms = terms.into_iter();
         let preds = tcx.mk_poly_existential_predicates_from_iter(preds.iter().map(|pred| {
             match pred.skip_binder() {
@@ -621,19 +660,19 @@ impl DynShape {
                     .unwrap()
                     .map_bound(ty::ExistentialPredicate::Trait),
                 ty::ExistentialPredicate::Projection(proj) => {
-                    let term = terms.next().unwrap();
-                    let trait_id = tcx.parent(proj.def_id);
-                    let supertrait = supertraits
-                        .iter()
-                        .find(|tref| tref.def_id() == trait_id)
-                        .unwrap();
+                    let ((supertrait, value), is_fixed) = projections.next().unwrap();
+                    let term = if is_fixed {
+                        value.unwrap()
+                    } else {
+                        terms.next().unwrap().skip_binder()
+                    };
                     supertrait.map_bound(|tref| {
                         let alias_kind = ty::AliasTyKind::Projection {
                             def_id: proj.def_id,
                         };
                         let proj = ty::ProjectionClause {
                             projection_term: ty::AliasTy::new(tcx, alias_kind, tref.args).into(),
-                            term: term.skip_binder(),
+                            term,
                         };
                         let proj = ty::ExistentialProjection::erase_self_ty(tcx, proj);
                         ty::ExistentialPredicate::Projection(proj)
@@ -735,7 +774,9 @@ impl DynShape {
                             .skip_normalization()
                             .fold_with(&mut replace_projections)
                     })
-                    .filter(|clause| !clause.has_erased_regions() && !mentions_dyn(clause)),
+                    .filter(|clause| {
+                        clause.has_param() && !clause.has_erased_regions() && !mentions_dyn(clause)
+                    }),
             );
         }
         clauses

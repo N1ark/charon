@@ -1,0 +1,488 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+struct () {}
+
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+
+struct test_crate::Super::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<A, Out = B> + 'dyn0)),
+    method_out: fn<'_0_1>(&'_0_1 (dyn Super<A, Out = B> + 'dyn0)) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Super
+trait Super<Self, Y>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Y: Sized)
+    proof ImpliedClause2: (Self::Out: Sized)
+    type Out
+    fn out<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Super::{vtable}<'_, Y, Self::Out>[Self::ImpliedClause1, Self::ImpliedClause2]
+}
+
+struct test_crate::Middle::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: ((A, A): Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Middle<A, ImpliedClause1::Out = (A, A)> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, A, (A, A)>[TraitClause0, TraitClause1],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Middle
+trait Middle<Self, X>
+where
+    TypeConstraint0: Self::ImpliedClause1::Out = (X, X),
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Super<X>)
+    proof ImpliedClause2: (X: Sized)
+    vtable: test_crate::Middle::{vtable}<'_, X>[Self::ImpliedClause2, {built_in impl Sized for (X, X)}]
+}
+
+struct test_crate::Trait::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: ((A, A): Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)),
+    method_own: fn<'_0_1>(&'_0_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)) -> B,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Middle::{vtable}<'_, A>[TraitClause1, TraitClause2],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self, X>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Middle<X>)
+    proof ImpliedClause2: (X: Sized)
+    proof ImpliedClause3: (Self::Own: Sized)
+    type Own
+    fn own<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Trait::{vtable}<'_, X, Self::Own>[Self::ImpliedClause3, Self::ImpliedClause2, {built_in impl Sized for (X, X)}]
+}
+
+// Full name: {impl Super<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}::out
+fn {impl Super<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}::out<'dyn0, '_1, A, B>(_1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)) -> (A, A)
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: ((A, A): Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+{
+    let mut _0: (A, A); // return
+    let mut _1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Super<A, Out = (A, A)> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where A: '_0_1>(&'_0_1 (dyn Super<A, Out = (A, A)> + '3)) -> (A, A); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn Super<A, Out = (A, A)> + '9),  at [5, 4]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_out>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Super<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}
+impl<'dyn0, A, B> Super<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: ((A, A): Sized),
+{
+    proof ImpliedClause0: ((dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}
+    proof ImpliedClause1: (A: Sized) = TraitClause1
+    proof ImpliedClause2: ((A, A): Sized) = TraitClause2
+    type Out = (A, A)
+    fn out<'_0_1> = {impl Super<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}::out<'dyn0, '_0_1, A, B>[TraitClause0, TraitClause1, TraitClause2]
+    vtable: lazy
+}
+
+// Full name: {impl Middle<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}
+impl<'dyn0, A, B> Middle<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: ((A, A): Sized),
+{
+    proof ImpliedClause0: ((dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}
+    proof ImpliedClause1: ((dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0): Super<A>) = {impl Super<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}<'dyn0, A, B>[TraitClause0, TraitClause1, TraitClause2]
+    proof ImpliedClause2: (A: Sized) = TraitClause1
+    vtable: lazy
+}
+
+// Full name: {impl Trait<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}::own
+fn {impl Trait<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}::own<'dyn0, '_1, A, B>(_1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)) -> B
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: ((A, A): Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+{
+    let mut _0: B; // return
+    let mut _1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where A: '_0_1, B: '_0_1, 'dyn0: '_0_1>(&'_0_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + '2)) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_own>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Trait<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}
+impl<'dyn0, A, B> Trait<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: ((A, A): Sized),
+{
+    proof ImpliedClause0: ((dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}
+    proof ImpliedClause1: ((dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0): Middle<A>) = {impl Middle<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}<'dyn0, A, B>[TraitClause0, TraitClause1, TraitClause2]
+    proof ImpliedClause2: (A: Sized) = TraitClause1
+    proof ImpliedClause3: (B: Sized) = TraitClause0
+    type Own = B
+    fn own<'_0_1> = {impl Trait<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}::own<'dyn0, '_0_1, A, B>[TraitClause0, TraitClause1, TraitClause2]
+    vtable: lazy
+}
+
+// Full name: test_crate::S
+struct S {}
+
+// Full name: test_crate::{impl Super<u8> for S}::out
+fn impl_Super_u8_for_S::out<'_0>(self: &'_0 S) -> (u8, u8)
+{
+    let mut _0: (u8, u8); // return
+    let self: &'1 S; // arg #1
+
+    storage_live(_0)
+    _0 = (const 1u8, const 2u8)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Super<u8> for S}::out::{vtable_method}
+fn impl_Super_u8_for_S::out::{vtable_method}<'_0>(_1: &'_0 (dyn Super<u8, Out = (u8, u8)>)) -> (u8, u8)
+{
+    let mut _0: (u8, u8); // return
+    let mut _1: &'_0 (dyn Super<u8, Out = (u8, u8)> + '0); // arg #1
+    let mut _2: &'_0 S; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 S>(move _1)
+    _0 = impl_Super_u8_for_S::out<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Super<u8> for S}::{vtable_drop_shim}
+unsafe fn impl_Super_u8_for_S::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Super<u8, Out = (u8, u8)>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Super<u8, Out = (u8, u8)> + '0); // arg #1
+    let mut target_self: &'_0 mut S; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut S>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Super<u8> for S}::{vtable}
+vtable impl_Super_u8_for_S::{vtable}: test_crate::Super::{vtable}<'_, u8, (u8, u8)>[{built_in impl Sized for u8}, {built_in impl Sized for (u8, u8)}] = test_crate::Super::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Super_u8_for_S::{vtable_drop_shim}<'_>), method_out: fnptr(impl_Super_u8_for_S::out::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<S>, root: &impl_Destruct_for_T::{vtable}<S> }
+
+// Full name: test_crate::{impl Super<u8> for S}
+impl "impl_Super_u8_for_S" Super<u8> for S {
+    proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
+    proof ImpliedClause1: (u8: Sized) = {built_in impl Sized for u8}
+    proof ImpliedClause2: ((u8, u8): Sized) = {built_in impl Sized for (u8, u8)}
+    type Out = (u8, u8)
+    fn out<'_0_1> = impl_Super_u8_for_S::out<'_0_1>
+    vtable: impl_Super_u8_for_S::{vtable}
+}
+
+// Full name: test_crate::{impl Middle<u8> for S}::{vtable_drop_shim}
+unsafe fn impl_Middle_u8_for_S::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Middle<u8, ImpliedClause1::Out = (u8, u8)>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Middle<u8, ImpliedClause1::Out = (u8, u8)> + '0); // arg #1
+    let mut target_self: &'_0 mut S; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut S>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Middle<u8> for S}::{vtable}
+vtable impl_Middle_u8_for_S::{vtable}: test_crate::Middle::{vtable}<'_, u8>[{built_in impl Sized for u8}, {built_in impl Sized for (u8, u8)}] = test_crate::Middle::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Middle_u8_for_S::{vtable_drop_shim}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<S>, super_trait_1: &impl_Super_u8_for_S::{vtable}, root: &impl_Destruct_for_T::{vtable}<S> }
+
+// Full name: test_crate::{impl Middle<u8> for S}
+impl "impl_Middle_u8_for_S" Middle<u8> for S {
+    proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
+    proof ImpliedClause1: (S: Super<u8>) = impl_Super_u8_for_S
+    proof ImpliedClause2: (u8: Sized) = {built_in impl Sized for u8}
+    vtable: impl_Middle_u8_for_S::{vtable}
+}
+
+// Full name: test_crate::{impl Trait<u8> for S}::own
+fn impl_Trait_u8_for_S::own<'_0>(self: &'_0 S) -> u16
+{
+    let mut _0: u16; // return
+    let self: &'1 S; // arg #1
+
+    storage_live(_0)
+    _0 = const 3u16
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait<u8> for S}::own::{vtable_method}
+fn impl_Trait_u8_for_S::own::{vtable_method}<'_0>(_1: &'_0 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16>)) -> u16
+{
+    let mut _0: u16; // return
+    let mut _1: &'_0 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '0); // arg #1
+    let mut _2: &'_0 S; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 S>(move _1)
+    _0 = impl_Trait_u8_for_S::own<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait<u8> for S}::{vtable_drop_shim}
+unsafe fn impl_Trait_u8_for_S::{vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16>))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '0); // arg #1
+    let mut target_self: &'_0 mut S; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut S>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Trait<u8> for S}::{vtable}
+vtable impl_Trait_u8_for_S::{vtable}: test_crate::Trait::{vtable}<'_, u8, u16>[{built_in impl Sized for u16}, {built_in impl Sized for u8}, {built_in impl Sized for (u8, u8)}] = test_crate::Trait::{vtable} { size: size_of::<S>(), align: align_of::<S>(), drop: fnptr(impl_Trait_u8_for_S::{vtable_drop_shim}<'_>), method_own: fnptr(impl_Trait_u8_for_S::own::{vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<S>, super_trait_1: &impl_Middle_u8_for_S::{vtable}, root: &impl_Destruct_for_T::{vtable}<S> }
+
+// Full name: test_crate::{impl Trait<u8> for S}
+impl "impl_Trait_u8_for_S" Trait<u8> for S {
+    proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
+    proof ImpliedClause1: (S: Middle<u8>) = impl_Middle_u8_for_S
+    proof ImpliedClause2: (u8: Sized) = {built_in impl Sized for u8}
+    proof ImpliedClause3: (u16: Sized) = {built_in impl Sized for u16}
+    type Own = u16
+    fn own<'_0_1> = impl_Trait_u8_for_S::own<'_0_1>
+    vtable: impl_Trait_u8_for_S::{vtable}
+}
+
+// Full name: test_crate::generic
+fn generic<'_0, T>(x: &'_0 T) -> ((u8, u8), TraitClause1::Own)
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (T: Trait<u8>),
+    Outlives0: (T: '_0),
+{
+    let mut _0: ((u8, u8), TraitClause1::Own); // return
+    let x: &'1 T; // arg #1
+    let mut _2: (u8, u8); // anonymous local
+    let mut _3: &'2 T; // anonymous local
+    let mut _4: TraitClause1::Own; // anonymous local
+    let mut _5: &'3 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    _2 = TraitClause1::ImpliedClause1::ImpliedClause1::out<'7>(move _3)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    _4 = TraitClause1::own<'11>(move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    _0 = (move _2, move _4)
+    conditional_drop[{built_in impl Destruct for TraitClause1::Own}::drop_glue<'12>] _4
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+    let x: &'30 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '31); // local
+        where x :< &'5 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '6);
+        where x := &'12 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '13);
+    let mut _2: &'34 S; // anonymous local
+    let _3: &'35 S; // anonymous local
+    let _4: ((u8, u8), u16); // anonymous local
+    let mut _5: &'36 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '37); // anonymous local
+    let mut _6: &'44 (dyn Super<u8, Out = (u8, u8)> + '45); // anonymous local
+        where _6 :< &'23 (dyn Super<u8, Out = (u8, u8)> + '24);
+    let mut _7: &'47 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '48); // anonymous local
+    let mut _8: &'50 S; // anonymous local
+    let mut _9: &'51 S; // anonymous local
+    let mut _10: &'94 S; // anonymous local
+    let mut _11: S; // anonymous local
+
+    storage_live(_9)
+    storage_live(_10)
+    storage_live(_11)
+    _11 = S {  }
+    _10 = &_11
+    _9 = move _10
+    storage_live(_0)
+    storage_live(_8)
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
+    set '15: '17
+    set '16: '17
+    set '22: '23
+    set '24: '23
+    storage_live(x)
+    storage_live(_2)
+    storage_live(_3)
+    _8 = move _9
+    _3 = &(*_8)
+    _2 = &(*_3)
+    x = unsize_cast<&'52 (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '53), &impl_Trait_u8_for_S::{vtable}>(move _2)
+    storage_dead(_2)
+    fake_read(x)
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    _4 = generic<'88, (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '68)>[{built_in impl MetaSized for (dyn Trait<u8, ImpliedClause1::ImpliedClause1::Out = (u8, u8), Own = u16> + '72)}, {impl Trait<A> for (dyn Trait<A, ImpliedClause1::ImpliedClause1::Out = (A, A), Own = B> + 'dyn0)}<'74, u8, u16>[{built_in impl Sized for u16}, {built_in impl Sized for u8}, {built_in impl Sized for (u8, u8)}]](move _5)
+    ↳⚡ storage_dead(_8)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = &(*x) with_metadata(read x.metadata)
+    _6 = unsize_cast<&'91 (dyn Super<u8, Out = (u8, u8)> + '92),  at [5, 4]>(move _7)
+    storage_dead(_7)
+    storage_dead(_6)
+    _0 = ()
+    storage_dead(x)
+    storage_dead(_8)
+    storage_dead(_11)
+    storage_dead(_10)
+    storage_dead(_9)
+    return
+}
+
+
+
