@@ -9,16 +9,11 @@ use itertools::Itertools;
 
 use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{CrateNum, DefId, LOCAL_CRATE};
-use rustc_middle::ty::{
-    self, FloatTy, IntTy, Mutability, TyCtxt, UintTy, fast_reject::SimplifiedType,
-};
+use rustc_middle::ty::{FloatTy, IntTy, Mutability, UintTy, fast_reject::SimplifiedType};
 use rustc_span::symbol::Symbol;
 
-fn find_primitive_impls<'tcx>(
-    tcx: TyCtxt<'tcx>,
-    name: &str,
-) -> impl Iterator<Item = DefId> + use<'tcx> {
-    let ty = match name {
+fn primitive_type(name: &str) -> Option<SimplifiedType> {
+    Some(match name {
         "bool" => SimplifiedType::Bool,
         "char" => SimplifiedType::Char,
         "str" => SimplifiedType::Str,
@@ -45,11 +40,8 @@ fn find_primitive_impls<'tcx>(
         "f32" => SimplifiedType::Float(FloatTy::F32),
         "f64" => SimplifiedType::Float(FloatTy::F64),
         "f128" => SimplifiedType::Float(FloatTy::F128),
-        _ => {
-            return [].iter().copied();
-        }
-    };
-    tcx.incoherent_impls(ty).iter().copied()
+        _ => return None,
+    })
 }
 
 /// Find the items corresponding to a given pattern. This mostly ignores generics.
@@ -89,7 +81,9 @@ pub fn def_path_def_ids<'a, 'tcx>(
                         })
                         .map(CrateNum::as_def_id)
                         .collect_vec();
-                    items.extend(find_primitive_impls(tcx, elem));
+                    if let Some(ty) = primitive_type(elem) {
+                        items.extend(tcx.incoherent_impls(ty));
+                    }
                 }
                 PatElem::Glob => {
                     items = tcx
@@ -110,33 +104,41 @@ pub fn def_path_def_ids<'a, 'tcx>(
                         },
                     ] => match generics.as_slice() {
                         [] => bail!("malformed trait impl pattern"),
-                        [PatTy::Pat(self_pat)] => {
-                            let impls = def_path_def_ids(s, impl_pat, strict)?
-                                .into_iter()
-                                .flat_map(|trait_def_id| tcx.all_impls(trait_def_id));
-                            match self_pat.elems.as_slice() {
-                                [PatElem::Glob] => {
-                                    items = impls.collect_vec();
-                                }
-                                _ => {
-                                    let self_ty_def_ids = def_path_def_ids(s, self_pat, strict)?;
-                                    items = impls
-                                        .filter(|impl_def_id| {
-                                            let impl_self_ty = tcx
-                                                .impl_trait_ref(*impl_def_id)
-                                                .skip_binder()
-                                                .self_ty();
-                                            if let ty::Adt(adt_def, _) = impl_self_ty.kind() {
-                                                self_ty_def_ids.contains(&adt_def.did())
-                                            } else {
-                                                false
-                                            }
-                                        })
-                                        .collect_vec();
+                        [self_pat] => {
+                            let self_tys = match self_pat {
+                                PatTy::Pat(pat) => match pat.elems.as_slice() {
+                                    // All the impls.
+                                    [PatElem::Glob] => None,
+                                    [PatElem::Ident { name, .. }]
+                                        if let Some(ty) = primitive_type(name) =>
+                                    {
+                                        Some(vec![ty])
+                                    }
+                                    _ => Some(
+                                        def_path_def_ids(s, pat, strict)?
+                                            .into_iter()
+                                            .map(SimplifiedType::Adt)
+                                            .collect_vec(),
+                                    ),
+                                },
+                                PatTy::Tuple(tys) => Some(vec![SimplifiedType::Tuple(tys.len())]),
+                                PatTy::Ref(..) => bail!(
+                                    "`--start-from` does not support implementations on references"
+                                ),
+                            };
+                            for trait_def_id in def_path_def_ids(s, impl_pat, strict)? {
+                                match &self_tys {
+                                    None => items.extend(tcx.all_impls(trait_def_id)),
+                                    Some(self_tys) => {
+                                        let impls =
+                                            tcx.trait_impls_of(trait_def_id).non_blanket_impls();
+                                        for ty in self_tys {
+                                            items.extend(impls.get(ty).into_iter().flatten());
+                                        }
+                                    }
                                 }
                             }
                         }
-                        [_] => bail!("`--start-from` only supports implementations on named types"),
                         [_, _, ..] => bail!("`--start-from` does not support trait generics"),
                     },
                     [
