@@ -3,7 +3,7 @@ use derive_generic_visitor::*;
 use index_vec::Idx;
 use itertools::Itertools;
 use petgraph::{graph::IndexType, unionfind::UnionFind};
-use std::{borrow::Cow, fmt::Display};
+use std::{borrow::Cow, collections::HashSet, fmt::Display};
 
 use crate::{
     ast::*,
@@ -813,7 +813,41 @@ impl VisitAst for TypeCheckVisitor<'_> {
                 "The associated consts supplied by the trait impl don't match the trait decl.",
             )
         }
-        let methods_match = timpl.methods.elem_count() == tdecl.methods.elem_count();
+        // An impl for an unsized type may lack the methods that ask for `Self: Sized`, e.g. by
+        // `Self: Clone`, unless they have a default, which is filled in by now. If `Sized` is hidden,
+        // we can't tell which methods these are.
+        let asks_sized_self = |method: &Binder<TraitMethod>| {
+            if self.ctx.options.hide_marker_traits {
+                return true;
+            }
+            // The traits that these clauses require of `Self`, which is bound at the given depth.
+            let traits_of_self = |clauses: &IndexVec<TraitClauseId, TraitParam>, depth| {
+                let self_ty = TyKind::TypeVar(DeBruijnVar::bound(depth, TypeVarId::ZERO));
+                clauses
+                    .iter()
+                    .map(|clause| clause.trait_.clone().erase())
+                    .filter(|tref| *tref.generics.types[0].kind() == self_ty)
+                    .map(|tref| tref.id)
+                    .collect_vec()
+            };
+            let mut todo = traits_of_self(&method.params.trait_clauses, DeBruijnId::one());
+            let mut seen = HashSet::new();
+            while let Some(id) = todo.pop() {
+                if let Some(decl) = self.ctx.translated.trait_decls.get(id)
+                    && seen.insert(id)
+                {
+                    if decl.item_meta.lang_item == Some(from_rustc::LangItem::Sized) {
+                        return true;
+                    }
+                    todo.extend(traits_of_self(&decl.implied_clauses, DeBruijnId::zero()));
+                }
+            }
+            false
+        };
+        let methods_match = tdecl.methods.iter_enumerated().all(|(id, method)| {
+            timpl.methods.get(id).is_some()
+                || (method.skip_binder.default.is_none() && asks_sized_self(method))
+        });
         if !methods_match && self.phase != Check::PostTranslation {
             let decl_methods = tdecl
                 .methods()

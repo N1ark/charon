@@ -1,0 +1,581 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::array::repeat
+pub fn repeat<T, const N : usize>(_1: T) -> [T; N]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (T: Clone),
+= <opaque>
+
+struct () {}
+
+// Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
+vtable impl_MetaSized_for_T::{vtable}<Self>: core::marker::MetaSized::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::clone::impls::{impl Clone for u8}::clone
+pub fn clone<'_0>(_1: &'_0 u8) -> u8
+= <opaque>
+
+// Full name: core::clone::impls::{impl Clone for u8}
+impl "impl_Clone_for_u8" Clone for u8 {
+    proof ImpliedClause0: (u8: Sized) = {built_in impl Sized for u8}
+    fn clone<'_0_1> = clone<'_0_1>
+    non-dyn-compatible
+}
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+// Full name: core::marker::Destruct::{impl Destruct for Self}::{vtable}
+vtable impl_Destruct_for_T::{vtable}<Self>: core::marker::Destruct::{vtable}<'_> = Opaque(VTable was chosen to be opaque)
+
+// Full name: core::mem::size_of_val
+#[diagnostic_item("mem_size_of_val")]
+pub fn size_of_val<'_0, T>(_1: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+// Full name: test_crate::Holds
+struct Holds<S>
+where
+    TraitClause0: (S: Sized),
+{
+    value: S,
+    after: u8,
+}
+
+struct test_crate::Trait::{vtable}<'dyn0> {
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait + 'dyn0)),
+    method_in_vtable: fn<'_0_1>(&'_0_1 (dyn Trait + 'dyn0)) -> u8,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    fn in_vtable<'_0_1, Outlives0: (Self: '_0_1)>;
+    fn with_const<'_0_1, const N : usize, TraitClause0_1: (Self: Sized), Outlives0: (Self: '_0_1)> = test_crate::Trait::with_const<'_0_1, Self, N>[Self, TraitClause0_1]
+    fn with_type<'_0_1, T, TraitClause0_1: (T: Sized), TraitClause1_1: (Self: Sized), Outlives0: (Self: '_0_1)> = test_crate::Trait::with_type<'_0_1, Self, T>[Self, TraitClause0_1, TraitClause1_1]
+    fn by_value<TraitClause0_1: (Self: Sized)> = test_crate::Trait::by_value<Self>[Self, TraitClause0_1]
+    fn required<'_0_1, TraitClause0_1: (Self: Sized), Outlives0: (Self: '_0_1)>;
+    fn required_by_clone<'_0_1, TraitClause0_1: (Self: Clone), Outlives0: (Self: '_0_1)>;
+    fn finally<'_0_1, Outlives0: (Self: '_0_1)> = test_crate::Trait::finally<'_0_1, Self>[Self]
+    vtable: test_crate::Trait::{vtable}<'_>
+}
+
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}::with_type
+fn {impl Trait for (dyn Trait + 'dyn0)}::with_type<'dyn0, '_1, T>(self: &'_1 (dyn Trait + 'dyn0), x: T) -> T
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: ((dyn Trait + 'dyn0): Sized),
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: T; // return
+    let self: &'1 (dyn Trait + 'dyn0); // arg #1
+    let x: T; // arg #2
+
+    storage_live(_0)
+    _0 = move x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'2>] x
+    ↳⚡ storage_dead(x)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(x)
+    storage_dead(self)
+    return
+}
+
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}::with_const
+fn {impl Trait for (dyn Trait + 'dyn0)}::with_const<'dyn0, '_1, const N : usize>(self: &'_1 (dyn Trait + 'dyn0)) -> [u8; N]
+where
+    TraitClause0: ((dyn Trait + 'dyn0): Sized),
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: [u8; N]; // return
+    let self: &'1 (dyn Trait + 'dyn0); // arg #1
+
+    storage_live(_0)
+    _0 = repeat<u8, N>[{built_in impl Sized for u8}, impl_Clone_for_u8](const 0u8)
+    ↳⚡ undefined_behavior
+    storage_dead(self)
+    return
+}
+
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}::in_vtable
+fn {impl Trait for (dyn Trait + 'dyn0)}::in_vtable<'dyn0, '_1>(_1: &'_1 (dyn Trait + 'dyn0)) -> u8
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: u8; // return
+    let mut _1: &'_1 (dyn Trait + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Trait + '1); // anonymous local
+    let mut _3: fn<'_0_1 where 'dyn0: '_0_1>(&'_0_1 (dyn Trait + '2)) -> u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'5 (dyn Trait + '6),  at []>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_in_vtable>(read _2.metadata)
+    _0 = (read _3)<'11>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}::finally
+fn {impl Trait for (dyn Trait + 'dyn0)}::finally<'dyn0, '_1>(self: &'_1 (dyn Trait + 'dyn0)) -> usize
+where
+    Outlives0: ('dyn0: '_1),
+{
+    let mut _0: usize; // return
+    let self: &'1 (dyn Trait + 'dyn0); // arg #1
+    let mut _2: &'2 (dyn Trait + 'dyn0); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*self) with_metadata(read self.metadata)
+    _0 = size_of_val<'6, (dyn Trait + 'dyn0)>[{built_in impl MetaSized for (dyn Trait + 'dyn0)}](move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
+
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}::by_value
+fn {impl Trait for (dyn Trait + 'dyn0)}::by_value<'dyn0>(self: (dyn Trait + 'dyn0)) -> Holds<(dyn Trait + 'dyn0)>[TraitClause0]
+where
+    TraitClause0: ((dyn Trait + 'dyn0): Sized),
+{
+    let mut _0: Holds<(dyn Trait + 'dyn0)>[TraitClause0]; // return
+    let self: (dyn Trait + 'dyn0); // arg #1
+    let mut _2: (dyn Trait + 'dyn0); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move self
+    _0 = Holds { value: move _2, after: const 0u8 }
+    conditional_drop[{built_in impl Destruct for (dyn Trait + 'dyn0)}::drop_glue<'0>] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for (dyn Trait + 'dyn0)}::drop_glue<'2>] self
+        ↳⚡ storage_dead(self)
+            unwind_terminate(in_cleanup)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    conditional_drop[{built_in impl Destruct for (dyn Trait + 'dyn0)}::drop_glue<'1>] self
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: {impl Trait for (dyn Trait + 'dyn0)}
+impl<'dyn0> Trait for (dyn Trait + 'dyn0) {
+    proof ImpliedClause0: ((dyn Trait + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn Trait + 'dyn0)}
+    fn in_vtable<'_0_1> = {impl Trait for (dyn Trait + 'dyn0)}::in_vtable<'dyn0, '_0_1>
+    fn with_const<'_0_1, const N : usize, TraitClause0_1: ((dyn Trait + 'dyn0): Sized)> = {impl Trait for (dyn Trait + 'dyn0)}::with_const<'dyn0, '_0_1, N>[TraitClause0_1]
+    fn with_type<'_0_1, T, TraitClause0_1: (T: Sized), TraitClause1_1: ((dyn Trait + 'dyn0): Sized)> = {impl Trait for (dyn Trait + 'dyn0)}::with_type<'dyn0, '_0_1, T>[TraitClause0_1, TraitClause1_1]
+    fn by_value<TraitClause0_1: ((dyn Trait + 'dyn0): Sized)> = {impl Trait for (dyn Trait + 'dyn0)}::by_value<'dyn0>[TraitClause0_1]
+    fn finally<'_0_1> = {impl Trait for (dyn Trait + 'dyn0)}::finally<'dyn0, '_0_1>
+    vtable: lazy
+}
+
+fn test_crate::Trait::with_const<'_0, Self, const N : usize>(self: &'_0 Self) -> [u8; N]
+where
+    TraitClause0: (Self: Trait),
+    TraitClause1: (Self: Sized),
+    Outlives0: (Self: '_0),
+{
+    let mut _0: [u8; N]; // return
+    let self: &'1 Self; // arg #1
+
+    storage_live(_0)
+    _0 = repeat<u8, N>[{built_in impl Sized for u8}, impl_Clone_for_u8](const 0u8)
+    ↳⚡ undefined_behavior
+    storage_dead(self)
+    return
+}
+
+fn test_crate::Trait::with_type<'_0, Self, T>(self: &'_0 Self, x: T) -> T
+where
+    TraitClause0: (Self: Trait),
+    TraitClause1: (T: Sized),
+    TraitClause2: (Self: Sized),
+    Outlives0: (Self: '_0),
+{
+    let mut _0: T; // return
+    let self: &'1 Self; // arg #1
+    let x: T; // arg #2
+
+    storage_live(_0)
+    _0 = move x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'2>] x
+    ↳⚡ storage_dead(x)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(x)
+    storage_dead(self)
+    return
+}
+
+fn test_crate::Trait::by_value<Self>(self: Self) -> Holds<Self>[TraitClause1]
+where
+    TraitClause0: (Self: Trait),
+    TraitClause1: (Self: Sized),
+{
+    let mut _0: Holds<Self>[TraitClause1]; // return
+    let self: Self; // arg #1
+    let mut _2: Self; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move self
+    _0 = Holds { value: move _2, after: const 0u8 }
+    conditional_drop[{built_in impl Destruct for Self}::drop_glue<'0>] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for Self}::drop_glue<'2>] self
+        ↳⚡ storage_dead(self)
+            unwind_terminate(in_cleanup)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    conditional_drop[{built_in impl Destruct for Self}::drop_glue<'1>] self
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+fn test_crate::Trait::finally<'_0, Self>(self: &'_0 Self) -> usize
+where
+    TraitClause0: (Self: Trait),
+    Outlives0: (Self: '_0),
+{
+    let mut _0: usize; // return
+    let self: &'1 Self; // arg #1
+    let mut _2: &'2 Self; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*self) with_metadata(read self.metadata)
+    _0 = size_of_val<'6, Self>[TraitClause0::ImpliedClause0](move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::required_by_clone
+fn required_by_clone<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*self)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::required
+fn required<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*self)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::in_vtable
+fn impl_Trait_for_u8::in_vtable<'_0>(self: &'_0 u8) -> u8
+{
+    let mut _0: u8; // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*self)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::in_vtable::{vtable_method}
+fn {vtable_method}<'_0>(_1: &'_0 (dyn Trait)) -> u8
+{
+    let mut _0: u8; // return
+    let mut _1: &'_0 (dyn Trait + '0); // arg #1
+    let mut _2: &'_0 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = concretize<&'_0 u8>(move _1)
+    _0 = impl_Trait_for_u8::in_vtable<'_0>(move _2)
+    ↳⚡ storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::{vtable_drop_shim}
+unsafe fn {vtable_drop_shim}<'_0>(dyn_self: &'_0 mut (dyn Trait))
+{
+    let mut ret: (); // return
+    let mut dyn_self: &'_0 mut (dyn Trait + '0); // arg #1
+    let mut target_self: &'_0 mut u8; // local
+
+    storage_live(ret)
+    ret = ()
+    storage_live(target_self)
+    target_self = concretize<&'_0 mut u8>(move dyn_self)
+    storage_dead(target_self)
+    storage_dead(dyn_self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::{vtable}
+vtable impl_Trait_for_u8::{vtable}: test_crate::Trait::{vtable}<'_> = test_crate::Trait::{vtable} { size: size_of::<u8>(), align: align_of::<u8>(), drop: fnptr({vtable_drop_shim}<'_>), method_in_vtable: fnptr({vtable_method}<'_>), super_trait_0: &impl_MetaSized_for_T::{vtable}<u8>, root: &impl_Destruct_for_T::{vtable}<u8> }
+
+// Full name: test_crate::{impl Trait for u8}::with_type
+fn impl_Trait_for_u8::with_type<'_0, T>(self: &'_0 u8, x: T) -> T
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (u8: Sized),
+{
+    let mut _0: T; // return
+    let self: &'1 u8; // arg #1
+    let x: T; // arg #2
+
+    storage_live(_0)
+    _0 = move x
+    conditional_drop[{built_in impl Destruct for T}::drop_glue<'2>] x
+    ↳⚡ storage_dead(x)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(x)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::with_const
+fn impl_Trait_for_u8::with_const<'_0, const N : usize>(self: &'_0 u8) -> [u8; N]
+where
+    TraitClause0: (u8: Sized),
+{
+    let mut _0: [u8; N]; // return
+    let self: &'1 u8; // arg #1
+
+    storage_live(_0)
+    _0 = repeat<u8, N>[{built_in impl Sized for u8}, impl_Clone_for_u8](const 0u8)
+    ↳⚡ undefined_behavior
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::finally
+fn impl_Trait_for_u8::finally<'_0>(self: &'_0 u8) -> usize
+{
+    let mut _0: usize; // return
+    let self: &'1 u8; // arg #1
+    let mut _2: &'2 u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*self)
+    _0 = size_of_val<'6, u8>[{built_in impl MetaSized for u8}](move _2)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}::by_value
+fn impl_Trait_for_u8::by_value(self: u8) -> Holds<u8>[TraitClause0]
+where
+    TraitClause0: (u8: Sized),
+{
+    let mut _0: Holds<u8>[TraitClause0]; // return
+    let self: u8; // arg #1
+    let mut _2: u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = move self
+    _0 = Holds { value: move _2, after: const 0u8 }
+    conditional_drop[{built_in impl Destruct for u8}::drop_glue<'0>] _2
+    ↳⚡ conditional_drop[{built_in impl Destruct for u8}::drop_glue<'2>] self
+        ↳⚡ storage_dead(self)
+            unwind_terminate(in_cleanup)
+        storage_dead(self)
+        unwind_continue
+    storage_dead(_2)
+    conditional_drop[{built_in impl Destruct for u8}::drop_glue<'1>] self
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Trait for u8}
+impl "impl_Trait_for_u8" Trait for u8 {
+    proof ImpliedClause0: (u8: MetaSized) = {built_in impl MetaSized for u8}
+    fn in_vtable<'_0_1> = impl_Trait_for_u8::in_vtable<'_0_1>
+    fn with_const<'_0_1, const N : usize, TraitClause0_1: (u8: Sized)> = impl_Trait_for_u8::with_const<'_0_1, N>[TraitClause0_1]
+    fn with_type<'_0_1, T, TraitClause0_1: (T: Sized), TraitClause1_1: (u8: Sized)> = impl_Trait_for_u8::with_type<'_0_1, T>[TraitClause0_1, TraitClause1_1]
+    fn by_value<TraitClause0_1: (u8: Sized)> = impl_Trait_for_u8::by_value[TraitClause0_1]
+    fn required<'_0_1, TraitClause0_1: (u8: Sized)> = required<'_0_1>
+    fn required_by_clone<'_0_1, TraitClause0_1: (u8: Clone)> = required_by_clone<'_0_1>
+    fn finally<'_0_1> = impl_Trait_for_u8::finally<'_0_1>
+    vtable: impl_Trait_for_u8::{vtable}
+}
+
+// Full name: test_crate::generic
+fn generic<'_0, T>(x: &'_0 T) -> u8
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (T: Trait),
+    Outlives0: (T: '_0),
+{
+    let mut _0: u8; // return
+    let x: &'1 T; // arg #1
+    let mut _2: &'2 T; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = TraitClause1::in_vtable<'6>(move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::main
+fn main()
+{
+    let mut _0: (); // return
+    let x: &'19 (dyn Trait + '20); // local
+        where x :< &'5 (dyn Trait + '6);
+        where x := &'12 (dyn Trait + '13);
+    let mut _2: &'23 u8; // anonymous local
+    let _3: &'24 u8; // anonymous local
+    let _4: u8; // anonymous local
+    let mut _5: &'25 (dyn Trait + '26); // anonymous local
+    let _6: usize; // anonymous local
+    let mut _7: &'28 (dyn Trait + '29); // anonymous local
+    let mut _8: &'31 u8; // anonymous local
+    let mut _9: &'32 u8; // anonymous local
+    let mut _10: &'85 u8; // anonymous local
+    let mut _11: u8; // anonymous local
+
+    storage_live(_9)
+    storage_live(_10)
+    storage_live(_11)
+    _11 = const 1u8
+    _10 = &_11
+    _9 = move _10
+    storage_live(_0)
+    storage_live(_8)
+    set '4: '5
+    set '6: '5
+    set '11: '12
+    set '13: '12
+    storage_live(x)
+    storage_live(_2)
+    storage_live(_3)
+    _8 = move _9
+    _3 = &(*_8)
+    _2 = &(*_3)
+    x = unsize_cast<&'33 (dyn Trait + '34), &impl_Trait_for_u8::{vtable}>(move _2)
+    storage_dead(_2)
+    fake_read(x)
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    _4 = generic<'69, (dyn Trait + '49)>[{built_in impl MetaSized for (dyn Trait + '53)}, {impl Trait for (dyn Trait + 'dyn0)}<'55>](move _5)
+    ↳⚡ storage_dead(_8)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_5)
+    storage_dead(_4)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = &(*x) with_metadata(read x.metadata)
+    _6 = {impl Trait for (dyn Trait + 'dyn0)}::finally<'76, '84>(move _7)
+    ↳⚡ storage_dead(_8)
+        storage_dead(_11)
+        storage_dead(_10)
+        storage_dead(_9)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(_6)
+    _0 = ()
+    storage_dead(x)
+    storage_dead(_8)
+    storage_dead(_11)
+    storage_dead(_10)
+    storage_dead(_9)
+    return
+}
+
+
+

@@ -719,7 +719,9 @@ and trait_impl = {
   types : trait_assoc_ty_impl binder assoc_type_id_map;
       (** The implemented associated types. *)
   methods : fun_decl_ref binder trait_method_id_map;
-      (** The implemented methods *)
+      (** The implemented methods, including those that come from the trait's
+          defaults. An impl for an unsized type may lack the methods that have
+          no default and ask for [Self: Sized]. *)
   vtable : v_table_decl;
       (** The virtual table instance for this trait implementation. *)
 }

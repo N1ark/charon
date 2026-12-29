@@ -1995,16 +1995,10 @@ impl<'tcx> Fn<'tcx> {
         let Some(assoc) = self.as_associated_item() else {
             return false;
         };
-        let Some(trait_ref) = assoc.trait_ref(s) else {
-            return false;
-        };
         let Some(method_decl_id) = assoc.implemented_trait_item_id() else {
             return false;
         };
-        let trait_id = trait_ref.def_id.real_rust_def_id();
-        let decl_assoc_item = tcx.associated_item(method_decl_id.real_rust_def_id());
-        tcx.is_dyn_compatible(trait_id)
-            && rustc_trait_selection::traits::is_vtable_safe_method(tcx, trait_id, decl_assoc_item)
+        is_vtable_method(tcx, method_decl_id.real_rust_def_id())
     }
 
     /// The vtable signature of the method, along with the state of its container.

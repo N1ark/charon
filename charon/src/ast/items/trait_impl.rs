@@ -39,7 +39,8 @@ pub struct TraitImpl {
     pub consts: IndexMap<AssocConstId, GlobalDeclRef>,
     /// The implemented associated types.
     pub types: IndexMap<AssocTypeId, Binder<TraitAssocTyImpl>>,
-    /// The implemented methods
+    /// The implemented methods, including those that come from the trait's defaults. An impl for an
+    /// unsized type may lack the methods that have no default and ask for `Self: Sized`.
     pub methods: IndexMap<TraitMethodId, Binder<FunDeclRef>>,
     /// The virtual table instance for this trait implementation.
     pub vtable: VTableDecl,

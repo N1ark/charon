@@ -62,7 +62,6 @@ struct test_crate::Tr::{vtable}<'dyn0> {
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Tr + 'dyn0)),
     method_required: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> usize,
     method_provided: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> usize,
-    method_final_: fn<'_0_1>(&'_0_1 (dyn Tr + 'dyn0)) -> usize,
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }

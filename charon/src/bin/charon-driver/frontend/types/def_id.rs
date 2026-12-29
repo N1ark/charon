@@ -569,10 +569,10 @@ impl rustc_trait_elaboration::ItemId for DefId {
                     if let Some(kind) =
                         tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
                         && self.is_lang_item(tcx, coroutine_lang_items(kind).1) => {}
-                (
-                    DerivedItemKind::DynImpl(_),
-                    DefKind::Fn(FnKind::Assoc) | DefKind::Ty(TyDefKind::Assoc),
-                ) => {}
+                (DerivedItemKind::DynImpl(_), DefKind::Ty(TyDefKind::Assoc)) => {}
+                // The methods that aren't in the vtable are left to the trait's default.
+                (DerivedItemKind::DynImpl(_), DefKind::Fn(FnKind::Assoc))
+                    if is_vtable_method(tcx, self.real_rust_def_id()) => {}
                 _ => return None,
             };
             let item = trait_impl
@@ -607,6 +607,17 @@ impl rustc_trait_elaboration::ItemId for DefId {
             _ => false,
         }
     }
+}
+
+/// Whether this method declaration has an entry in its trait's vtable: the trait is dyn-compatible, and
+/// the method neither `final` nor `where Self: Sized`.
+pub fn is_vtable_method<'tcx>(tcx: ty::TyCtxt<'tcx>, method: RDefId) -> bool {
+    tcx.trait_of_assoc(method).is_some_and(|trait_id| {
+        tcx.is_dyn_compatible(trait_id)
+            && tcx
+                .own_existential_vtable_entries(trait_id)
+                .contains(&method)
+    })
 }
 
 impl DefId {
