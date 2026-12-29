@@ -1,0 +1,920 @@
+# Final LLBC before serialization:
+
+struct () {}
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+// Full name: core::marker::Destruct
+#[lang_item(Destruct)]
+pub trait Destruct<Self>
+{
+    fn drop_glue<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::marker::Destruct::{vtable}<'_>
+}
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::clone::Clone
+#[lang_item(Clone)]
+#[diagnostic_item("Clone")]
+pub trait Clone<Self>
+{
+    proof ImpliedClause0: (Self: Sized)
+    proof ImpliedClause1: (Self: Destruct)
+    fn clone<'_0_1, Outlives0: (Self: '_0_1)>;
+    non-dyn-compatible
+}
+
+// Full name: core::marker::Tuple
+#[fundamental]
+#[lang_item(Tuple)]
+pub trait Tuple<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+opaque type core::ops::function::Fn::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+    TraitClause3: (A: Destruct),
+    TraitClause4: (B: Destruct),
+
+opaque type core::ops::function::FnOnce::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+    TraitClause3: (A: Destruct),
+    TraitClause4: (B: Destruct),
+
+// Full name: core::ops::function::FnOnce
+#[fundamental]
+#[lang_item(FnOnce)]
+pub trait FnOnce<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Args: Sized)
+    proof ImpliedClause2: (Args: Tuple)
+    proof ImpliedClause3: (Self: Destruct)
+    proof ImpliedClause4: (Args: Destruct)
+    proof ImpliedClause5: (Self::Output: Sized)
+    proof ImpliedClause6: (Self::Output: Destruct)
+    type Output
+    fn call_once;
+    vtable: core::ops::function::FnOnce::{vtable}<'_, Args, Self::Output>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause5, Self::ImpliedClause4, Self::ImpliedClause6]
+}
+
+opaque type core::ops::function::FnMut::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Tuple),
+    TraitClause2: (B: Sized),
+    TraitClause3: (A: Destruct),
+    TraitClause4: (B: Destruct),
+
+// Full name: core::ops::function::FnMut
+#[fundamental]
+#[lang_item(FnMut)]
+pub trait FnMut<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: FnOnce<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    proof ImpliedClause4: (Self: Destruct)
+    proof ImpliedClause5: (Args: Destruct)
+    fn call_mut<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::ops::function::FnMut::{vtable}<'_, Args, Self::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause5, Self::ImpliedClause5, Self::ImpliedClause1::ImpliedClause6]
+}
+
+// Full name: core::ops::function::Fn
+#[fundamental]
+#[lang_item(Fn)]
+pub trait Fn<Self, Args>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: FnMut<Args>)
+    proof ImpliedClause2: (Args: Sized)
+    proof ImpliedClause3: (Args: Tuple)
+    proof ImpliedClause4: (Self: Destruct)
+    proof ImpliedClause5: (Args: Destruct)
+    fn call<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::ops::function::Fn::{vtable}<'_, Args, Self::ImpliedClause1::ImpliedClause1::Output>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1::ImpliedClause5, Self::ImpliedClause5, Self::ImpliedClause1::ImpliedClause1::ImpliedClause6]
+}
+
+// Full name: core::panicking::panic_in_cleanup
+#[cold]
+#[optimize(size)]
+#[lang_item(PanicInCleanup)]
+fn panic_in_cleanup() -> !
+= <opaque>
+
+struct str {
+    _0: [u8],
+}
+
+// Full name: core::str::{str}::is_empty
+pub fn is_empty<'_0>(_1: &'_0 str) -> bool
+= <opaque>
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+// Full name: alloc::boxed::Box
+#[fundamental]
+#[lang_item(OwnedBox)]
+pub opaque type Box<T>
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (type_error("removed allocator parameter"): Sized),
+    TraitClause2: (T: Destruct),
+    TraitClause3: (type_error("removed allocator parameter"): Destruct),
+
+// Full name: alloc::boxed::Box::{impl Destruct for Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3]}::drop_glue
+unsafe fn impl_Destruct_for_Box::drop_glue<'_0, T, A>(_1: &'_0 mut Box<T>[TraitClause0, TraitClause1, TraitClause2, TraitClause3])
+where
+    TraitClause0: (T: MetaSized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (T: Destruct),
+    TraitClause3: (A: Destruct),
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+// Full name: alloc::boxed::{impl Fn<Args> for Box<F>[TraitClause1, TraitClause2, TraitClause6, TraitClause7]}::call
+pub extern "rust-call" fn impl_Fn_for_Box::call<'_0, Args, F, A>(_1: &'_0 Box<F>[TraitClause1, TraitClause2, TraitClause6, TraitClause7], _2: Args) -> TraitClause4::ImpliedClause1::ImpliedClause1::Output
+where
+    TraitClause0: (Args: Sized),
+    TraitClause1: (F: MetaSized),
+    TraitClause2: (A: Sized),
+    TraitClause3: (Args: Tuple),
+    TraitClause4: (F: Fn<Args>),
+    TraitClause5: (Args: Destruct),
+    TraitClause6: (F: Destruct),
+    TraitClause7: (A: Destruct),
+    Outlives0: (F: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+struct test_crate::Super::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (A: Destruct),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<Out = A> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Super
+pub trait Super<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Destruct)
+    proof ImpliedClause2: (Self::Out: Sized)
+    proof ImpliedClause3: (Self::Out: Destruct)
+    type Out
+    vtable: test_crate::Super::{vtable}<'_, Self::Out>[Self::ImpliedClause2, Self::ImpliedClause3]
+}
+
+struct test_crate::Trait::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (fn<'a>(&'a A): Sized),
+    TraitClause2: (A: Destruct),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<ImpliedClause1::Out = fn<'a>(&'a A), Item = A> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, fn<'_0_1>(&'_0_1 A)>[TraitClause1, {built_in impl Destruct for fn<'_0_2>(&'_0_2 A)}],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+pub trait Trait<Self>
+where
+    TypeConstraint0: Self::ImpliedClause1::Out = fn<'a>(&'a Self::Item),
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Super)
+    proof ImpliedClause2: (Self: Destruct)
+    proof ImpliedClause3: (Self::Item: Sized)
+    proof ImpliedClause4: (Self::Item: Destruct)
+    type Item
+    vtable: test_crate::Trait::{vtable}<'_, Self::Item>[Self::ImpliedClause3, {built_in impl Sized for fn<'a>(&'a Self::Item)}, Self::ImpliedClause4]
+}
+
+// Full name: {impl Clone for fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B}::clone
+fn {impl Clone for fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B}::clone<'_0, '_1, '_2, A, B>(_1: &'_2 fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B) -> fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B
+where
+    TraitClause0: for<'_0_1, '_1_1> (&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1): Sized),
+    TraitClause1: for<'_0_1, '_1_1> (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    Outlives0: (B: '_2),
+{
+    let mut _0: fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B; // return
+    let _1: &'75 fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
+
+struct (_,)<A>
+where
+    TraitClause0: (A: Destruct),
+{
+    _0: A,
+}
+
+// Full name: {impl Clone for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C}::clone
+fn {impl Clone for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C}::clone<'_0, '_1, A, B, C>(_1: &'_1 fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C) -> fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C
+where
+    TraitClause0: for<'_0_1> (&'_0_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1): Sized),
+    TraitClause1: for<'_0_1> (C: Sized),
+    TraitClause2: (B: Sized),
+    TraitClause3: (A: Destruct),
+    TraitClause4: (B: Destruct),
+    TraitClause5: (C: Destruct),
+    Outlives0: (C: '_1),
+{
+    let mut _0: fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C; // return
+    let _1: &'89 fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C; // arg #1
+
+    storage_live(_0)
+    _0 = copy (*_1)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::drop_glue
+unsafe fn {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::drop_glue<'dyn0, '_1, '_2, A, B, C>(_1: &'_2 mut (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0))
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: ('dyn0: '_2),
+    Outlives1: (A: '_2),
+    Outlives2: (B: '_2),
+    Outlives3: (C: '_2),
+= <opaque>
+
+// Full name: {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+{
+    fn drop_glue<'_0_1> = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::drop_glue<'dyn0, '_1, '_0_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    vtable: lazy
+}
+
+// Full name: {impl FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_once
+extern "rust-call" fn {impl FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_once<'dyn0, '_1, A, B, C>(_1: (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0), _2: (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)) -> C
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+= <opaque>
+
+// Full name: {impl FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+    proof ImpliedClause1: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Sized) = {built_in impl Sized for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause2: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Tuple) = {built_in impl Tuple for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause3: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): Destruct) = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    proof ImpliedClause4: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Destruct) = {built_in impl Destruct for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause5: (C: Sized) = TraitClause0
+    proof ImpliedClause6: (C: Destruct) = TraitClause6
+    type Output = C
+    fn call_once = {impl FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_once<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    vtable: lazy
+}
+
+// Full name: {impl FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_mut
+extern "rust-call" fn {impl FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_mut<'dyn0, '_1, '_2, A, B, C>(_1: &'_2 mut (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0), _2: (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)) -> C
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: ('dyn0: '_2),
+    Outlives1: (A: '_2),
+    Outlives2: (B: '_2),
+    Outlives3: (C: '_2),
+    Outlives4: (A: '_1),
+    Outlives5: (B: '_1),
+= <opaque>
+
+// Full name: {impl FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+    proof ImpliedClause1: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)>) = {impl FnOnce<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    proof ImpliedClause2: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Sized) = {built_in impl Sized for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause3: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Tuple) = {built_in impl Tuple for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause4: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): Destruct) = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    proof ImpliedClause5: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Destruct) = {built_in impl Destruct for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    fn call_mut<'_0_1> = {impl FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_mut<'dyn0, '_1, '_0_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    vtable: lazy
+}
+
+// Full name: {impl Fn<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call
+extern "rust-call" fn {impl Fn<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call<'dyn0, '_1, '_2, A, B, C>(_1: &'_2 (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0), _2: (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)) -> C
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: ('dyn0: '_2),
+    Outlives1: (A: '_2),
+    Outlives2: (B: '_2),
+    Outlives3: (C: '_2),
+    Outlives4: (A: '_1),
+    Outlives5: (B: '_1),
+= <opaque>
+
+// Full name: {impl Fn<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> Fn<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (A: Sized),
+    TraitClause2: (A: Tuple),
+    TraitClause3: (B: Sized),
+    TraitClause4: (A: Destruct),
+    TraitClause5: (B: Destruct),
+    TraitClause6: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+    proof ImpliedClause1: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)>) = {impl FnMut<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    proof ImpliedClause2: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Sized) = {built_in impl Sized for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause3: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Tuple) = {built_in impl Tuple for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause4: ((dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): Destruct) = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    proof ImpliedClause5: ((&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),): Destruct) = {built_in impl Destruct for (&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)}
+    fn call<'_0_1> = {impl Fn<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call<'dyn0, '_1, '_0_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4, TraitClause5, TraitClause6]
+    vtable: lazy
+}
+
+// Full name: {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::drop_glue
+unsafe fn {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::drop_glue<'dyn0, '_1, '_2, A, B, C>(_1: &'_2 mut (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0))
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: ('dyn0: '_2),
+    Outlives1: (A: '_2),
+    Outlives2: (B: '_2),
+    Outlives3: (C: '_2),
+= <opaque>
+
+// Full name: {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+{
+    fn drop_glue<'_0_1> = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::drop_glue<'dyn0, '_1, '_0_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    vtable: lazy
+}
+
+// Full name: {impl FnOnce<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_once
+extern "rust-call" fn {impl FnOnce<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_once<'dyn0, '_1, A, B, C>(_1: (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0), _2: (&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)) -> C
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+= <opaque>
+
+// Full name: {impl FnOnce<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> FnOnce<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+    proof ImpliedClause1: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Sized) = {built_in impl Sized for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause2: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Tuple) = {built_in impl Tuple for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause3: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): Destruct) = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    proof ImpliedClause4: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Destruct) = {built_in impl Destruct for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause5: (C: Sized) = TraitClause0
+    proof ImpliedClause6: (C: Destruct) = TraitClause4
+    type Output = C
+    fn call_once = {impl FnOnce<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_once<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    vtable: lazy
+}
+
+// Full name: {impl FnMut<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_mut
+extern "rust-call" fn {impl FnMut<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_mut<'dyn0, '_1, '_2, A, B, C>(_1: &'_2 mut (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0), _2: (&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)) -> C
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: ('dyn0: '_2),
+    Outlives1: (A: '_2),
+    Outlives2: (B: '_2),
+    Outlives3: (C: '_2),
+    Outlives4: (A: '_1),
+    Outlives5: (B: '_1),
+= <opaque>
+
+// Full name: {impl FnMut<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> FnMut<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+    proof ImpliedClause1: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): FnOnce<(&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)>) = {impl FnOnce<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    proof ImpliedClause2: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Sized) = {built_in impl Sized for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause3: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Tuple) = {built_in impl Tuple for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause4: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): Destruct) = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    proof ImpliedClause5: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Destruct) = {built_in impl Destruct for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    fn call_mut<'_0_1> = {impl FnMut<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call_mut<'dyn0, '_1, '_0_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    vtable: lazy
+}
+
+// Full name: {impl Fn<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call
+extern "rust-call" fn {impl Fn<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call<'dyn0, '_1, '_2, A, B, C>(_1: &'_2 (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0), _2: (&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)) -> C
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: ('dyn0: '_2),
+    Outlives1: (A: '_2),
+    Outlives2: (B: '_2),
+    Outlives3: (C: '_2),
+    Outlives4: (A: '_1),
+    Outlives5: (B: '_1),
+= <opaque>
+
+// Full name: {impl Fn<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+impl<'dyn0, '_1, A, B, C> Fn<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)
+where
+    TraitClause0: (C: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (A: Destruct),
+    TraitClause3: (B: Destruct),
+    TraitClause4: (C: Destruct),
+    Outlives0: (A: '_1),
+    Outlives1: (B: '_1),
+{
+    proof ImpliedClause0: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): MetaSized) = {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}
+    proof ImpliedClause1: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): FnMut<(&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)>) = {impl FnMut<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    proof ImpliedClause2: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Sized) = {built_in impl Sized for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause3: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Tuple) = {built_in impl Tuple for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    proof ImpliedClause4: ((dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 A,), ImpliedClause1::Output = B> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0): Destruct) = {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'dyn0, '_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    proof ImpliedClause5: ((&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),): Destruct) = {built_in impl Destruct for (&'_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_1),)}
+    fn call<'_0_1> = {impl Fn<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}::call<'dyn0, '_1, '_0_1, A, B, C>[TraitClause0, TraitClause1, TraitClause2, TraitClause3, TraitClause4]
+    vtable: lazy
+}
+
+struct test_crate::in_dyn::{closure} {}
+
+// Full name: test_crate::in_dyn::{impl Fn<(u8,)> for test_crate::in_dyn::{closure}}::{vtable}
+vtable impl_Fn_tuple_for_closure::{vtable}: core::ops::function::Fn::{vtable}<'_, (u8,), u16>[{built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}] = Opaque(VTable was chosen to be opaque)
+
+// Full name: test_crate::in_dyn::{impl Fn<(u8,)> for test_crate::in_dyn::{closure}}::call
+extern "rust-call" fn impl_Fn_tuple_for_closure::call<'_0>(_1: &'_0 test_crate::in_dyn::{closure}, tupled_args: (u8,)) -> u16
+{
+    let mut _0: u16; // return
+    let mut _1: &'1 test_crate::in_dyn::{closure}; // arg #1
+    let mut tupled_args: (u8,); // arg #2
+    let x: u8; // local
+    let mut _4: u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(x)
+    x = noretag move tupled_args._0
+    storage_live(_4)
+    _4 = copy x
+    _0 = cast<u16>(move _4)
+    storage_dead(_4)
+    storage_dead(x)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::in_dyn::{impl FnMut<(u8,)> for test_crate::in_dyn::{closure}}::call_mut
+extern "rust-call" fn {impl FnMut<(u8,)> for test_crate::in_dyn::{closure}}::call_mut<'_0>(state: &'_0 mut test_crate::in_dyn::{closure}, args: (u8,)) -> u16
+{
+    let mut _0: u16; // return
+    let mut state: &'_0 mut test_crate::in_dyn::{closure}; // arg #1
+    let mut args: (u8,); // arg #2
+    let mut _3: &'0 test_crate::in_dyn::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &(*state)
+    _0 = impl_Fn_tuple_for_closure::call<'2>(move _3, move args)
+    ↳⚡ storage_dead(_3)
+        storage_dead(args)
+        storage_dead(state)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(args)
+    storage_dead(state)
+    return
+}
+
+// Full name: test_crate::in_dyn::{impl FnOnce<(u8,)> for test_crate::in_dyn::{closure}}::call_once
+extern "rust-call" fn {impl FnOnce<(u8,)> for test_crate::in_dyn::{closure}}::call_once(_1: test_crate::in_dyn::{closure}, _2: (u8,)) -> u16
+{
+    let mut _0: u16; // return
+    let mut _1: test_crate::in_dyn::{closure}; // arg #1
+    let _2: (u8,); // arg #2
+    let _3: &'1 mut test_crate::in_dyn::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &mut _1
+    _0 = {impl FnMut<(u8,)> for test_crate::in_dyn::{closure}}::call_mut<'5>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::in_dyn::{impl FnOnce<(u8,)> for test_crate::in_dyn::{closure}}
+impl FnOnce<(u8,)> for test_crate::in_dyn::{closure} {
+    proof ImpliedClause0: (test_crate::in_dyn::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::in_dyn::{closure}}
+    proof ImpliedClause1: ((u8,): Sized) = {built_in impl Sized for (u8,)}
+    proof ImpliedClause2: ((u8,): Tuple) = {built_in impl Tuple for (u8,)}
+    proof ImpliedClause3: (test_crate::in_dyn::{closure}: Destruct) = {built_in impl Destruct for test_crate::in_dyn::{closure}}
+    proof ImpliedClause4: ((u8,): Destruct) = {built_in impl Destruct for (u8,)}
+    proof ImpliedClause5: (u16: Sized) = {built_in impl Sized for u16}
+    proof ImpliedClause6: (u16: Destruct) = {built_in impl Destruct for u16}
+    type Output = u16
+    fn call_once = {impl FnOnce<(u8,)> for test_crate::in_dyn::{closure}}::call_once
+    vtable: lazy
+}
+
+// Full name: test_crate::in_dyn::{impl FnMut<(u8,)> for test_crate::in_dyn::{closure}}
+impl FnMut<(u8,)> for test_crate::in_dyn::{closure} {
+    proof ImpliedClause0: (test_crate::in_dyn::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::in_dyn::{closure}}
+    proof ImpliedClause1: (test_crate::in_dyn::{closure}: FnOnce<(u8,)>) = {impl FnOnce<(u8,)> for test_crate::in_dyn::{closure}}
+    proof ImpliedClause2: ((u8,): Sized) = {built_in impl Sized for (u8,)}
+    proof ImpliedClause3: ((u8,): Tuple) = {built_in impl Tuple for (u8,)}
+    proof ImpliedClause4: (test_crate::in_dyn::{closure}: Destruct) = {built_in impl Destruct for test_crate::in_dyn::{closure}}
+    proof ImpliedClause5: ((u8,): Destruct) = {built_in impl Destruct for (u8,)}
+    fn call_mut<'_0_1> = {impl FnMut<(u8,)> for test_crate::in_dyn::{closure}}::call_mut<'_0_1>
+    vtable: lazy
+}
+
+// Full name: test_crate::in_dyn::{impl Fn<(u8,)> for test_crate::in_dyn::{closure}}
+impl "impl_Fn_tuple_for_closure" Fn<(u8,)> for test_crate::in_dyn::{closure} {
+    proof ImpliedClause0: (test_crate::in_dyn::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::in_dyn::{closure}}
+    proof ImpliedClause1: (test_crate::in_dyn::{closure}: FnMut<(u8,)>) = {impl FnMut<(u8,)> for test_crate::in_dyn::{closure}}
+    proof ImpliedClause2: ((u8,): Sized) = {built_in impl Sized for (u8,)}
+    proof ImpliedClause3: ((u8,): Tuple) = {built_in impl Tuple for (u8,)}
+    proof ImpliedClause4: (test_crate::in_dyn::{closure}: Destruct) = {built_in impl Destruct for test_crate::in_dyn::{closure}}
+    proof ImpliedClause5: ((u8,): Destruct) = {built_in impl Destruct for (u8,)}
+    fn call<'_0_1> = impl_Fn_tuple_for_closure::call<'_0_1>
+    vtable: impl_Fn_tuple_for_closure::{vtable}
+}
+
+// Full name: test_crate::in_dyn
+pub fn in_dyn(f: Box<(dyn for<'_0_2> Fn<(&'_0_2 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u32> + 'static)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u32> + 'static)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'static, '_, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for Global}]) -> u32
+{
+    let mut _0: u32; // return
+    let f: Box<(dyn for<'_0_2> Fn<(&'_0_2 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u32> + '906)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u32> + '1340)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'1481, '1482, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for Global}]; // arg #1
+    let mut _2: &'2352 Box<(dyn for<'_0_2> Fn<(&'_0_2 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u32> + '2356)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u32> + '2790)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'2931, '2932, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for Global}]; // anonymous local
+    let mut _3: (&'3077 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '3078),); // anonymous local
+    let mut _4: &'3086 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '3087); // anonymous local
+    let mut _5: &'3090 test_crate::in_dyn::{closure}; // anonymous local
+    let _6: &'3091 test_crate::in_dyn::{closure}; // anonymous local
+    let mut _7: &'3092 test_crate::in_dyn::{closure}; // anonymous local
+    let mut _8: &'3093 test_crate::in_dyn::{closure}; // anonymous local
+    let mut _9: &'8997 test_crate::in_dyn::{closure}; // anonymous local
+    let mut _10: test_crate::in_dyn::{closure}; // anonymous local
+
+    storage_live(_8)
+    storage_live(_9)
+    storage_live(_10)
+    _10 = test_crate::in_dyn::{closure} {  }
+    _9 = &_10
+    _8 = move _9
+    storage_live(_0)
+    storage_live(_7)
+    storage_live(_2)
+    _2 = &f
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_6)
+    _7 = move _8
+    _6 = &(*_7)
+    _5 = &(*_6)
+    _4 = unsize_cast<&'3094 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '3095), &impl_Fn_tuple_for_closure::{vtable}>(move _5)
+    storage_dead(_5)
+    _3 = (move _4,)
+    _0 = impl_Fn_for_Box::call<'6098, (&'4110 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '4105),), (dyn for<'_0_2> Fn<(&'_0_2 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u32> + '4116), Global>[{built_in impl Sized for (&'4110 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '4294),)}, {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u32> + '4595)}, {built_in impl Sized for Global}, {built_in impl Tuple for (&'4110 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '4773),)}, {impl Fn<(&'_1 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'4781, '4110, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for (&'4110 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '4946),)}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'4954, '4955, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for Global}](move _2, move _3)
+    ↳⚡ drop[impl_Destruct_for_Box::drop_glue<'7547, (dyn for<'_0_2> Fn<(&'_0_2 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u32> + '6826), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u32> + '6826)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'7545, '7546, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for Global}]] f
+        ↳⚡ storage_dead(_7)
+            storage_dead(f)
+            storage_dead(_10)
+            storage_dead(_9)
+            storage_dead(_8)
+            unwind_terminate(in_cleanup)
+        storage_dead(_7)
+        storage_dead(f)
+        storage_dead(_10)
+        storage_dead(_9)
+        storage_dead(_8)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_6)
+    drop[impl_Destruct_for_Box::drop_glue<'8996, (dyn for<'_0_2> Fn<(&'_0_2 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u32> + '8275), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 (dyn Fn<(u8,), ImpliedClause1::ImpliedClause1::Output = u16> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u32> + '8275)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 (dyn Fn<A, ImpliedClause1::ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'8994, '8995, (u8,), u16, u32>[{built_in impl Sized for u32}, {built_in impl Sized for (u8,)}, {built_in impl Tuple for (u8,)}, {built_in impl Sized for u16}, {built_in impl Destruct for (u8,)}, {built_in impl Destruct for u16}, {built_in impl Destruct for u32}], {built_in impl Destruct for Global}]] f
+    ↳⚡ storage_dead(_7)
+        storage_dead(f)
+        storage_dead(_10)
+        storage_dead(_9)
+        storage_dead(_8)
+        unwind_continue
+    storage_dead(_7)
+    storage_dead(f)
+    storage_dead(_10)
+    storage_dead(_9)
+    storage_dead(_8)
+    return
+}
+
+struct test_crate::higher_ranked::{closure} {}
+
+// Full name: test_crate::higher_ranked::{impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::{vtable}
+vtable {impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::{vtable}<'_0>: core::ops::function::FnMut::{vtable}<'_, (&'_ str,), bool>[{built_in impl Sized for (&'_ str,)}, {built_in impl Tuple for (&'_ str,)}, {built_in impl Sized for bool}, {built_in impl Destruct for (&'_ str,)}, {built_in impl Destruct for bool}] = Opaque(VTable was chosen to be opaque)
+
+// Full name: test_crate::higher_ranked::{impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_mut
+extern "rust-call" fn {impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_mut<'_0, '_1>(_1: &'_1 mut test_crate::higher_ranked::{closure}, tupled_args: (&'_0 str,)) -> bool
+{
+    let mut _0: bool; // return
+    let mut _1: &'1 mut test_crate::higher_ranked::{closure}; // arg #1
+    let mut tupled_args: (&'_0 str,); // arg #2
+    let s: &'3 str; // local
+    let mut _4: &'4 str; // anonymous local
+
+    storage_live(_0)
+    storage_live(s)
+    s = noretag move tupled_args._0
+    storage_live(_4)
+    _4 = &(*s) with_metadata(read s.metadata)
+    _0 = is_empty<'8>(move _4)
+    ↳⚡ storage_dead(s)
+        storage_dead(tupled_args)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(s)
+    storage_dead(tupled_args)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::higher_ranked::{impl FnOnce<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_once
+extern "rust-call" fn {impl FnOnce<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_once<'_0>(_1: test_crate::higher_ranked::{closure}, _2: (&'_0 str,)) -> bool
+{
+    let mut _0: bool; // return
+    let mut _1: test_crate::higher_ranked::{closure}; // arg #1
+    let _2: (&'4 str,); // arg #2
+    let _3: &'8 mut test_crate::higher_ranked::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_3)
+    _3 = &mut _1
+    _0 = {impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_mut<'_0, '14>(move _3, move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: test_crate::higher_ranked::{impl FnOnce<(&'_0 str,)> for test_crate::higher_ranked::{closure}}
+impl<'_0> FnOnce<(&'_0 str,)> for test_crate::higher_ranked::{closure} {
+    proof ImpliedClause0: (test_crate::higher_ranked::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::higher_ranked::{closure}}
+    proof ImpliedClause1: ((&'_0 str,): Sized) = {built_in impl Sized for (&'_0 str,)}
+    proof ImpliedClause2: ((&'_0 str,): Tuple) = {built_in impl Tuple for (&'_0 str,)}
+    proof ImpliedClause3: (test_crate::higher_ranked::{closure}: Destruct) = {built_in impl Destruct for test_crate::higher_ranked::{closure}}
+    proof ImpliedClause4: ((&'_0 str,): Destruct) = {built_in impl Destruct for (&'_0 str,)}
+    proof ImpliedClause5: (bool: Sized) = {built_in impl Sized for bool}
+    proof ImpliedClause6: (bool: Destruct) = {built_in impl Destruct for bool}
+    type Output = bool
+    fn call_once = {impl FnOnce<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_once<'_0>
+    vtable: lazy
+}
+
+// Full name: test_crate::higher_ranked::{impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}
+impl<'_0> FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure} {
+    proof ImpliedClause0: (test_crate::higher_ranked::{closure}: MetaSized) = {built_in impl MetaSized for test_crate::higher_ranked::{closure}}
+    proof ImpliedClause1: (test_crate::higher_ranked::{closure}: FnOnce<(&'_0 str,)>) = {impl FnOnce<(&'_0 str,)> for test_crate::higher_ranked::{closure}}<'_0>
+    proof ImpliedClause2: ((&'_0 str,): Sized) = {built_in impl Sized for (&'_0 str,)}
+    proof ImpliedClause3: ((&'_0 str,): Tuple) = {built_in impl Tuple for (&'_0 str,)}
+    proof ImpliedClause4: (test_crate::higher_ranked::{closure}: Destruct) = {built_in impl Destruct for test_crate::higher_ranked::{closure}}
+    proof ImpliedClause5: ((&'_0 str,): Destruct) = {built_in impl Destruct for (&'_0 str,)}
+    fn call_mut<'_0_1> = {impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::call_mut<'_0, '_0_1>
+    vtable: {impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::{vtable}<'_0>
+}
+
+// Full name: test_crate::higher_ranked
+pub fn higher_ranked(f: Box<(dyn for<'_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4> FnMut<(&'_0_4 str,), ImpliedClause1::Output = bool> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u8> + 'static)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 str,), ImpliedClause1::Output = bool> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u8> + 'static)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'static, '_, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]) -> u8
+{
+    let mut _0: u8; // return
+    let f: Box<(dyn for<'_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4> FnMut<(&'_0_4 str,), ImpliedClause1::Output = bool> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u8> + '15579)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 str,), ImpliedClause1::Output = bool> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u8> + '22592)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'24797, '24798, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]; // arg #1
+    let mut _2: &'38826 Box<(dyn for<'_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4> FnMut<(&'_0_4 str,), ImpliedClause1::Output = bool> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u8> + '38959)>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 str,), ImpliedClause1::Output = bool> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u8> + '45972)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'48177, '48178, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]; // anonymous local
+    let mut _3: (&'50516 mut (dyn for<'_0_2> FnMut<(&'_0_2 str,), ImpliedClause1::Output = bool> + '50517),); // anonymous local
+    let mut _4: &'50654 mut (dyn for<'_0_2> FnMut<(&'_0_2 str,), ImpliedClause1::Output = bool> + '50655); // anonymous local
+    let mut _5: &'50701 mut test_crate::higher_ranked::{closure}; // anonymous local
+    let mut _6: &'50702 mut test_crate::higher_ranked::{closure}; // anonymous local
+    let mut _7: test_crate::higher_ranked::{closure}; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &f
+    storage_live(_3)
+    storage_live(_4)
+    storage_live(_5)
+    storage_live(_6)
+    storage_live(_7)
+    _7 = test_crate::higher_ranked::{closure} {  }
+    _6 = &mut _7
+    _5 = &mut (*_6)
+    _4 = unsize_cast<&'50703 mut (dyn for<'_0_2> FnMut<(&'_0_2 str,), ImpliedClause1::Output = bool> + '50704), &{impl FnMut<(&'_0 str,)> for test_crate::higher_ranked::{closure}}::{vtable}<'50795>>(move _5)
+    storage_dead(_5)
+    _3 = (move _4,)
+    _0 = impl_Fn_for_Box::call<'98818, (&'66988 mut (dyn for<'_0_2> FnMut<(&'_0_2 str,), ImpliedClause1::Output = bool> + '66897),), (dyn for<'_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4> FnMut<(&'_0_4 str,), ImpliedClause1::Output = bool> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u8> + '67166), Global>[{built_in impl Sized for (&'66988 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '69924),)}, {built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 str,), ImpliedClause1::Output = bool> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u8> + '74869)}, {built_in impl Sized for Global}, {built_in impl Tuple for (&'66988 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '77627),)}, {impl Fn<(&'_1 mut (dyn for<'_0_2 where A: '_0_2> FnMut<(&'_0_2 A,), ImpliedClause1::Output = B> + '_1),)> for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'77764, '66988, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for (&'66988 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '80380),)}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'80517, '80518, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}](move _2, move _3)
+    ↳⚡ drop[impl_Destruct_for_Box::drop_glue<'122197, (dyn for<'_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4> FnMut<(&'_0_4 str,), ImpliedClause1::Output = bool> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u8> + '110640), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 str,), ImpliedClause1::Output = bool> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u8> + '110640)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'122195, '122196, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]] f
+        ↳⚡ storage_dead(f)
+            unwind_terminate(in_cleanup)
+        storage_dead(f)
+        unwind_continue
+    storage_dead(_4)
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_7)
+    storage_dead(_6)
+    drop[impl_Destruct_for_Box::drop_glue<'145576, (dyn for<'_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4> FnMut<(&'_0_4 str,), ImpliedClause1::Output = bool> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = u8> + '134019), Global>[{built_in impl MetaSized for (dyn for<'_0_3> Fn<(&'_0_3 mut (dyn for<'_0_5> FnMut<(&'_0_5 str,), ImpliedClause1::Output = bool> + '_0_3),), ImpliedClause1::ImpliedClause1::Output = u8> + '134019)}, {built_in impl Sized for Global}, {impl Destruct for (dyn for<'_0_2 where A: '_0_2, B: '_0_2> Fn<(&'_0_2 mut (dyn for<'_0_4 where A: '_0_4> FnMut<(&'_0_4 A,), ImpliedClause1::Output = B> + '_0_2),), ImpliedClause1::ImpliedClause1::Output = C> + 'dyn0)}<'145574, '145575, str, bool, u8>[{built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}], {built_in impl Destruct for Global}]] f
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(f)
+    return
+}
+
+// Full name: test_crate::Callback
+pub struct Callback {
+    f: fn<'_0_1>(&'_0_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '_0_1)) -> u8,
+}
+
+// Full name: test_crate::{impl Clone for Callback}::clone
+#[inline(hint)]
+pub fn impl_Clone_for_Callback::clone<'_0>(self: &'_0 Callback) -> Callback
+{
+    let mut _0: Callback; // return
+    let self: &'1 Callback; // arg #1
+    let mut _2: fn<'_0_1>(&'_0_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '_0_1)) -> u8; // anonymous local
+    let mut _3: &'224 fn<'_0_1>(&'_0_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '_0_1)) -> u8; // anonymous local
+    let _4: &'269 fn<'_0_1>(&'_0_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '_0_1)) -> u8; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    storage_live(_4)
+    _4 = &(*self).f
+    _3 = &(*_4)
+    _2 = {impl Clone for fn<'_0_1 where A: '_0_1, B: '_0_1>(&'_0_1 mut (dyn for<'_0_3 where A: '_0_3> FnMut<(&'_0_3 A,), ImpliedClause1::Output = B> + '_0_1)) -> C}::clone<'815, '1366, str, bool, u8>[for<'_0_1> {built_in impl Sized for &'_0_1 mut (dyn for<'_0_3> FnMut<(&'_0_3 str,), ImpliedClause1::Output = bool> + '_0_1)}, for<'_0_1> {built_in impl Sized for u8}, {built_in impl Sized for bool}, {built_in impl Destruct for str}, {built_in impl Destruct for bool}, {built_in impl Destruct for u8}](move _3)
+    ↳⚡ storage_dead(self)
+        unwind_continue
+    storage_dead(_3)
+    _0 = Callback { f: move _2 }
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(self)
+    return
+}
+
+// Full name: test_crate::{impl Clone for Callback}
+impl "impl_Clone_for_Callback" Clone for Callback {
+    proof ImpliedClause0: (Callback: Sized) = {built_in impl Sized for Callback}
+    proof ImpliedClause1: (Callback: Destruct) = {built_in impl Destruct for Callback}
+    fn clone<'_0_1> = impl_Clone_for_Callback::clone<'_0_1>
+    non-dyn-compatible
+}
+
+// Full name: test_crate::given
+pub fn given(f: fn<'x, 'y where 'x: 'y>(&'y (dyn Trait<ImpliedClause1::Out = fn<'a where 'x: 'a>(&'a &'x u8), Item = &'x u8> + 'y))) -> fn<'x, 'y where 'x: 'y>(&'y (dyn Trait<ImpliedClause1::Out = fn<'a where 'x: 'a>(&'a &'x u8), Item = &'x u8> + 'y))
+{
+    let mut _0: fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // return
+    let f: fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // arg #1
+    let mut _2: &'89 fn<'_0_1, '_1_1 where '_1_1: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'_0_4 where '_1_1: '_0_4>(&'_0_4 &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &f
+    _0 = {impl Clone for fn<'_0_1, '_1_1 where A: '_1_1, '_1_1: '_0_1, A: '_0_1>(&'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 A), Item = &'_1_1 A> + '_0_1)) -> B}::clone<'272, '273, '486, u8, ()>[for<'_0_1, '_1_1 where '_1_1: '_0_1> {built_in impl Sized for &'_0_1 (dyn Trait<ImpliedClause1::Out = fn<'a where '_1_1: 'a>(&'a &'_1_1 u8), Item = &'_1_1 u8> + '_0_1)}, for<'_0_1, '_1_1> {built_in impl Sized for ()}, {built_in impl Destruct for u8}, {built_in impl Destruct for ()}](move _2)
+    ↳⚡ storage_dead(f)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(f)
+    return
+}
+
+
+

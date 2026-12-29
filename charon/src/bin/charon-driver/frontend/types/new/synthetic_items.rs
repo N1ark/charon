@@ -429,8 +429,10 @@ impl<'tcx> GlobalCache<'tcx> {
                 .filter_map(|obligation| obligation.predicate.as_clause())
                 .collect_vec();
 
-                if let SyntheticItem::Dyn(shape) = item {
-                    wf_clauses.extend(shape.trait_requirements(s));
+                for ty in shape_ty.walk().filter_map(|arg| arg.as_type()) {
+                    if let ty::Dynamic(..) = ty.kind() {
+                        wf_clauses.extend(DynShape::trait_requirements(tcx, ty));
+                    }
                 }
 
                 // Remove redundant clauses. This can avoid a silly recursive case where wf for the
@@ -541,7 +543,7 @@ impl<'tcx> ItemRef<'tcx> {
         s: &S,
         sig: ty::PolyFnSig<'tcx>,
     ) -> ItemRef<'tcx> {
-        let (shape, args) = FnPtrShape::extract_shape(s.base().tcx, sig);
+        let (shape, args) = FnPtrShape::extract_shape(s, sig);
         Self::translate_synthetic(s, SyntheticItem::FnPtr(shape), args)
     }
 }
@@ -576,10 +578,10 @@ impl std::panic::UnwindSafe for FnPtrShape {}
 
 impl FnPtrShape {
     fn extract_shape<'tcx>(
-        tcx: ty::TyCtxt<'tcx>,
+        s: &impl UnderOwnerState<'tcx>,
         sig: ty::PolyFnSig<'tcx>,
     ) -> (Self, ty::GenericArgs<'tcx>) {
-        let (shape, args) = extract_shape(tcx, sig, lifetime_param_name);
+        let (shape, args) = extract_shape(s.base().tcx, s.typing_env(), sig, lifetime_param_name);
         (Self::erase(shape), args)
     }
 }
@@ -597,7 +599,7 @@ impl DynShape {
     ) -> (Self, ty::GenericArgs<'tcx>) {
         let tcx = s.base().tcx;
         let parts = DynParts::new(tcx, s.typing_env(), preds, region);
-        let (parts, args) = extract_shape(tcx, parts, dyn_lifetime_param_name);
+        let (parts, args) = extract_shape(tcx, s.typing_env(), parts, dyn_lifetime_param_name);
         // SAFETY: the extended lifetime never escapes the compiler session.
         let ty = unsafe { std::mem::transmute::<ty::Ty<'tcx>, ty::Ty<'static>>(parts.ty(tcx)) };
         (Self(ty), args)
@@ -610,10 +612,19 @@ impl DynShape {
 
     /// Proving that `dyn Trait` implements `Trait` and its supertraits requires their where
     /// clauses and the bounds of their associated types to hold for the `dyn` type. This returns
-    /// those that are about the generic parameters of the shape.
-    fn trait_requirements<'tcx>(self, s: &impl BaseState<'tcx>) -> Vec<ty::Clause<'tcx>> {
-        let tcx = s.base().tcx;
-        let dyn_ty = self.ty(s);
+    /// those that are about the generic parameters of the shape that `dyn_ty` is a part of.
+    fn trait_requirements<'tcx>(
+        tcx: ty::TyCtxt<'tcx>,
+        dyn_ty: ty::Ty<'tcx>,
+    ) -> Vec<ty::Clause<'tcx>> {
+        // Erase the regions that are bound outside of the type; we ignore the clauses about them.
+        let dyn_ty = ty::fold_regions(tcx, dyn_ty, |region, _| {
+            if region.is_bound() {
+                tcx.lifetimes.re_erased
+            } else {
+                region
+            }
+        });
         let ty::Dynamic(preds, _) = dyn_ty.kind() else {
             unreachable!()
         };
@@ -704,6 +715,7 @@ struct DynParts<'tcx> {
 }
 
 impl<'tcx> DynParts<'tcx> {
+    /// Note: the `dyn` type can mention variables that are bound outside of it.
     fn new(
         tcx: ty::TyCtxt<'tcx>,
         typing_env: ty::TypingEnv<'tcx>,
@@ -888,30 +900,56 @@ fn replace_projections<'tcx, T: TypeFoldable<ty::TyCtxt<'tcx>>>(
     projections: &[ty::ProjectionClause<'tcx>],
     value: T,
 ) -> T {
-    value.fold_with(&mut ty::BottomUpFolder {
-        tcx,
-        ty_op: |ty: ty::Ty<'tcx>| {
+    struct ReplaceProjections<'a, 'tcx> {
+        tcx: ty::TyCtxt<'tcx>,
+        projections: &'a [ty::ProjectionClause<'tcx>],
+        /// The number of binders we entered.
+        binder_depth: u32,
+    }
+    impl<'tcx> ty::TypeFolder<ty::TyCtxt<'tcx>> for ReplaceProjections<'_, 'tcx> {
+        fn cx(&self) -> ty::TyCtxt<'tcx> {
+            self.tcx
+        }
+
+        fn fold_binder<T>(&mut self, binder: ty::Binder<'tcx, T>) -> ty::Binder<'tcx, T>
+        where
+            T: ty::TypeFoldable<ty::TyCtxt<'tcx>>,
+        {
+            self.binder_depth += 1;
+            let binder = binder.super_fold_with(self);
+            self.binder_depth -= 1;
+            binder
+        }
+
+        fn fold_ty(&mut self, ty: ty::Ty<'tcx>) -> ty::Ty<'tcx> {
+            let ty = ty.super_fold_with(self);
             if let ty::Alias(_, alias) = ty.kind()
-                && let Some(proj) = projections
-                    .iter()
-                    .find(|proj| proj.projection_term == (*alias).into())
-                && let Some(value) = proj.term.as_type()
+                && let Some(proj) = self.projections.iter().find(|proj| {
+                    ty::shift_vars(self.tcx, proj.projection_term, self.binder_depth)
+                        == (*alias).into()
+                })
+                && let Some(value) =
+                    ty::shift_vars(self.tcx, proj.term, self.binder_depth).as_type()
             {
                 value
             } else {
                 ty
             }
-        },
-        lt_op: |r| r,
-        ct_op: |ct| ct,
+        }
+    }
+    value.fold_with(&mut ReplaceProjections {
+        tcx,
+        projections,
+        binder_depth: 0,
     })
 }
 
 /// Replace each maximal type, region or constant that does not mention a locally-bound variable
 /// with a distinct generic parameter. We retain only the structure needed to keep higher-order
-/// variables correctly bound.
+/// variables correctly bound, and the `dyn` types well-formed (see `DynParts`).
 fn extract_shape<'tcx, T>(
     tcx: ty::TyCtxt<'tcx>,
+    typing_env: ty::TypingEnv<'tcx>,
     value: T,
     lifetime_name: fn(usize) -> String,
 ) -> (T, ty::GenericArgs<'tcx>)
@@ -996,14 +1034,15 @@ where
     }
 
     // Counts the number of parameters of each kind we'll need.
-    #[derive(Default)]
-    struct Counter {
+    struct Counter<'tcx> {
+        tcx: ty::TyCtxt<'tcx>,
+        typing_env: ty::TypingEnv<'tcx>,
         regions: u32,
         tys: u32,
         consts: u32,
         binder_depth: u32,
     }
-    impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for Counter {
+    impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for Counter<'tcx> {
         type Result = std::ops::ControlFlow<!>;
 
         fn visit_binder<T>(&mut self, binder: &ty::Binder<'tcx, T>) -> Self::Result
@@ -1020,6 +1059,8 @@ where
             if should_freshen(&ty, self.binder_depth) {
                 self.tys += 1;
                 std::ops::ControlFlow::Continue(())
+            } else if let ty::Dynamic(preds, region) = ty.kind() {
+                DynParts::new(self.tcx, self.typing_env, preds, *region).visit_with(self)
             } else {
                 ty.super_visit_with(self)
             }
@@ -1046,6 +1087,7 @@ where
     // then types, then constants, to match rustc's generic argument ordering.
     struct Freshener<'tcx> {
         tcx: ty::TyCtxt<'tcx>,
+        typing_env: ty::TypingEnv<'tcx>,
         next_region: u32,
         next_ty: u32,
         next_const: u32,
@@ -1077,6 +1119,10 @@ where
                 self.next_ty += 1;
                 self.args[index as usize] = Some(ty.into());
                 ty::Ty::new_param(self.tcx, index, Symbol::intern(&name))
+            } else if let ty::Dynamic(preds, region) = ty.kind() {
+                DynParts::new(self.tcx, self.typing_env, preds, *region)
+                    .fold_with(self)
+                    .ty(self.tcx)
             } else {
                 ty.super_fold_with(self)
             }
@@ -1118,10 +1164,18 @@ where
         }
     }
 
-    let mut counts = Counter::default();
+    let mut counts = Counter {
+        tcx,
+        typing_env,
+        regions: 0,
+        tys: 0,
+        consts: 0,
+        binder_depth: 0,
+    };
     value.visit_with(&mut counts);
     let mut freshener = Freshener {
         tcx,
+        typing_env,
         next_region: 0,
         next_ty: 0,
         next_const: 0,
