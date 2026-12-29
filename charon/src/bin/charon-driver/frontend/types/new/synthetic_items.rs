@@ -721,6 +721,8 @@ impl DynShape {
                 .associated_items(tref.def_id)
                 .in_definition_order()
                 .filter(|assoc| matches!(assoc.kind, ty::AssocKind::Type { .. }))
+                // The `dyn` type doesn't have these.
+                .filter(|assoc| !tcx.generics_require_sized_self(assoc.def_id))
                 .flat_map(|assoc| {
                     tcx.item_bounds(assoc.def_id)
                         .iter_instantiated(tcx, tref.args)

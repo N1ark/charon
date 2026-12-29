@@ -717,7 +717,9 @@ and trait_impl = {
   consts : global_decl_ref assoc_const_id_map;
       (** The implemented associated constants. *)
   types : trait_assoc_ty_impl binder assoc_type_id_map;
-      (** The implemented associated types. *)
+      (** The implemented associated types. As for methods, an impl for an
+          unsized type may lack those that have no default and ask for
+          [Self: Sized]. *)
   methods : fun_decl_ref binder trait_method_id_map;
       (** The implemented methods, including those that come from the trait's
           defaults. An impl for an unsized type may lack the methods that have

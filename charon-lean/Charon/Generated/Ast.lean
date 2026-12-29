@@ -4605,7 +4605,10 @@ structure TraitImpl where
   implied_trait_refs : Array PolyTraitRef
   /-- The implemented associated constants. -/
   consts : IndexMap AssocConstId GlobalDeclRef
-  /-- The implemented associated types. -/
+  /--
+  The implemented associated types. As for methods, an impl for an unsized type may lack those
+  that have no default and ask for `Self: Sized`.
+  -/
   types : IndexMap AssocTypeId (Binder TraitAssocTyImpl)
   /--
   The implemented methods, including those that come from the trait's defaults. An impl for an

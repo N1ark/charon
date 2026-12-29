@@ -569,7 +569,8 @@ impl rustc_trait_elaboration::ItemId for DefId {
                     if let Some(kind) =
                         tcx.coroutine_kind(trait_impl.derived_base().real_rust_def_id())
                         && self.is_lang_item(tcx, coroutine_lang_items(kind).1) => {}
-                (DerivedItemKind::DynImpl(_), DefKind::Ty(TyDefKind::Assoc)) => {}
+                (DerivedItemKind::DynImpl(_), DefKind::Ty(TyDefKind::Assoc))
+                    if !tcx.generics_require_sized_self(self.real_rust_def_id()) => {}
                 // The methods that aren't in the vtable are left to the trait's default.
                 (DerivedItemKind::DynImpl(_), DefKind::Fn(FnKind::Assoc))
                     if is_vtable_method(tcx, self.real_rust_def_id()) => {}

@@ -1,0 +1,59 @@
+error: Could not compute the value of Self::Sized (on Self) needed to update item reference test_crate::Trait<(dyn Trait + missing('_Bound(2, 0)))>.
+       Constraints in scope:
+       
+ --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+note: the error occurred when translating `{impl Trait for (dyn Trait + 'dyn0)}`, which is (transitively) used at the following location(s):
+  --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:17:5
+   |
+17 |     generic(x);
+   |     ----------
+error: Could not compute the value of {impl Trait for (dyn Trait + 'dyn0)}<'_Bound(0, 0)>::Sized (on {impl Trait for (dyn Trait + 'dyn0)}<'_Bound(0, 0)>) needed to update item reference test_crate::Trait<(dyn Trait + missing('_Bound(2, 0)))>.
+       Constraints in scope:
+       
+ --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+error: Could not compute the value of {impl Trait for (dyn Trait + 'dyn0)}<'21>::Sized (on {impl Trait for (dyn Trait + 'dyn0)}<'21>) needed to update item reference test_crate::generic<'31, (dyn Trait + '19)>[{impl Trait for (dyn Trait + 'dyn0)}<'21>].
+       Constraints in scope:
+       
+  --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:17:5
+   |
+17 |     generic(x);
+   |     ^^^^^^^^^^
+
+error: Could not compute the value of {impl Trait for (dyn Trait + 'dyn0)}<'21>::Sized (on {impl Trait for (dyn Trait + 'dyn0)}<'21>) needed to update item reference test_crate::Trait<(dyn Trait + '22)>.
+       Constraints in scope:
+       
+  --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:17:5
+   |
+17 |     generic(x);
+   |     ^^^^^^^^^^
+
+error: Could not compute the value of {impl Trait for (dyn Trait + 'dyn0)}<'_Bound(0, 0)>::Sized (on {impl Trait for (dyn Trait + 'dyn0)}<'_Bound(0, 0)>) needed to update item reference test_crate::Trait<(dyn Trait + missing('_Bound(2, 0)))>.
+       Constraints in scope:
+       
+ --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+note: the error occurred when translating `{impl Trait for (dyn Trait + 'dyn0)}::in_vtable`, which is (transitively) used at the following location(s):
+  --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:17:5
+   |
+17 |     generic(x);
+   |     ----------
+error: Could not compute the value of {impl Trait for (dyn Trait + 'dyn0)}<'_Bound(0, 0)>::Sized (on {impl Trait for (dyn Trait + 'dyn0)}<'_Bound(0, 0)>) needed to update item reference test_crate::Trait<(dyn Trait + missing('_Bound(2, 0)))>.
+       Constraints in scope:
+       
+ --> tests/ui/dyn/dyn-impl-of-non-vtable-types-lifted.rs:1:1
+  |
+1 | //@ known-failure
+  | ^
+
+ERROR Charon failed to translate this code (6 errors)
