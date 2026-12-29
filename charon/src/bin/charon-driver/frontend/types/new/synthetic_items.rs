@@ -489,7 +489,7 @@ impl<'tcx> ItemRef<'tcx> {
         preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
         region: ty::Region<'tcx>,
     ) -> ItemRef<'tcx> {
-        let (shape, args) = DynShape::extract_shape(s.base().tcx, preds, region);
+        let (shape, args) = DynShape::extract_shape(s, preds, region);
         Self::translate_synthetic(s, SyntheticItem::Dyn(shape), args)
     }
 
@@ -591,13 +591,16 @@ pub struct DynShape(ty::Ty<'static>);
 
 impl DynShape {
     fn extract_shape<'tcx>(
-        tcx: ty::TyCtxt<'tcx>,
+        s: &impl UnderOwnerState<'tcx>,
         preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
         region: ty::Region<'tcx>,
     ) -> (Self, ty::GenericArgs<'tcx>) {
+        let tcx = s.base().tcx;
         let dummy_self = tcx.types.trait_object_dummy_self;
-        // For each projection, the supertrait it's for, and its value if a bound on the supertrait
-        // gives it, such as `Out = X` for `trait Trait<X>: Super<Out = X>`.
+        let mentions_self = |term: ty::Term<'tcx>| term.walk().any(|arg| arg == dummy_self.into());
+        // For each projection, its clause with the args given by `principal`, and its value if a
+        // bound on the supertrait gives it, such as `Out = X` for `trait Trait<X>: Super<Out = X>`.
+        // The value can mention other projections on `Self`.
         let projections = |principal: Option<ty::PolyExistentialTraitRef<'tcx>>| {
             let principal: Option<ty::Clause<'tcx>> =
                 principal.map(|principal| principal.with_self_ty(tcx, dummy_self).upcast(tcx));
@@ -628,53 +631,92 @@ impl DynShape {
                             clause.map_bound(|clause| clause.projection_term.trait_ref(tcx))
                                 == supertrait
                         })
-                        .map(|clause| clause.skip_binder().term)
-                        // Like rustc, we ignore the values that mention `Self`.
-                        .filter(|term| !term.walk().any(|arg| arg == dummy_self.into()));
-                    (supertrait, value)
+                        .map(|clause| clause.skip_binder().term);
+                    let clause = supertrait.map_bound(|tref| {
+                        let alias_kind = ty::AliasTyKind::Projection {
+                            def_id: proj.item_def_id(),
+                        };
+                        ty::ProjectionClause {
+                            projection_term: ty::AliasTy::new(tcx, alias_kind, tref.args).into(),
+                            term: proj.skip_binder().term,
+                        }
+                    });
+                    (clause, value)
                 })
                 .collect_vec()
         };
+        let skip_binders = |clauses: &[(ty::PolyProjectionClause<'tcx>, _)]| {
+            clauses
+                .iter()
+                .map(|(clause, _)| clause.skip_binder())
+                .collect_vec()
+        };
+
         // The args of the projections are determined by the principal trait, since they are the
         // args of one of its supertraits. So are some of the terms. So we only freshen the
         // principal trait, the other terms and the region, then recompute the rest from the
         // freshened principal.
         let principal = preds.principal();
-        let is_fixed = projections(principal)
-            .into_iter()
+        let mut clauses = projections(principal);
+        let known_projections = skip_binders(&clauses);
+        for (clause, value) in &mut clauses {
+            // Rustc lets the `dyn` type contradict the values that mention `Self`, such as
+            // `dyn Trait<A = u8, B = u16>` for `trait Trait: Super<B = Self::A>`. We ignore those.
+            let norm = |term| {
+                let term = tcx.instantiate_bound_regions_with_erased(clause.rebind(term));
+                let term = ty::Unnormalized::new_wip(erase_free_regions(tcx, term));
+                erase_and_norm(tcx, s.typing_env(), term)
+            };
+            *value = value.filter(|value| {
+                let known = replace_projections(tcx, &known_projections, *value);
+                // The trait solver can't handle `dummy_self`.
+                !mentions_self(*value)
+                    || (!mentions_self(known) && norm(known) == norm(clause.skip_binder().term))
+            });
+        }
+        let is_fixed = clauses
+            .iter()
             .map(|(_, value)| value.is_some())
             .collect_vec();
-        let terms: Vec<_> = preds
-            .projection_bounds()
-            .zip(&is_fixed)
-            .filter(|(_, is_fixed)| !**is_fixed)
-            .map(|(proj, _)| proj.map_bound(|proj| proj.term))
+        let terms: Vec<_> = clauses
+            .iter()
+            .filter(|(_, value)| value.is_none())
+            .map(|(clause, _)| clause.term())
             .collect();
         let ((principal, terms, region), args) =
             extract_shape(tcx, (principal, terms, region), dyn_lifetime_param_name);
-        let mut projections = projections(principal).into_iter().zip(is_fixed);
         let mut terms = terms.into_iter();
+        let mut clauses = projections(principal);
+        for ((clause, value), is_fixed) in clauses.iter_mut().zip(&is_fixed) {
+            let term = if *is_fixed {
+                value.unwrap()
+            } else {
+                terms.next().unwrap().skip_binder()
+            };
+            *clause = clause.map_bound(|clause| ty::ProjectionClause { term, ..clause });
+        }
+        // The fixed terms can mention one another. Rustc rejects cycles, so each round completes at
+        // least one.
+        for _ in 0..clauses.len() {
+            let known_projections = skip_binders(&clauses);
+            for (clause, _) in &mut clauses {
+                *clause = clause.map_bound(|clause| ty::ProjectionClause {
+                    term: replace_projections(tcx, &known_projections, clause.term),
+                    ..clause
+                });
+            }
+        }
+        let mut clauses = clauses.into_iter();
         let preds = tcx.mk_poly_existential_predicates_from_iter(preds.iter().map(|pred| {
             match pred.skip_binder() {
                 ty::ExistentialPredicate::Trait(_) => principal
                     .unwrap()
                     .map_bound(ty::ExistentialPredicate::Trait),
-                ty::ExistentialPredicate::Projection(proj) => {
-                    let ((supertrait, value), is_fixed) = projections.next().unwrap();
-                    let term = if is_fixed {
-                        value.unwrap()
-                    } else {
-                        terms.next().unwrap().skip_binder()
-                    };
-                    supertrait.map_bound(|tref| {
-                        let alias_kind = ty::AliasTyKind::Projection {
-                            def_id: proj.def_id,
-                        };
-                        let proj = ty::ProjectionClause {
-                            projection_term: ty::AliasTy::new(tcx, alias_kind, tref.args).into(),
-                            term,
-                        };
-                        let proj = ty::ExistentialProjection::erase_self_ty(tcx, proj);
+                ty::ExistentialPredicate::Projection(_) => {
+                    let (clause, _) = clauses.next().unwrap();
+                    assert!(!mentions_self(clause.skip_binder().term));
+                    clause.map_bound(|clause| {
+                        let proj = ty::ExistentialProjection::erase_self_ty(tcx, clause);
                         ty::ExistentialPredicate::Projection(proj)
                     })
                 }
@@ -714,24 +756,6 @@ impl DynShape {
                     .with_self_ty(tcx, dyn_ty)
             })
             .collect_vec();
-        let mut replace_projections = ty::BottomUpFolder {
-            tcx,
-            ty_op: |ty: ty::Ty<'tcx>| {
-                if let ty::Alias(_, alias) = ty.kind()
-                    && let Some(proj) = projections
-                        .iter()
-                        .find(|proj| proj.projection_term == (*alias).into())
-                    && let Some(value) = proj.term.as_type()
-                {
-                    value
-                } else {
-                    ty
-                }
-            },
-            lt_op: |r| r,
-            ct_op: |ct| ct,
-        };
-
         struct MentionsTy<'tcx>(ty::Ty<'tcx>);
         impl<'tcx> ty::TypeVisitor<ty::TyCtxt<'tcx>> for MentionsTy<'tcx> {
             type Result = std::ops::ControlFlow<()>;
@@ -770,9 +794,7 @@ impl DynShape {
                 where_clauses
                     .chain(assoc_ty_bounds)
                     .map(|clause| {
-                        clause
-                            .skip_normalization()
-                            .fold_with(&mut replace_projections)
+                        replace_projections(tcx, &projections, clause.skip_normalization())
                     })
                     .filter(|clause| {
                         clause.has_param() && !clause.has_erased_regions() && !mentions_dyn(clause)
@@ -784,6 +806,31 @@ impl DynShape {
 }
 impl std::panic::RefUnwindSafe for DynShape {}
 impl std::panic::UnwindSafe for DynShape {}
+
+/// Replace the projections that `projections` gives a term for with that term.
+fn replace_projections<'tcx, T: TypeFoldable<ty::TyCtxt<'tcx>>>(
+    tcx: ty::TyCtxt<'tcx>,
+    projections: &[ty::ProjectionClause<'tcx>],
+    value: T,
+) -> T {
+    value.fold_with(&mut ty::BottomUpFolder {
+        tcx,
+        ty_op: |ty: ty::Ty<'tcx>| {
+            if let ty::Alias(_, alias) = ty.kind()
+                && let Some(proj) = projections
+                    .iter()
+                    .find(|proj| proj.projection_term == (*alias).into())
+                && let Some(value) = proj.term.as_type()
+            {
+                value
+            } else {
+                ty
+            }
+        },
+        lt_op: |r| r,
+        ct_op: |ct| ct,
+    })
+}
 
 /// Replace each maximal type, region or constant that does not mention a locally-bound variable
 /// with a distinct generic parameter. We retain only the structure needed to keep higher-order
