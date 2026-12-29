@@ -466,7 +466,7 @@ where
     proof ImpliedClause1: (T: Sized)
     proof ImpliedClause2: (Self_X: Sized)
     proof ImpliedClause3: (Self_Item: Sized)
-    vtable: test_crate::params::Foo::{vtable}<'_, '_, T, Self_Item, Self_X>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
+    vtable: test_crate::params::Foo::{vtable}<'_, '_, T, Self_X, Self_Item>[Self::ImpliedClause1, Self::ImpliedClause2, Self::ImpliedClause3]
 }
 
 // Full name: test_crate::params::{impl test_crate::params::Foo<'a, Option<T>[TraitClause0], &'a (), &'a (Option<T>[TraitClause0], &'a ())> for ()}

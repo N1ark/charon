@@ -1,0 +1,118 @@
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+// Full name: core::option::Option
+#[lang_item(Option)]
+#[diagnostic_item("Option")]
+pub enum Option<T>
+where
+    TraitClause0: (T: Sized),
+{
+    None,
+    Some { _0: T },
+}
+
+// Full name: core::iter::traits::iterator::Iterator
+#[lang_item(Iterator)]
+#[diagnostic_item("Iterator")]
+pub trait Iterator<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Item: Sized)
+    type Item
+    fn next<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
+}
+
+opaque type core::iter::traits::collect::IntoIterator::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Iterator),
+    TraitClause2: (B: Sized),
+    TypeConstraint0: TraitClause1::Item = A,
+
+// Full name: core::iter::traits::collect::IntoIterator
+#[diagnostic_item("IntoIterator")]
+pub trait IntoIterator<Self>
+where
+    TypeConstraint0: Self::ImpliedClause3::Item = Self::Item,
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::Item: Sized)
+    proof ImpliedClause2: (Self::IntoIter: Sized)
+    proof ImpliedClause3: (Self::IntoIter: Iterator)
+    type Item
+    type IntoIter
+    fn into_iter;
+    vtable: core::iter::traits::collect::IntoIterator::{vtable}<'_, Self::Item, Self::IntoIter>[Self::ImpliedClause1, Self::ImpliedClause3, Self::ImpliedClause2]
+}
+
+// Full name: core::mem::size_of_val
+#[diagnostic_item("mem_size_of_val")]
+pub fn size_of_val<'_0, T>(_1: &'_0 T) -> usize
+where
+    TraitClause0: (T: MetaSized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: alloc::alloc::Global
+#[lang_item(GlobalAlloc)]
+pub struct Global {}
+
+pub opaque type alloc::vec::into_iter::IntoIter<T, A>
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+
+// Full name: alloc::vec::into_iter::{impl Iterator for alloc::vec::into_iter::IntoIter<T, A>[TraitClause0, TraitClause1]}::next
+pub fn next<'_0, T, A>(_1: &'_0 mut alloc::vec::into_iter::IntoIter<T, A>[TraitClause0, TraitClause1]) -> Option<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+    Outlives0: (T: '_0),
+    Outlives1: (A: '_0),
+= <opaque>
+
+// Full name: alloc::vec::into_iter::{impl Iterator for alloc::vec::into_iter::IntoIter<T, A>[TraitClause0, TraitClause1]}
+impl<T, A> "impl_Iterator_for_IntoIter" Iterator for alloc::vec::into_iter::IntoIter<T, A>[TraitClause0, TraitClause1]
+where
+    TraitClause0: (T: Sized),
+    TraitClause1: (A: Sized),
+{
+    proof ImpliedClause0: (alloc::vec::into_iter::IntoIter<T, A>[TraitClause0, TraitClause1]: MetaSized) = {built_in impl MetaSized for alloc::vec::into_iter::IntoIter<T, A>[TraitClause0, TraitClause1]}
+    proof ImpliedClause1: (T: Sized) = TraitClause0
+    type Item = T
+    fn next<'_0_1> = next<'_0_1, T, A>[TraitClause0, TraitClause1]
+    vtable: lazy
+}
+
+// Full name: test_crate::foo
+fn foo<'_0>(x: &'_0 (dyn IntoIterator<IntoIter = alloc::vec::into_iter::IntoIter<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}], Item = u8> + '_0)) -> usize
+{
+    let mut _0: usize; // return
+    let x: &'5 (dyn IntoIterator<IntoIter = alloc::vec::into_iter::IntoIter<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}], Item = u8> + '6); // arg #1
+    let mut _2: &'8 (dyn IntoIterator<IntoIter = alloc::vec::into_iter::IntoIter<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}], Item = u8> + '9); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = &(*x) with_metadata(read x.metadata)
+    _0 = size_of_val<'34, (dyn IntoIterator<IntoIter = alloc::vec::into_iter::IntoIter<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}], Item = u8> + '20)>[{built_in impl MetaSized for (dyn IntoIterator<IntoIter = alloc::vec::into_iter::IntoIter<u8, Global>[{built_in impl Sized for u8}, {built_in impl Sized for Global}], Item = u8> + '24)}](move _2)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+

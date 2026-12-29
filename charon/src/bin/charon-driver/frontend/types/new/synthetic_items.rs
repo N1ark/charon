@@ -6,8 +6,8 @@ use itertools::Itertools;
 use {
     rustc_attr_ir::LangItem,
     rustc_middle::ty::{
-        self, TypeFoldable, TypeSuperFoldable, TypeSuperVisitable, TypeVisitable, TypeVisitableExt,
-        Upcast,
+        self, ExistentialPredicateStableCmpExt, TypeFoldable, TypeSuperFoldable,
+        TypeSuperVisitable, TypeVisitable, TypeVisitableExt, Upcast,
     },
     rustc_span::{DUMMY_SP, Symbol},
 };
@@ -804,42 +804,62 @@ impl<'tcx> DynParts<'tcx> {
     /// if a bound on the supertrait gives it, such as `Out = X` for `trait Trait<X>: Super<Out = X>`.
     /// The value can mention other projections on `Self`. The clauses number the variables bound by
     /// the `dyn` type like `principal` does.
+    ///
+    /// These are in the order in which the traits declare them. Rustc sorts them by a hash that
+    /// depends on how `core` was built, and the order decides the numbering of the parameters.
     fn projections(
         tcx: ty::TyCtxt<'tcx>,
         preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
         principal: Option<ty::PolyExistentialTraitRef<'tcx>>,
     ) -> Vec<(ty::PolyProjectionClause<'tcx>, Option<ty::Term<'tcx>>)> {
         let dummy_self = tcx.types.trait_object_dummy_self;
-        let principal: Option<ty::Clause<'tcx>> =
-            principal.map(|principal| principal.with_self_ty(tcx, dummy_self).upcast(tcx));
-        let clauses = ty::elaborate::elaborate(tcx, principal)
+        let Some(principal) = principal else {
+            return vec![];
+        };
+        let principal = principal.with_self_ty(tcx, dummy_self);
+        // Two supertraits can become equal once we substitute the args of `principal`, and `preds`
+        // still has the projections of both. Like rustc, we elaborate the trait with its identity
+        // args to get the same clauses for all `principal`s, and substitute them after.
+        let identity: ty::Clause<'tcx> =
+            ty::TraitRef::identity(tcx, principal.def_id()).upcast(tcx);
+        let clauses = ty::elaborate::elaborate(tcx, [identity])
             .filter_only_self()
             .collect_vec();
         let mut counts: HashMap<RDefId, usize> = HashMap::default();
         preds
             .projection_bounds()
             .map(|proj| {
+                let item_def_id = proj.item_def_id();
                 // If a trait is a supertrait several times, with different args, its projections
                 // are in the same order.
-                let count = counts.entry(proj.item_def_id()).or_default();
-                *count += 1;
-                let supertrait = clauses
+                let count = counts.entry(item_def_id).or_default();
+                let (supertrait_idx, supertrait) = clauses
                     .iter()
                     .filter_map(|clause| clause.as_trait_clause())
-                    .filter(|clause| clause.def_id() == tcx.parent(proj.item_def_id()))
-                    .take(*count)
-                    .last()
-                    .unwrap()
-                    .map_bound(|clause| clause.trait_ref);
+                    .enumerate()
+                    .filter(|(_, clause)| clause.def_id() == tcx.parent(item_def_id))
+                    .nth(*count)
+                    .unwrap();
+                *count += 1;
                 let value = clauses
                     .iter()
                     .filter_map(|clause| clause.as_projection_clause())
-                    .filter(|clause| clause.item_def_id() == proj.item_def_id())
+                    .filter(|clause| clause.item_def_id() == item_def_id)
                     .find(|clause| {
                         clause.map_bound(|clause| clause.projection_term.trait_ref(tcx))
-                            == supertrait
+                            == supertrait.map_bound(|clause| clause.trait_ref)
                     })
-                    .map(|clause| clause.skip_binder().term);
+                    .map(|clause| {
+                        let clause: ty::Clause<'tcx> = clause.upcast(tcx);
+                        let clause = clause.instantiate_supertrait(tcx, principal);
+                        clause.as_projection_clause().unwrap().skip_binder().term
+                    });
+                let supertrait: ty::Clause<'tcx> = supertrait.upcast(tcx);
+                let supertrait = supertrait
+                    .instantiate_supertrait(tcx, principal)
+                    .as_trait_clause()
+                    .unwrap()
+                    .map_bound(|clause| clause.trait_ref);
                 // Rustc can number the bound variables of each predicate separately. Since the
                 // projection has the args of the supertrait, these tell which ones are the same
                 // (unless normalizing them removed some).
@@ -878,8 +898,10 @@ impl<'tcx> DynParts<'tcx> {
                         term,
                     }
                 });
-                (clause, value)
+                ((supertrait_idx, item_def_id.index), (clause, value))
             })
+            .sorted_by_key(|(position, _)| *position)
+            .map(|(_, projection)| projection)
             .collect_vec()
     }
 
@@ -909,23 +931,25 @@ impl<'tcx> DynParts<'tcx> {
                 });
             }
         }
-        let mut clauses = clauses.into_iter();
-        let preds = tcx.mk_poly_existential_predicates_from_iter(self.preds.iter().map(|pred| {
-            match pred.skip_binder() {
-                ty::ExistentialPredicate::Trait(_) => principal
-                    .unwrap()
-                    .map_bound(ty::ExistentialPredicate::Trait),
-                ty::ExistentialPredicate::Projection(_) => {
-                    let (clause, _) = clauses.next().unwrap();
-                    assert!(!Self::mentions_self(tcx, clause.skip_binder().term));
-                    clause.map_bound(|clause| {
-                        let proj = ty::ExistentialProjection::erase_self_ty(tcx, clause);
-                        ty::ExistentialPredicate::Projection(proj)
-                    })
-                }
-                ty::ExistentialPredicate::AutoTrait(_) => pred,
-            }
-        }));
+        let principal = principal.map(|p| p.map_bound(ty::ExistentialPredicate::Trait));
+        let projections = clauses.into_iter().map(|(clause, _)| {
+            assert!(!Self::mentions_self(tcx, clause.skip_binder().term));
+            clause.map_bound(|clause| {
+                let proj = ty::ExistentialProjection::erase_self_ty(tcx, clause);
+                ty::ExistentialPredicate::Projection(proj)
+            })
+        });
+        let auto_traits = self
+            .preds
+            .iter()
+            .filter(|pred| matches!(pred.skip_binder(), ty::ExistentialPredicate::AutoTrait(_)));
+        // Rustc requires this order.
+        let preds = principal
+            .into_iter()
+            .chain(projections)
+            .chain(auto_traits)
+            .sorted_by(|a, b| a.skip_binder().stable_cmp(tcx, &b.skip_binder()));
+        let preds = tcx.mk_poly_existential_predicates_from_iter(preds);
         ty::Ty::new_dynamic(tcx, preds, self.region)
     }
 }

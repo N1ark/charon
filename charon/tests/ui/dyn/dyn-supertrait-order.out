@@ -1,0 +1,408 @@
+# Final LLBC before serialization:
+
+opaque type core::marker::MetaSized::{vtable}<'dyn0>
+
+// Full name: core::marker::MetaSized
+#[fundamental]
+#[lang_item(MetaSized)]
+pub trait MetaSized<Self>
+
+// Full name: core::marker::Sized
+#[fundamental]
+#[lang_item(Sized)]
+pub trait Sized<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    non-dyn-compatible
+}
+
+opaque type core::marker::Destruct::{vtable}<'dyn0>
+
+struct () {}
+
+struct test_crate::First::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn First<A = A> + 'dyn0)),
+    method_first: fn<'_0_1>(&'_0_1 (dyn First<A = A> + 'dyn0)) -> A,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::First
+trait First<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::A: Sized)
+    type A
+    fn first<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::First::{vtable}<'_, Self::A>[Self::ImpliedClause1]
+}
+
+struct test_crate::NoType::{vtable}<'dyn0, A, B>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn NoType<A, ImpliedClause1::A = B> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::First::{vtable}<'_, B>[TraitClause1],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::NoType
+trait NoType<Self, T>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: First)
+    proof ImpliedClause2: (T: Sized)
+    vtable: test_crate::NoType::{vtable}<'_, T, Self::ImpliedClause1::A>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
+}
+
+struct test_crate::Second::{vtable}<'dyn0, A>
+where
+    TraitClause0: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Second<B = A> + 'dyn0)),
+    method_second: fn<'_0_1>(&'_0_1 (dyn Second<B = A> + 'dyn0)) -> A,
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Second
+trait Second<Self>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self::B: Sized)
+    type B
+    fn second<'_0_1, Outlives0: (Self: '_0_1)>;
+    vtable: test_crate::Second::{vtable}<'_, Self::B>[Self::ImpliedClause1]
+}
+
+struct test_crate::Super::{vtable}<'dyn0, A, B, C>
+where
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
+    TraitClause2: (C: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Super<A, ImpliedClause1::A = C, C = B> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::First::{vtable}<'_, C>[TraitClause2],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Super
+trait Super<Self, T>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: First)
+    proof ImpliedClause2: (T: Sized)
+    proof ImpliedClause3: (Self::C: Sized)
+    type C
+    vtable: test_crate::Super::{vtable}<'_, T, Self::C, Self::ImpliedClause1::A>[Self::ImpliedClause2, Self::ImpliedClause3, Self::ImpliedClause1::ImpliedClause1]
+}
+
+struct test_crate::Trait::{vtable}<'dyn0, A, B, C, D>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (C: Sized),
+    TraitClause2: (A: Sized),
+    TraitClause3: (D: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::Super::{vtable}<'_, A, D, B>[TraitClause2, TraitClause3, TraitClause0],
+    super_trait_2: &'static test_crate::Second::{vtable}<'_, C>[TraitClause1],
+    super_trait_3: &'static test_crate::Super::{vtable}<'_, u32, char, B>[{built_in impl Sized for u32}, {built_in impl Sized for char}, TraitClause0],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait
+trait Trait<Self, T>
+where
+    TypeConstraint0: Self::ImpliedClause3::C = char,
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: Super<T>)
+    proof ImpliedClause2: (Self: Second)
+    proof ImpliedClause3: (Self: Super<u32>)
+    proof ImpliedClause4: (T: Sized)
+    vtable: test_crate::Trait::{vtable}<'_, T, Self::ImpliedClause1::ImpliedClause1::A, Self::ImpliedClause2::B, Self::ImpliedClause1::C>[Self::ImpliedClause1::ImpliedClause1::ImpliedClause1, Self::ImpliedClause2::ImpliedClause1, Self::ImpliedClause4, Self::ImpliedClause1::ImpliedClause3]
+}
+
+struct test_crate::Trait2::{vtable}<'dyn0, A, B, C>
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (C: Sized),
+    TraitClause2: (A: Sized),
+{
+    size: usize,
+    align: usize,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)),
+    super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
+    super_trait_1: &'static test_crate::NoType::{vtable}<'_, A, B>[TraitClause2, TraitClause0],
+    super_trait_2: &'static test_crate::Second::{vtable}<'_, C>[TraitClause1],
+    super_trait_3: &'static test_crate::NoType::{vtable}<'_, u32, B>[{built_in impl Sized for u32}, TraitClause0],
+    root: &'static core::marker::Destruct::{vtable}<'_>,
+}
+
+// Full name: test_crate::Trait2
+trait Trait2<Self, T>
+{
+    proof ImpliedClause0: (Self: MetaSized)
+    proof ImpliedClause1: (Self: NoType<T>)
+    proof ImpliedClause2: (Self: Second)
+    proof ImpliedClause3: (Self: NoType<u32>)
+    proof ImpliedClause4: (T: Sized)
+    vtable: test_crate::Trait2::{vtable}<'_, T, Self::ImpliedClause1::ImpliedClause1::A, Self::ImpliedClause2::B>[Self::ImpliedClause1::ImpliedClause1::ImpliedClause1, Self::ImpliedClause2::ImpliedClause1, Self::ImpliedClause4]
+}
+
+// Full name: {impl First for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::first
+fn {impl First for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::first<'dyn0, '_1, A, B, C>(_1: &'_1 (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)) -> B
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (C: Sized),
+    TraitClause2: (A: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+    Outlives3: (C: '_1),
+{
+    let mut _0: B; // return
+    let mut _1: &'_1 (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn First<A = B> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where B: '_0_1>(&'_0_1 (dyn First<A = B> + '3)) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn First<A = B> + '9),  at [4, 4]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_first>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Second for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::second
+fn {impl Second for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::second<'dyn0, '_1, A, B, C>(_1: &'_1 (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)) -> C
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (C: Sized),
+    TraitClause2: (A: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+    Outlives3: (C: '_1),
+{
+    let mut _0: C; // return
+    let mut _1: &'_1 (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Second<B = C> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where C: '_0_1>(&'_0_1 (dyn Second<B = C> + '3)) -> C; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn Second<B = C> + '9),  at [5]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_second>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl First for (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)}::first
+fn {impl First for (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)}::first<'dyn0, '_1, A, B, C, D>(_1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)) -> B
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (C: Sized),
+    TraitClause2: (A: Sized),
+    TraitClause3: (D: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+    Outlives3: (C: '_1),
+    Outlives4: (D: '_1),
+{
+    let mut _0: B; // return
+    let mut _1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn First<A = B> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where B: '_0_1>(&'_0_1 (dyn First<A = B> + '3)) -> B; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn First<A = B> + '9),  at [4, 4]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_first>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+// Full name: {impl Second for (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)}::second
+fn {impl Second for (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)}::second<'dyn0, '_1, A, B, C, D>(_1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)) -> C
+where
+    TraitClause0: (B: Sized),
+    TraitClause1: (C: Sized),
+    TraitClause2: (A: Sized),
+    TraitClause3: (D: Sized),
+    Outlives0: (A: '_1),
+    Outlives1: ('dyn0: '_1),
+    Outlives2: (B: '_1),
+    Outlives3: (C: '_1),
+    Outlives4: (D: '_1),
+{
+    let mut _0: C; // return
+    let mut _1: &'_1 (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0); // arg #1
+    let mut _2: &'0 (dyn Second<B = C> + '1); // anonymous local
+    let mut _3: fn<'_0_1 where C: '_0_1>(&'_0_1 (dyn Second<B = C> + '3)) -> C; // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    _2 = unsize_cast<&'8 (dyn Second<B = C> + '9),  at [5]>(move _1)
+    storage_live(_3)
+    _3 = vtable_lookup<method_second>(read _2.metadata)
+    _0 = (read _3)<'20>(move _2)
+    ↳⚡ storage_dead(_3)
+        storage_dead(_2)
+        storage_dead(_1)
+        unwind_continue
+    storage_dead(_3)
+    storage_dead(_2)
+    storage_dead(_1)
+    return
+}
+
+struct (_, _)<A, B>
+where
+    TraitClause0: (A: Sized),
+{
+    _0: A,
+    _1: B,
+}
+
+// Full name: test_crate::same
+fn same<'_0>(x: &'_0 (dyn Trait<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16, ImpliedClause1::C = char, ImpliedClause1::C = char> + '_0)) -> (u8, u16)
+{
+    let mut _0: (u8, u16); // return
+    let x: &'5 (dyn Trait<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16, ImpliedClause1::C = char, ImpliedClause1::C = char> + '6); // arg #1
+    let mut _2: u8; // anonymous local
+    let mut _3: &'8 (dyn Trait<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16, ImpliedClause1::C = char, ImpliedClause1::C = char> + '9); // anonymous local
+    let mut _4: u16; // anonymous local
+    let mut _5: &'11 (dyn Trait<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16, ImpliedClause1::C = char, ImpliedClause1::C = char> + '12); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    _2 = {impl First for (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)}::first<'18, '22, u32, u8, u16, char>[{built_in impl Sized for u8}, {built_in impl Sized for u16}, {built_in impl Sized for u32}, {built_in impl Sized for char}](move _3)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    _4 = {impl Second for (dyn Trait<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C, ImpliedClause3::C = char, ImpliedClause1::C = D> + 'dyn0)}::second<'27, '31, u32, u8, u16, char>[{built_in impl Sized for u8}, {built_in impl Sized for u16}, {built_in impl Sized for u32}, {built_in impl Sized for char}](move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    _0 = (move _2, move _4)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::same2
+fn same2<'_0>(x: &'_0 (dyn Trait2<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '_0)) -> (u8, u16)
+{
+    let mut _0: (u8, u16); // return
+    let x: &'5 (dyn Trait2<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '6); // arg #1
+    let mut _2: u8; // anonymous local
+    let mut _3: &'8 (dyn Trait2<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '9); // anonymous local
+    let mut _4: u16; // anonymous local
+    let mut _5: &'11 (dyn Trait2<u32, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '12); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    _2 = {impl First for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::first<'18, '22, u32, u8, u16>[{built_in impl Sized for u8}, {built_in impl Sized for u16}, {built_in impl Sized for u32}](move _3)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    _4 = {impl Second for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::second<'27, '31, u32, u8, u16>[{built_in impl Sized for u8}, {built_in impl Sized for u16}, {built_in impl Sized for u32}](move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    _0 = (move _2, move _4)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+// Full name: test_crate::distinct2
+fn distinct2<'_0>(x: &'_0 (dyn Trait2<bool, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '_0)) -> (u8, u16)
+{
+    let mut _0: (u8, u16); // return
+    let x: &'5 (dyn Trait2<bool, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '6); // arg #1
+    let mut _2: u8; // anonymous local
+    let mut _3: &'8 (dyn Trait2<bool, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '9); // anonymous local
+    let mut _4: u16; // anonymous local
+    let mut _5: &'11 (dyn Trait2<bool, ImpliedClause1::ImpliedClause1::A = u8, ImpliedClause2::B = u16> + '12); // anonymous local
+
+    storage_live(_0)
+    storage_live(_2)
+    storage_live(_3)
+    _3 = &(*x) with_metadata(read x.metadata)
+    _2 = {impl First for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::first<'18, '22, bool, u8, u16>[{built_in impl Sized for u8}, {built_in impl Sized for u16}, {built_in impl Sized for bool}](move _3)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_3)
+    storage_live(_4)
+    storage_live(_5)
+    _5 = &(*x) with_metadata(read x.metadata)
+    _4 = {impl Second for (dyn Trait2<A, ImpliedClause1::ImpliedClause1::A = B, ImpliedClause2::B = C> + 'dyn0)}::second<'27, '31, bool, u8, u16>[{built_in impl Sized for u8}, {built_in impl Sized for u16}, {built_in impl Sized for bool}](move _5)
+    ↳⚡ storage_dead(x)
+        unwind_continue
+    storage_dead(_5)
+    _0 = (move _2, move _4)
+    storage_dead(_4)
+    storage_dead(_2)
+    storage_dead(x)
+    return
+}
+
+
+

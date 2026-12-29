@@ -106,7 +106,7 @@ pub trait Manager<Self>
     proof ImpliedClause2: (Self::Error: Sized)
     type Type
     type Error
-    vtable: test_crate::Manager::{vtable}<'_, Self::Error, Self::Type>[Self::ImpliedClause1, Self::ImpliedClause2]
+    vtable: test_crate::Manager::{vtable}<'_, Self::Type, Self::Error>[Self::ImpliedClause1, Self::ImpliedClause2]
 }
 
 // Full name: test_crate::SyncFn

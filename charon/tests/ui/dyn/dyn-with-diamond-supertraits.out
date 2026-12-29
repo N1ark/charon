@@ -113,15 +113,15 @@ trait Right<Self, T>
 
 struct test_crate::Left::{vtable}<'dyn0, A, B>
 where
-    TraitClause0: (B: Sized),
-    TraitClause1: (A: Sized),
+    TraitClause0: (A: Sized),
+    TraitClause1: (B: Sized),
 {
     size: usize,
     align: usize,
-    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Left<ImpliedClause1::Internal = A, Left = B> + 'dyn0)),
-    method_left_method: fn<'_0_1>(&'_0_1 (dyn Left<ImpliedClause1::Internal = A, Left = B> + 'dyn0)) -> B,
+    drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Left<ImpliedClause1::Internal = B, Left = A> + 'dyn0)),
+    method_left_method: fn<'_0_1>(&'_0_1 (dyn Left<ImpliedClause1::Internal = B, Left = A> + 'dyn0)) -> A,
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Internal::{vtable}<'_, A>[TraitClause1],
+    super_trait_1: &'static test_crate::Internal::{vtable}<'_, B>[TraitClause1],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
 
@@ -133,7 +133,7 @@ trait Left<Self>
     proof ImpliedClause2: (Self::Left: Sized)
     type Left
     fn left_method<'_0_1, Outlives0: (Self: '_0_1)>;
-    vtable: test_crate::Left::{vtable}<'_, Self::ImpliedClause1::Internal, Self::Left>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
+    vtable: test_crate::Left::{vtable}<'_, Self::Left, Self::ImpliedClause1::Internal>[Self::ImpliedClause2, Self::ImpliedClause1::ImpliedClause1]
 }
 
 struct test_crate::Join::{vtable}<'dyn0, A, B, C, D>
@@ -148,7 +148,7 @@ where
     drop: unsafe fn<'_0_1>(&'_0_1 mut (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)),
     method_join_method: fn<'_0_1>(&'_0_1 (dyn Join<A, ImpliedClause1::ImpliedClause1::Internal = C, ImpliedClause1::Left = D, ImpliedClause2::Right = B> + 'dyn0)) -> (D, B),
     super_trait_0: &'static core::marker::MetaSized::{vtable}<'_>,
-    super_trait_1: &'static test_crate::Left::{vtable}<'_, C, D>[TraitClause3, TraitClause2],
+    super_trait_1: &'static test_crate::Left::{vtable}<'_, D, C>[TraitClause3, TraitClause2],
     super_trait_2: &'static test_crate::Right::{vtable}<'_, A, B, C>[TraitClause0, TraitClause1, TraitClause2],
     root: &'static core::marker::Destruct::{vtable}<'_>,
 }
