@@ -205,12 +205,21 @@ fn dyn_generated_impl<'tcx, S: UnderOwnerState<'tcx>>(
     let kind = if tcx.lang_items().destruct_trait() == Some(trait_ref.def_id) {
         DerivedItemKind::DestructImpl
     } else {
-        // Find which supertrait of the principal trait this is.
-        let erase = |tref| erase_and_norm(tcx, typing_env, ty::Unnormalized::new_wip(tref));
-        let target = erase(trait_ref);
-        let late_bound_scope = dyn_item.def_id.as_synthetic(s)?.late_bound_scope(s);
-        let index = dyn_supertraits(tcx, typing_env, trait_ref.self_ty(), late_bound_scope)
-            .position(|tref| erase(tref) == target)?;
+        // Find which supertrait of the principal trait this is. We count those of the polymorphic
+        // `dyn` item: different ones can become the same once instantiated.
+        let target = erase_and_norm(tcx, typing_env, ty::Unnormalized::new_wip(trait_ref));
+        let dyn_id = &dyn_item.def_id;
+        let poly_dyn_ty = dyn_id
+            .type_of(s)
+            .instantiate_identity()
+            .skip_normalization();
+        let late_bound_scope = dyn_id.as_synthetic(s)?.late_bound_scope(s);
+        let index = dyn_supertraits(tcx, dyn_id.typing_env(s), poly_dyn_ty, late_bound_scope)
+            .position(|tref| {
+                let tref =
+                    ty::EarlyBinder::bind(tcx, tref).instantiate(tcx, dyn_item.rustc_args(s));
+                erase_and_norm(tcx, typing_env, tref) == target
+            })?;
         DerivedItemKind::DynImpl(index)
     };
     Some(dyn_item.make_derived(s, kind))
