@@ -620,9 +620,11 @@ impl<'tcx> FullDef<'tcx> {
                                     def_id: def_id.clone(),
                                     name: method_decl.name,
                                     param_env: ParamEnv {
+                                        // This must be a rustc `DefId`, so we use that of the
+                                        // method we implement.
                                         late_bound: Some(LateBinder {
                                             binder: sig.rebind(()),
-                                            def_id: def_id.clone(),
+                                            def_id: decl_def_id.clone(),
                                         }),
                                         ..param_env
                                     },
@@ -806,9 +808,9 @@ impl<'tcx> FullDef<'tcx> {
             FullDefKind::Closure(closure) => closure.fn_trait_args[0],
             FullDefKind::Coroutine(coroutine) => coroutine.self_ty,
             _ => {
-                let def_id = self.def_id().derived_base();
                 let args = self.this().rustc_args(s);
-                inst_binder(s.base().tcx, s.typing_env(), Some(args), def_id.type_of(s))
+                let ty = self.def_id().type_of(s);
+                inst_binder(s.base().tcx, s.typing_env(), Some(args), ty)
             }
         })
     }

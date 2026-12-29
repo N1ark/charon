@@ -572,15 +572,18 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         self.register_predicates(&param_env.predicates, origin)?;
         if let Some(late_bound) = &param_env.late_bound {
             let level = self.innermost_binder_mut();
+            let first_late_bound = level.params.regions.next_idx();
             level.push_bound_params(&late_bound.binder, Some(&late_bound.def_id));
             if is_current_item {
                 // Make the variable available for lookup using debruijn indices too, which we use
-                // when translating signatures.
+                // when translating signatures. A parent can have the same `late_bound.def_id`, so
+                // we only take those we just added.
                 level.bound_region_vars = level
-                    .late_anon_region_vars
-                    .get(&late_bound.def_id)
-                    .cloned()
-                    .unwrap_or_default();
+                    .params
+                    .regions
+                    .indices()
+                    .filter(|region| *region >= first_late_bound)
+                    .collect();
                 // Mark these as the late bound parameters of this item.
                 for region in &level.bound_region_vars {
                     level.params.regions[*region].late_bound = true;

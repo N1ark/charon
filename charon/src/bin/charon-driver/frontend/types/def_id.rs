@@ -670,17 +670,8 @@ impl DefId {
                 if decl.kind == DefKind::Fn(FnKind::Assoc)
                     && matches!(trait_impl.as_derived(), Some(DerivedItemKind::DynImpl(_))) =>
             {
-                let trait_ref = trait_impl
-                    .impl_trait_ref(s)
-                    .instantiate_identity()
-                    .skip_normalization();
-                let own_args = self
-                    .identity_args(s)
-                    .iter()
-                    .skip(trait_impl.generics_of(s).count());
-                let decl_args = tcx.mk_args_from_iter(trait_ref.args.iter().chain(own_args));
                 decl.own_predicates_defined_on(s, direction)
-                    .instantiate(tcx, decl_args)
+                    .instantiate(tcx, self.args_for_implemented_item(s, trait_impl))
             }
             DefIdBase::DerivedItem(_, kind)
                 if matches!(
@@ -839,6 +830,14 @@ impl DefId {
             DefIdBase::DerivedItem(base, _) => base,
             _ => self,
         }
+    }
+
+    /// This item, then the items it is derived from, down to the base item.
+    pub fn derived_layers(&self) -> impl Iterator<Item = &Self> {
+        std::iter::successors(Some(self), |def_id| match &def_id.base {
+            DefIdBase::DerivedItem(base, _) => Some(base),
+            _ => None,
+        })
     }
 
     /// Return the (recursive) base item if this item is derived.
@@ -1203,6 +1202,26 @@ impl DefId {
         })
     }
 
+    /// If `self` implements an associated item in the builtin impl `trait_impl`, the arguments for
+    /// the item it implements: those of the implemented trait, then the own parameters of `self`.
+    fn args_for_implemented_item<'tcx>(
+        &self,
+        s: &impl BaseState<'tcx>,
+        trait_impl: &DefId,
+    ) -> ty::GenericArgs<'tcx> {
+        let trait_ref = trait_impl
+            .impl_trait_ref(s)
+            .instantiate_identity()
+            .skip_normalization();
+        let own_args = self
+            .identity_args(s)
+            .iter()
+            .skip(trait_impl.generics_of(s).count());
+        s.base()
+            .tcx
+            .mk_args_from_iter(trait_ref.args.iter().chain(own_args))
+    }
+
     pub fn identity_args<'tcx>(&self, s: &impl BaseState<'tcx>) -> ty::GenericArgs<'tcx> {
         let tcx = s.base().tcx;
         match &self.base {
@@ -1236,7 +1255,7 @@ impl DefId {
         s: &impl BaseState<'tcx>,
     ) -> (ty::GenericArgs<'tcx>, Vec<ty::PlaceholderRegion<'tcx>>) {
         let this = self.derived_base();
-        let args = this.identity_args(s);
+        let args = self.identity_args(s);
         // Only typeck children have erased regions in their identity args.
         if this.is_typeck_child(s) {
             let name = rustc_span::Symbol::intern(&format!("__unerased_region_{this:?}"));
@@ -1372,24 +1391,19 @@ impl DefId {
                 });
                 ty::EarlyBinder::bind(tcx, ty)
             }
-            DefIdBase::DerivedItem(parent, DerivedItemKind::BuiltinAssocItemImpl(decl))
-                if decl.kind == DefKind::Ty(TyDefKind::Assoc) =>
-            {
-                let trait_ref = parent
-                    .impl_trait_ref(s)
-                    .instantiate_identity()
-                    .skip_normalization();
-                ty::EarlyBinder::bind(
-                    tcx,
-                    ty::Ty::new_projection(
-                        tcx,
-                        ty::IsRigid::No,
-                        decl.real_rust_def_id(),
-                        trait_ref.args,
-                    ),
-                )
+            DefIdBase::DerivedItem(trait_impl, DerivedItemKind::BuiltinAssocItemImpl(decl)) => {
+                let decl_args = self.args_for_implemented_item(s, trait_impl);
+                let ty = if decl.kind == DefKind::Ty(TyDefKind::Assoc) {
+                    let def_id = decl.real_rust_def_id();
+                    ty::Ty::new_projection(tcx, ty::IsRigid::No, def_id, decl_args)
+                } else {
+                    decl.type_of(s)
+                        .instantiate(tcx, decl_args)
+                        .skip_normalization()
+                };
+                ty::EarlyBinder::bind(tcx, ty)
             }
-            DefIdBase::DerivedItem(..) => unimplemented!("`DerivedItem::type_of`"),
+            DefIdBase::DerivedItem(base, _) => base.type_of(s),
             DefIdBase::Synthetic(synthetic) => synthetic.type_of(s),
             DefIdBase::ImplAssocItem(id) => id.item_decl_id.type_of(s),
             DefIdBase::Alloc(alloc_id) => s.with_global_cache(|cache| {

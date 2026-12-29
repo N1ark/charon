@@ -315,7 +315,9 @@ impl<'tcx> ItemTransCtx<'tcx, '_> {
         target_kind: ClosureKind,
         signature: &FunSig,
     ) -> Result<Body, Error> {
-        let base = method_def.this().derived_base(self.frontend_state());
+        // The callable, below the `Fn*` impl and its method. It can be a derived item itself.
+        let state = self.frontend_state();
+        let base = method_def.this().peel_derived(state).peel_derived(state);
         let def = &self.frontend_def(&base)?;
         let callable = Callable::from_def(self.frontend_state(), def).unwrap();
         match callable.kind() {

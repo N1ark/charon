@@ -892,16 +892,14 @@ impl<'tcx, 'ctx> ItemTransCtx<'tcx, 'ctx> {
         // Add late bound regions as well. Only some items can have late regions: functions
         // natively have them, and items based on functions/closures inherit them.
         // The item args match the item params we set up in `translate_item_generics`.
-        if matches!(
-            frontend_item.def_id.kind,
-            front::DefKind::Fn(front::FnKind::TopLevel | front::FnKind::Assoc)
-                | front::DefKind::Closure
-        ) || matches!(
-            frontend_item.def_id.derived_base().kind,
-            front::DefKind::Fn(_)
-                | front::DefKind::Ty(front::TyDefKind::FnPtr | front::TyDefKind::Dyn)
-                | front::DefKind::Closure
-        ) {
+        if frontend_item.def_id.derived_layers().any(|def_id| {
+            matches!(
+                def_id.kind,
+                front::DefKind::Fn(_)
+                    | front::DefKind::Ty(front::TyDefKind::FnPtr | front::TyDefKind::Dyn)
+                    | front::DefKind::Closure
+            )
+        }) {
             let def = self.frontend_def(frontend_item)?;
             if let Some(param_env) = def.param_env()
                 && let Some(late_bound) = &param_env.late_bound
