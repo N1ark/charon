@@ -1568,7 +1568,7 @@ impl<'tcx> AssocTy<'tcx> {
         if tcx.defaultness(def_id).has_value() {
             let ty = inst_binder(tcx, s.typing_env(), args, self.def_id.type_of(s));
             let args = args.unwrap_or_else(|| self.def_id.identity_args(s));
-            let trait_proofs = solve_item_implied_traits(s, def_id.sinto(s), args);
+            let trait_proofs = solve_assoc_ty_value_implied_traits(s, def_id, args, ty);
             Some((ty.sinto(s), trait_proofs))
         } else {
             None

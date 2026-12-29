@@ -49,6 +49,25 @@ pub trait Iterator<Self>
     vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
+// Full name: core::iter::sources::empty::{impl Iterator for Empty<T>[TraitClause0]}::next
+pub fn next<'_0, T>(_1: &'_0 mut Empty<T>[TraitClause0]) -> Option<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: core::iter::sources::empty::{impl Iterator for Empty<T>[TraitClause0]}
+impl<T> "impl_Iterator_for_Empty" Iterator for Empty<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (Empty<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Empty<T>[TraitClause0]}
+    proof ImpliedClause1: (T: Sized) = TraitClause0
+    type Item = T
+    fn next<'_0_1> = next<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
 struct () {}
 
 // Full name: test_crate::MyTrait
@@ -107,8 +126,8 @@ where
     type rows_ty<'_0_1> = Empty<T>[TraitClause0]
     where
         TypeConstraint0: impl_MyTrait_for_unit<T>[TraitClause0]::rows_ty<'_>::ImpliedClause1::Item = T,
-        proof ImpliedClause0: (impl_MyTrait_for_unit<T>[TraitClause0]::rows_ty<'_0_1>: Sized) = impl_MyTrait_for_unit<T>[TraitClause0]::rows_ty<'_>::ImpliedClause0,
-        proof ImpliedClause1: (impl_MyTrait_for_unit<T>[TraitClause0]::rows_ty<'_0_1>: Iterator) = impl_MyTrait_for_unit<T>[TraitClause0]::rows_ty<'_>::ImpliedClause1;
+        proof ImpliedClause0: (Empty<T>[TraitClause0]: Sized) = {built_in impl Sized for Empty<T>[TraitClause0]},
+        proof ImpliedClause1: (Empty<T>[TraitClause0]: Iterator) = impl_Iterator_for_Empty<T>[TraitClause0];
     fn rows<'_0_1> = impl_MyTrait_for_unit::rows<'_0_1, T>[TraitClause0]
     non-dyn-compatible
 }

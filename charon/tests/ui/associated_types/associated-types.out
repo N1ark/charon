@@ -478,7 +478,7 @@ where
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: (Option<T>[TraitClause0]: Sized) = {built_in impl Sized for Option<T>[TraitClause0]}
     proof ImpliedClause2: (&'a (): Sized) = {built_in impl Sized for &'a ()}
-    proof ImpliedClause3: (&'a (Option<T>[TraitClause0], &'a ()): Sized) = impl_Foo_Option_ref_ref_for_unit<'a, T>[TraitClause0]::ImpliedClause3
+    proof ImpliedClause3: (&'a (Option<T>[TraitClause0], &'a ()): Sized) = {built_in impl Sized for &'a (Option<T>[TraitClause0], &'a ())}
     vtable: lazy
 }
 

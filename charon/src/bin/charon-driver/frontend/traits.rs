@@ -1,4 +1,4 @@
-use rustc_middle::ty;
+use rustc_middle::ty::{self, TypeFoldable};
 use rustc_span::def_id::DefId as RDefId;
 
 pub use rustc_trait_elaboration as elaboration;
@@ -405,6 +405,40 @@ pub fn solve_item_implied_traits<'tcx, S: UnderOwnerState<'tcx>>(
 ) -> Vec<TraitProof<'tcx>> {
     let predicates = ItemPredicates::implied(s.base().elab_ctx, &s.base_state(), def_id);
     solve_item_traits_inner(s, generics, predicates)
+}
+
+/// Solve the trait associated type bounds for the value of the associated type. In a trait, the
+/// bounds are about `Self::Type`, for which they hold by assumption whatever the default value is.
+/// Impls that use the default need proofs about the value itself, so we substitute it.
+#[tracing::instrument(level = "trace", skip(s), ret)]
+pub fn solve_assoc_ty_value_implied_traits<'tcx, S: UnderOwnerState<'tcx>>(
+    s: &S,
+    def_id: RDefId,
+    generics: ty::GenericArgs<'tcx>,
+    value: ty::Ty<'tcx>,
+) -> Vec<TraitProof<'tcx>> {
+    let tcx = s.base().tcx;
+    let mut use_value = ty::BottomUpFolder {
+        tcx,
+        ty_op: |ty: ty::Ty<'tcx>| match ty.kind() {
+            ty::Alias(_, alias)
+                if alias.kind == (ty::AliasTyKind::Projection { def_id })
+                    && alias.args == generics =>
+            {
+                value
+            }
+            _ => ty,
+        },
+        lt_op: |r| r,
+        ct_op: |ct| ct,
+    };
+    ItemPredicates::implied(s.base().elab_ctx, &s.base_state(), def_id.sinto(s))
+        .iter_trait_clauses()
+        .map(|(_, trait_ref)| ty::EarlyBinder::bind(tcx, trait_ref).instantiate(tcx, generics))
+        .map(|trait_ref| trait_ref.fold_with(&mut use_value))
+        .map(|trait_ref| normalize(tcx, s.typing_env(), trait_ref))
+        .map(|trait_ref| solve_trait(s, trait_ref))
+        .collect()
 }
 
 /// Apply the given generics to the provided clauses and resolve the trait references in the

@@ -55,7 +55,7 @@ where
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: (Option<T>[TraitClause0]: Sized) = {built_in impl Sized for Option<T>[TraitClause0]}
     proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
-    proof ImpliedClause3: (Tuple<Option<T>[TraitClause0], ()>[{built_in impl Sized for Option<T>[TraitClause0]}, {built_in impl MetaSized for ()}]: Sized) = impl_ProveWithParentClause_Option_unit_Tuple_for_unit<T>[TraitClause0]::ImpliedClause3
+    proof ImpliedClause3: (Tuple<Option<T>[TraitClause0], ()>[{built_in impl Sized for Option<T>[TraitClause0]}, {built_in impl MetaSized for ()}]: Sized) = {built_in impl Sized for Tuple<Option<T>[TraitClause0], ()>[{built_in impl Sized for Option<T>[TraitClause0]}, {built_in impl MetaSized for ()}]}
     vtable: lazy
 }
 
@@ -77,7 +77,7 @@ where
     proof ImpliedClause0: ((): MetaSized) = {built_in impl MetaSized for ()}
     proof ImpliedClause1: (Option<T>[TraitClause0]: Sized) = {built_in impl Sized for Option<T>[TraitClause0]}
     proof ImpliedClause2: ((): Sized) = {built_in impl Sized for ()}
-    proof ImpliedClause3: (Tuple<(), Option<T>[TraitClause0]>[{built_in impl Sized for ()}, {built_in impl MetaSized for Option<T>[TraitClause0]}]: Sized) = impl_ProveWithItemClause_Option_unit_Tuple_for_unit<T>[TraitClause0]::ImpliedClause3
+    proof ImpliedClause3: (Tuple<(), Option<T>[TraitClause0]>[{built_in impl Sized for ()}, {built_in impl MetaSized for Option<T>[TraitClause0]}]: Sized) = {built_in impl Sized for Tuple<(), Option<T>[TraitClause0]>[{built_in impl Sized for ()}, {built_in impl MetaSized for Option<T>[TraitClause0]}]}
     vtable: lazy
 }
 

@@ -84,7 +84,7 @@ impl "impl_Foo_for_S" Foo for S {
     proof ImpliedClause0: (S: MetaSized) = {built_in impl MetaSized for S}
     type bar_ty<const N : usize> = [u8; N]
     where
-        proof ImpliedClause0: (impl_Foo_for_S::bar_ty<N>: Sized) = impl_Foo_for_S::bar_ty<N>::ImpliedClause0;
+        proof ImpliedClause0: ([u8; N]: Sized) = {built_in impl Sized for [u8; N]};
     fn bar<const N : usize> = impl_Foo_for_S::bar<N>
     non-dyn-compatible
 }

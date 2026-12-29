@@ -28,19 +28,6 @@ where
     TraitClause0: (T: Sized),
 = <opaque>
 
-// Full name: core::iter::sources::once::Once
-#[diagnostic_item("IterOnce")]
-pub opaque type Once<T>
-where
-    TraitClause0: (T: Sized),
-
-// Full name: core::iter::sources::once::once
-#[diagnostic_item("iter_once")]
-pub fn once<T>(_1: T) -> Once<T>[TraitClause0]
-where
-    TraitClause0: (T: Sized),
-= <opaque>
-
 struct () {}
 
 // Full name: core::marker::MetaSized::{impl MetaSized for Self}::{vtable}
@@ -69,8 +56,40 @@ pub trait Iterator<Self>
     vtable: core::iter::traits::iterator::Iterator::{vtable}<'_, Self::Item>[Self::ImpliedClause1]
 }
 
+// Full name: core::iter::sources::empty::{impl Iterator for Empty<T>[TraitClause0]}::next
+pub fn impl_Iterator_for_Empty::next<'_0, T>(_1: &'_0 mut Empty<T>[TraitClause0]) -> Option<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+    Outlives0: (T: '_0),
+= <opaque>
+
+// Full name: core::iter::sources::empty::{impl Iterator for Empty<T>[TraitClause0]}
+impl<T> "impl_Iterator_for_Empty" Iterator for Empty<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+{
+    proof ImpliedClause0: (Empty<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Empty<T>[TraitClause0]}
+    proof ImpliedClause1: (T: Sized) = TraitClause0
+    type Item = T
+    fn next<'_0_1> = impl_Iterator_for_Empty::next<'_0_1, T>[TraitClause0]
+    vtable: lazy
+}
+
+// Full name: core::iter::sources::once::Once
+#[diagnostic_item("IterOnce")]
+pub opaque type Once<T>
+where
+    TraitClause0: (T: Sized),
+
+// Full name: core::iter::sources::once::once
+#[diagnostic_item("iter_once")]
+pub fn once<T>(_1: T) -> Once<T>[TraitClause0]
+where
+    TraitClause0: (T: Sized),
+= <opaque>
+
 // Full name: core::iter::sources::once::{impl Iterator for Once<T>[TraitClause0]}::next
-pub fn next<'_0, T>(_1: &'_0 mut Once<T>[TraitClause0]) -> Option<T>[TraitClause0]
+pub fn impl_Iterator_for_Once::next<'_0, T>(_1: &'_0 mut Once<T>[TraitClause0]) -> Option<T>[TraitClause0]
 where
     TraitClause0: (T: Sized),
     Outlives0: (T: '_0),
@@ -84,7 +103,7 @@ where
     proof ImpliedClause0: (Once<T>[TraitClause0]: MetaSized) = {built_in impl MetaSized for Once<T>[TraitClause0]}
     proof ImpliedClause1: (T: Sized) = TraitClause0
     type Item = T
-    fn next<'_0_1> = next<'_0_1, T>[TraitClause0]
+    fn next<'_0_1> = impl_Iterator_for_Once::next<'_0_1, T>[TraitClause0]
     vtable: lazy
 }
 
@@ -198,8 +217,8 @@ where
     where
         TraitClause0_1: ((dyn Trait<InDyn = A> + 'dyn0): Sized),
         TypeConstraint0: {impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}<'dyn0, A>[TraitClause0]::defaults_to_impl_ty<'_>[TraitClause0_1]::ImpliedClause1::Item = u8,
-        proof ImpliedClause0: ({impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}<'dyn0, A>[TraitClause0]::defaults_to_impl_ty<'_0_1>[TraitClause0_1]: Sized) = {impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}<'dyn0, A>[TraitClause0]::defaults_to_impl_ty<'_>[TraitClause0_1]::ImpliedClause0,
-        proof ImpliedClause1: ({impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}<'dyn0, A>[TraitClause0]::defaults_to_impl_ty<'_0_1>[TraitClause0_1]: Iterator) = {impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}<'dyn0, A>[TraitClause0]::defaults_to_impl_ty<'_>[TraitClause0_1]::ImpliedClause1;
+        proof ImpliedClause0: (Empty<u8>[{built_in impl Sized for u8}]: Sized) = {built_in impl Sized for Empty<u8>[{built_in impl Sized for u8}]},
+        proof ImpliedClause1: (Empty<u8>[{built_in impl Sized for u8}]: Iterator) = impl_Iterator_for_Empty<u8>[{built_in impl Sized for u8}];
     fn in_vtable<'_0_1> = {impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}::in_vtable<'dyn0, '_0_1, A>[TraitClause0]
     fn defaults_to_impl<'_0_1, TraitClause0_1: ((dyn Trait<InDyn = A> + 'dyn0): Sized)> = {impl Trait for (dyn Trait<InDyn = A> + 'dyn0)}::defaults_to_impl<'dyn0, '_0_1, A>[TraitClause0, TraitClause0_1]
     vtable: lazy
@@ -341,8 +360,8 @@ impl "impl_Trait_for_u8" Trait for u8 {
     where
         TraitClause0_1: (u8: Sized),
         TypeConstraint0: impl_Trait_for_u8::defaults_to_impl_ty<'_>[TraitClause0_1]::ImpliedClause1::Item = u8,
-        proof ImpliedClause0: (impl_Trait_for_u8::defaults_to_impl_ty<'_0_1>[TraitClause0_1]: Sized) = impl_Trait_for_u8::defaults_to_impl_ty<'_>[TraitClause0_1]::ImpliedClause0,
-        proof ImpliedClause1: (impl_Trait_for_u8::defaults_to_impl_ty<'_0_1>[TraitClause0_1]: Iterator) = impl_Trait_for_u8::defaults_to_impl_ty<'_>[TraitClause0_1]::ImpliedClause1;
+        proof ImpliedClause0: (Empty<u8>[{built_in impl Sized for u8}]: Sized) = {built_in impl Sized for Empty<u8>[{built_in impl Sized for u8}]},
+        proof ImpliedClause1: (Empty<u8>[{built_in impl Sized for u8}]: Iterator) = impl_Iterator_for_Empty<u8>[{built_in impl Sized for u8}];
     fn in_vtable<'_0_1> = impl_Trait_for_u8::in_vtable<'_0_1>
     fn sized<'_0_1, TraitClause0_1: (u8: Sized)> = sized<'_0_1>
     fn returns_impl<'_0_1, TraitClause0_1: (u8: Sized)> = returns_impl<'_0_1>
