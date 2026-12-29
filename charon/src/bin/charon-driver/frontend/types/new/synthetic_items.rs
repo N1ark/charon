@@ -691,9 +691,15 @@ struct DynParts<'tcx> {
     #[type_foldable(identity)]
     #[type_visitable(ignore)]
     preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
-    principal: Option<ty::PolyExistentialTraitRef<'tcx>>,
-    /// The value of each projection, unless a bound on the supertrait gives it.
-    terms: Vec<Option<ty::Binder<'tcx, ty::Term<'tcx>>>>,
+    /// The principal trait, and the value of each projection unless a bound on the supertrait gives
+    /// it. They share a binder so that they agree on the numbering of the bound variables.
+    principal_and_terms: ty::Binder<
+        'tcx,
+        (
+            Option<ty::ExistentialTraitRef<'tcx>>,
+            Vec<Option<ty::Term<'tcx>>>,
+        ),
+    >,
     region: ty::Region<'tcx>,
 }
 
@@ -713,7 +719,9 @@ impl<'tcx> DynParts<'tcx> {
         // `dyn Trait<A = u8, B = u16>` for `trait Trait: Super<B = Self::A>`. We ignore those.
         let norm = |term| {
             let term = ty::fold_regions(tcx, term, |_, _| tcx.lifetimes.re_erased);
-            erase_and_norm(tcx, typing_env, ty::Unnormalized::new_wip(term))
+            let term = erase_and_norm(tcx, typing_env, ty::Unnormalized::new_wip(term));
+            // This also forgets the names of the variables bound inside of the term.
+            tcx.erase_and_anonymize_regions(term)
         };
         let terms = clauses
             .iter()
@@ -725,13 +733,16 @@ impl<'tcx> DynParts<'tcx> {
                         || (!Self::mentions_self(tcx, known)
                             && norm(known) == norm(clause.skip_binder().term))
                 });
-                (!is_fixed).then(|| clause.term())
+                (!is_fixed).then(|| clause.skip_binder().term)
             })
             .collect_vec();
+        let principal_and_terms = match preds.principal() {
+            Some(principal) => principal.map_bound(|tref| (Some(tref), terms)),
+            None => ty::Binder::dummy((None, terms)),
+        };
         Self {
             preds,
-            principal: preds.principal(),
-            terms,
+            principal_and_terms,
             region,
         }
     }
@@ -743,7 +754,8 @@ impl<'tcx> DynParts<'tcx> {
 
     /// For each projection of `preds`, its clause with the args given by `principal`, and its value
     /// if a bound on the supertrait gives it, such as `Out = X` for `trait Trait<X>: Super<Out = X>`.
-    /// The value can mention other projections on `Self`.
+    /// The value can mention other projections on `Self`. The clauses number the variables bound by
+    /// the `dyn` type like `principal` does.
     fn projections(
         tcx: ty::TyCtxt<'tcx>,
         preds: &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>,
@@ -780,13 +792,42 @@ impl<'tcx> DynParts<'tcx> {
                             == supertrait
                     })
                     .map(|clause| clause.skip_binder().term);
+                // Rustc can number the bound variables of each predicate separately. Since the
+                // projection has the args of the supertrait, these tell which ones are the same
+                // (unless normalizing them removed some).
+                let bound_vars = |args: ty::GenericArgs<'tcx>| {
+                    let mut vars = vec![];
+                    ty::fold_regions(tcx, args, |region, depth| {
+                        if let ty::ReBound(ty::BoundVarIndexKind::Bound(db), var) = region.kind()
+                            && db == depth
+                        {
+                            vars.push(var);
+                        }
+                        region
+                    });
+                    vars
+                };
+                let proj = proj.skip_binder().with_self_ty(tcx, dummy_self);
+                let proj_vars = bound_vars(proj.projection_term.args);
+                let supertrait_vars = bound_vars(supertrait.skip_binder().args);
+                let term = ty::fold_regions(tcx, proj.term, |region, depth| {
+                    if let ty::ReBound(ty::BoundVarIndexKind::Bound(db), var) = region.kind()
+                        && db == depth
+                        && proj_vars.len() == supertrait_vars.len()
+                        && let Some(i) = proj_vars.iter().position(|v| v.var == var.var)
+                    {
+                        ty::Region::new_bound(tcx, db, supertrait_vars[i])
+                    } else {
+                        region
+                    }
+                });
                 let clause = supertrait.map_bound(|tref| {
                     let alias_kind = ty::AliasTyKind::Projection {
-                        def_id: proj.item_def_id(),
+                        def_id: proj.def_id(),
                     };
                     ty::ProjectionClause {
                         projection_term: ty::AliasTy::new(tcx, alias_kind, tref.args).into(),
-                        term: proj.skip_binder().term,
+                        term,
                     }
                 });
                 (clause, value)
@@ -796,9 +837,14 @@ impl<'tcx> DynParts<'tcx> {
 
     /// The `dyn` type with these parts.
     fn ty(self, tcx: ty::TyCtxt<'tcx>) -> ty::Ty<'tcx> {
-        let mut clauses = Self::projections(tcx, self.preds, self.principal);
-        for ((clause, value), term) in clauses.iter_mut().zip(self.terms) {
-            let term = term.map(|term| term.skip_binder()).or(*value).unwrap();
+        let terms = self.principal_and_terms.as_ref().skip_binder().1.clone();
+        let principal = self
+            .principal_and_terms
+            .map_bound(|(tref, _)| tref)
+            .transpose();
+        let mut clauses = Self::projections(tcx, self.preds, principal);
+        for ((clause, value), term) in clauses.iter_mut().zip(terms) {
+            let term = term.or(*value).unwrap();
             *clause = clause.map_bound(|clause| ty::ProjectionClause { term, ..clause });
         }
         // The fixed terms can mention one another. Rustc rejects cycles, so each round completes at
@@ -818,8 +864,7 @@ impl<'tcx> DynParts<'tcx> {
         let mut clauses = clauses.into_iter();
         let preds = tcx.mk_poly_existential_predicates_from_iter(self.preds.iter().map(|pred| {
             match pred.skip_binder() {
-                ty::ExistentialPredicate::Trait(_) => self
-                    .principal
+                ty::ExistentialPredicate::Trait(_) => principal
                     .unwrap()
                     .map_bound(ty::ExistentialPredicate::Trait),
                 ty::ExistentialPredicate::Projection(_) => {
